@@ -12,16 +12,22 @@
   color: var(--bui-fg-primary) !important;
 }
 
-[class*='RingLegend_radarPreview__'] {
+div[class*='RingLegend_radarPreview__'] {
   border-color: var(--bui-border-2);
 }
 
-[class*='Radar_quadrantLabel__'],
-[class*='Radar_ringLabel__'] {
+/* The plugin adds its styles after these: the element name makes these win. */
+text[class*='Radar_quadrantLabel__'],
+text[class*='Radar_ringLabel__'] {
   fill: var(--bui-fg-primary);
   font-weight: 600;
 }
 
-[class*='Radar_quadrantLabel__'] {
+text[class*='Radar_quadrantLabel__'] {
   letter-spacing: 0.08em;
+}
+
+/* While one entry is open the others step back, but stay visible (the plugin's 0.3 all but hides them). */
+svg [class*='RadarBlip_muted__'] {
+  opacity: 0.6;
 }

@@ -56,7 +56,13 @@ const TIPS = [
 ];
 
 const useStyles = makeStyles(theme => ({
-  page: { gridArea: 'pageContent', overflowY: 'auto', height: '100vh' },
+  page: {
+    gridArea: 'pageContent',
+    overflowY: 'auto',
+    height: '100vh',
+    wordBreak: 'keep-all',
+    overflowWrap: 'anywhere',
+  },
   hero: {
     display: 'flex',
     alignItems: 'center',
@@ -114,7 +120,7 @@ const useStyles = makeStyles(theme => ({
   section: { padding: theme.spacing(4, 5, 1) },
   steps: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(205px, 1fr))',
     gap: theme.spacing(2),
     margin: 0,
     padding: 0,

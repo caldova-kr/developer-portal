@@ -49,6 +49,7 @@ export const Wordmark = ({ fontSize = 21 }: { fontSize?: number }) => (
       fontWeight: 700,
       letterSpacing: '-0.03em',
       lineHeight: 1,
+      whiteSpace: 'nowrap',
     }}
   >
     {SITE_NAME}
