@@ -21,6 +21,13 @@ app:
     - page:catalog-import: { config: { title: 기존 항목 등록 } }
     - page:announcements: { config: { title: 공지 } }
     - page:user-settings: { config: { title: 설정 } }
+    - page:catalog/entity: { config: { title: 카탈로그 } }
+    - entity-content:catalog/overview: { config: { title: 개요 } }
+    - entity-content:api-docs/apis: { config: { title: API } }
+    - entity-content:api-docs/definition: { config: { title: API 정의 } }
+    - sub-page:user-settings/general: { config: { title: 일반 } }
+    - sub-page:user-settings/auth-providers: { config: { title: 계정 연결 } }
+    - sub-page:user-settings/feature-flags: { config: { title: 실험 기능 } }
     - api:app/app-language:
         config:
           availableLanguages: [ko, en]
@@ -29,6 +36,8 @@ app:
         config:
           hideIfNotFound: true
           maxHeight: 420px
+          # People and groups have no README, and asking for one ends in an error.
+          filter: { kind: { $in: [component, template] } }
     - page:tech-radar:
         config:
           title: 테크 레이더
