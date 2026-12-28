@@ -1,28 +1,94 @@
-import { render, waitFor } from '@testing-library/react';
-import App from './App';
+import { ConfigReader } from '@backstage/config';
+import { createApp } from '@backstage/frontend-defaults';
+import { JsonObject } from '@backstage/types';
+import { cleanup, render, screen } from '@testing-library/react';
+import { dependencies } from '../package.json';
+import { features } from './App';
+
+// What the build does for `app.packages: all`: register every frontend plugin in package.json. Without this the
+// app under test has no plugins, and a missing dependency between them only shows after signing in.
+function discoverPlugins() {
+  const modules = Object.keys(dependencies).flatMap(name => {
+    const pkg = require(`${name}/package.json`);
+    if (!/^frontend-plugin(-module)?$/.test(pkg.backstage?.role ?? '')) {
+      return [];
+    }
+    const paths = pkg.exports?.['./alpha'] ? [name, `${name}/alpha`] : [name];
+    return paths.map(path => ({ name, default: require(path).default }));
+  });
+  (window as any)['__@backstage/discovered__'] = { modules };
+  return modules.length;
+}
+
+// A fresh app each time: an app keeps the config it first loaded.
+function renderAt(path: string, extensions: object[]) {
+  window.history.pushState({}, '', path);
+  const config = new ConfigReader({
+    app: {
+      title: 'Test',
+      baseUrl: 'http://localhost',
+      packages: 'all',
+      extensions,
+    },
+    backend: { baseUrl: 'http://localhost:7007' },
+  } as JsonObject);
+  const app = createApp({
+    features,
+    advanced: { configLoader: async () => ({ config }) },
+  });
+  return render(app.createRoot());
+}
 
 describe('App', () => {
-  it('should render', async () => {
-    process.env = {
-      NODE_ENV: 'test',
-      APP_CONFIG: [
-        {
-          data: {
-            app: { title: 'Test' },
-            backend: { baseUrl: 'http://localhost:7007' },
-            techdocs: {
-              storageUrl: 'http://localhost:7007/api/techdocs/static/docs',
-            },
-          },
-          context: 'test',
-        },
-      ] as any,
-    };
-
-    const rendered = render(App.createRoot());
-
-    await waitFor(() => {
-      expect(rendered.baseElement).toBeInTheDocument();
-    });
+  beforeAll(() => {
+    expect(discoverPlugins()).toBeGreaterThan(5);
+    window.fetch = jest.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            items: [],
+            totalItems: 0,
+            facets: {},
+            pageInfo: {},
+            results: [],
+          }),
+          { headers: { 'content-type': 'application/json' } },
+        ),
+    ) as any;
   });
+  afterEach(cleanup);
+
+  it('asks for GitHub sign-in first', async () => {
+    renderAt('/', []);
+    expect(
+      await screen.findByText(
+        /멤버만 로그인할 수 있습니다/,
+        {},
+        { timeout: 20000 },
+      ),
+    ).toBeInTheDocument();
+  }, 60000);
+
+  // Without a sign-in page the app starts as a signed-in guest.
+  it.each([
+    '/',
+    '/create',
+    '/create/tasks',
+    '/settings',
+    '/search',
+    '/api-docs',
+    '/catalog-graph',
+    '/catalog-import',
+  ])(
+    'shows %s after signing in',
+    async path => {
+      const { container } = renderAt(path, [{ 'sign-in-page:app': false }]);
+      await screen.findByText('Settings', {}, { timeout: 20000 });
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      expect(container.ownerDocument.body.textContent).not.toMatch(
+        /No API factory available|Error in |Error:/,
+      );
+    },
+    60000,
+  );
 });
