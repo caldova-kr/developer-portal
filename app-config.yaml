@@ -4,9 +4,14 @@ app:
   baseUrl: http://localhost:3000
   packages: all
   extensions:
-    - page:catalog:
+    # Everything, not only what you own: a new repository should be there without changing a filter.
+    - catalog-filter:catalog/list:
         config:
-          path: /
+          initialFilter: all
+    - page:tech-radar:
+        config:
+          title: 테크 레이더
+          pageTitle: caldova-kr 테크 레이더
 
 organization:
   name: caldova-kr

@@ -1315,6 +1315,42 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage-community/plugin-tech-radar-common@npm:^1.24.1":
+  version: 1.24.1
+  resolution: "@backstage-community/plugin-tech-radar-common@npm:1.24.1"
+  dependencies:
+    zod: "npm:^4.0.0"
+  checksum: 10c0/9c4ee90bdbee1e8125a8330d6526ea313f795e53cc61d373e139ba7cd3ce132b57699b980459cba0167f468d6f97c6d30ad6b3d3b81ddb15eaa53a82fdc70ad1
+  languageName: node
+  linkType: hard
+
+"@backstage-community/plugin-tech-radar@npm:^2.0.2":
+  version: 2.0.2
+  resolution: "@backstage-community/plugin-tech-radar@npm:2.0.2"
+  dependencies:
+    "@backstage-community/plugin-tech-radar-common": "npm:^1.24.1"
+    "@backstage/core-compat-api": "npm:^0.6.0"
+    "@backstage/core-components": "npm:^0.18.16"
+    "@backstage/core-plugin-api": "npm:^1.13.0"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/ui": "npm:^0.20.0"
+    "@remixicon/react": "npm:^4.6.0"
+    "@types/react": "npm:^18.0.0"
+    clsx: "npm:^2.1.1"
+    color: "npm:^4.0.1"
+    d3-force: "npm:^3.0.0"
+    react-aria: "npm:^3.46.0"
+    react-aria-components: "npm:^1.13.0"
+    react-use: "npm:^17.2.4"
+    zod: "npm:^4.0.0"
+  peerDependencies:
+    react: ^18.0.0
+    react-dom: ^18.0.0
+    react-router-dom: ^6.30.2
+  checksum: 10c0/d64fe167568a91b2b049c748edbe89aaa185950f76d9221a4e846b7db0002bd29a44d1613f0dd60be59611a71ff10fb0d8a1a726b29723c5beaadbf68dea069d
+  languageName: node
+  linkType: hard
+
 "@backstage/backend-app-api@npm:^1.9.1":
   version: 1.9.1
   resolution: "@backstage/backend-app-api@npm:1.9.1"
@@ -2065,7 +2101,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/core-compat-api@npm:^0.6.1":
+"@backstage/core-compat-api@npm:^0.6.0, @backstage/core-compat-api@npm:^0.6.1":
   version: 0.6.1
   resolution: "@backstage/core-compat-api@npm:0.6.1"
   dependencies:
@@ -2093,7 +2129,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/core-components@npm:^0.18.17":
+"@backstage/core-components@npm:^0.18.16, @backstage/core-components@npm:^0.18.17":
   version: 0.18.17
   resolution: "@backstage/core-components@npm:0.18.17"
   dependencies:
@@ -2153,7 +2189,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/core-plugin-api@npm:^1.13.1":
+"@backstage/core-plugin-api@npm:^1.13.0, @backstage/core-plugin-api@npm:^1.13.1":
   version: 1.13.1
   resolution: "@backstage/core-plugin-api@npm:1.13.1"
   dependencies:
@@ -2279,7 +2315,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/frontend-plugin-api@npm:^1.1.0":
+"@backstage/frontend-plugin-api@npm:^1.0.0, @backstage/frontend-plugin-api@npm:^1.1.0":
   version: 1.1.0
   resolution: "@backstage/frontend-plugin-api@npm:1.1.0"
   dependencies:
@@ -3679,7 +3715,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/ui@npm:^0.20.1":
+"@backstage/ui@npm:^0.20.0, @backstage/ui@npm:^0.20.1":
   version: 0.20.1
   resolution: "@backstage/ui@npm:0.20.1"
   dependencies:
@@ -12182,6 +12218,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "app@workspace:packages/app"
   dependencies:
+    "@backstage-community/plugin-tech-radar": "npm:^2.0.2"
+    "@backstage/catalog-model": "npm:^1.10.4"
     "@backstage/cli": "npm:^0.37.0"
     "@backstage/config": "npm:^1.3.12"
     "@backstage/core-components": "npm:^0.18.17"
@@ -12196,10 +12234,13 @@ __metadata:
     "@backstage/plugin-catalog": "npm:^2.2.0"
     "@backstage/plugin-catalog-graph": "npm:^0.7.0"
     "@backstage/plugin-catalog-import": "npm:^0.13.21"
+    "@backstage/plugin-catalog-react": "npm:^4.1.0"
     "@backstage/plugin-org": "npm:^0.8.2"
     "@backstage/plugin-scaffolder": "npm:^1.41.1"
+    "@backstage/plugin-scaffolder-react": "npm:^3.1.0"
     "@backstage/plugin-search": "npm:^1.8.1"
     "@backstage/plugin-user-settings": "npm:^0.9.10"
+    "@backstage/theme": "npm:^0.7.5"
     "@backstage/types": "npm:^1.2.3"
     "@backstage/ui": "npm:^0.20.1"
     "@material-ui/core": "npm:^4.12.2"
@@ -12214,6 +12255,7 @@ __metadata:
     react-dom: "npm:^18.0.2"
     react-router: "npm:^6.30.2"
     react-router-dom: "npm:^6.30.2"
+    zod: "npm:^4.0.0"
   languageName: unknown
   linkType: soft
 
@@ -12741,6 +12783,7 @@ __metadata:
   dependencies:
     "@backstage/backend-defaults": "npm:^0.20.0"
     "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/catalog-model": "npm:^1.10.4"
     "@backstage/cli": "npm:^0.37.0"
     "@backstage/config": "npm:^1.3.12"
     "@backstage/integration": "npm:^2.4.0"
@@ -12752,6 +12795,7 @@ __metadata:
     "@backstage/plugin-catalog-backend-module-github-org": "npm:^0.3.29"
     "@backstage/plugin-catalog-backend-module-logs": "npm:^0.1.29"
     "@backstage/plugin-catalog-backend-module-scaffolder-entity-model": "npm:^0.2.27"
+    "@backstage/plugin-catalog-node": "npm:^4.0.0"
     "@backstage/plugin-permission-backend": "npm:^0.7.19"
     "@backstage/plugin-permission-backend-module-allow-all-policy": "npm:^0.2.26"
     "@backstage/plugin-permission-common": "npm:^0.9.14"
@@ -13962,6 +14006,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"color-name@npm:^1.0.0, color-name@npm:~1.1.4":
+  version: 1.1.4
+  resolution: "color-name@npm:1.1.4"
+  checksum: 10c0/a1a3f914156960902f46f7f56bc62effc6c94e84b2cae157a526b1c1f74b677a47ec602bf68a61abfa2b42d15b7c5651c6dbe72a43af720bc588dff885b10f95
+  languageName: node
+  linkType: hard
+
 "color-name@npm:^2.0.0":
   version: 2.1.1
   resolution: "color-name@npm:2.1.1"
@@ -13969,10 +14020,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"color-name@npm:~1.1.4":
-  version: 1.1.4
-  resolution: "color-name@npm:1.1.4"
-  checksum: 10c0/a1a3f914156960902f46f7f56bc62effc6c94e84b2cae157a526b1c1f74b677a47ec602bf68a61abfa2b42d15b7c5651c6dbe72a43af720bc588dff885b10f95
+"color-string@npm:^1.9.0":
+  version: 1.9.1
+  resolution: "color-string@npm:1.9.1"
+  dependencies:
+    color-name: "npm:^1.0.0"
+    simple-swizzle: "npm:^0.2.2"
+  checksum: 10c0/b0bfd74c03b1f837f543898b512f5ea353f71630ccdd0d66f83028d1f0924a7d4272deb278b9aef376cacf1289b522ac3fb175e99895283645a2dc3a33af2404
   languageName: node
   linkType: hard
 
@@ -13982,6 +14036,16 @@ __metadata:
   dependencies:
     color-name: "npm:^2.0.0"
   checksum: 10c0/18a9fefec153d885e0dbfb076f3a65cdcd19f52d96c719f2f261e90e5b7dafd13c51baac399d7099eac290f004d340045ab9467312dcc8afefe6f877ec5c4428
+  languageName: node
+  linkType: hard
+
+"color@npm:^4.0.1":
+  version: 4.2.3
+  resolution: "color@npm:4.2.3"
+  dependencies:
+    color-convert: "npm:^2.0.1"
+    color-string: "npm:^1.9.0"
+  checksum: 10c0/7fbe7cfb811054c808349de19fb380252e5e34e61d7d168ec3353e9e9aacb1802674bddc657682e4e9730c2786592a4de6f8283e7e0d3870b829bb0b7b2f6118
   languageName: node
   linkType: hard
 
@@ -14774,6 +14838,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-force@npm:^3.0.0":
+  version: 3.0.1
+  resolution: "d3-force@npm:3.0.1"
+  dependencies:
+    d3-dispatch: "npm:1 - 3"
+    d3-quadtree: "npm:1 - 3"
+    d3-timer: "npm:1 - 3"
+  checksum: 10c0/92d0568ea0e1f24bc5a472ee9a9a755fba3558b75bf18c057ebc572c0eded14671338fde3c2bf5c5d5b9fc5a2a0166101fb4d39f1ac48d874be6b1b7a3ac7cc7
+  languageName: node
+  linkType: hard
+
 "d3-interpolate@npm:1 - 3":
   version: 3.0.2
   resolution: "d3-interpolate@npm:3.0.2"
@@ -14787,6 +14862,13 @@ __metadata:
   version: 3.1.1
   resolution: "d3-path@npm:3.1.1"
   checksum: 10c0/abcf3c2cd8fb0861d96ce7290c349557d2328c018f7a65cbd05fed4af77b492c34a65feba2ae52634a7273df0e7830813a5a00859f90079d5c4f129c08bfe3b6
+  languageName: node
+  linkType: hard
+
+"d3-quadtree@npm:1 - 3":
+  version: 3.0.2
+  resolution: "d3-quadtree@npm:3.0.2"
+  checksum: 10c0/f4c9d970785467c858306bda91d2340053304e73727d6359ffffc4a46a617256afb24a66ff6d0fc64e19cc59a93ae988a01276353a7bcf0c463db69d51e597f7
   languageName: node
   linkType: hard
 
@@ -18819,6 +18901,13 @@ __metadata:
   version: 0.2.1
   resolution: "is-arrayish@npm:0.2.1"
   checksum: 10c0/e7fb686a739068bb70f860b39b67afc62acc62e36bb61c5f965768abce1873b379c563e61dd2adad96ebb7edf6651111b385e490cf508378959b0ed4cac4e729
+  languageName: node
+  linkType: hard
+
+"is-arrayish@npm:^0.3.1":
+  version: 0.3.4
+  resolution: "is-arrayish@npm:0.3.4"
+  checksum: 10c0/1fa672a2f0bedb74154440310f616c0b6e53a95cf0625522ae050f06626d1cabd1a3d8085c882dc45c61ad0e7df2529aff122810b3b4a552880bf170d6df94e0
   languageName: node
   linkType: hard
 
@@ -24859,7 +24948,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-aria-components@npm:^1.14.0":
+"react-aria-components@npm:^1.13.0, react-aria-components@npm:^1.14.0":
   version: 1.23.0
   resolution: "react-aria-components@npm:1.23.0"
   dependencies:
@@ -24958,7 +25047,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-aria@npm:3.54.0":
+"react-aria@npm:3.54.0, react-aria@npm:^3.46.0":
   version: 3.54.0
   resolution: "react-aria@npm:3.54.0"
   dependencies:
@@ -26864,6 +26953,15 @@ __metadata:
     once: "npm:^1.3.1"
     simple-concat: "npm:^1.0.0"
   checksum: 10c0/b0649a581dbca741babb960423248899203165769747142033479a7dc5e77d7b0fced0253c731cd57cf21e31e4d77c9157c3069f4448d558ebc96cf9e1eebcf0
+  languageName: node
+  linkType: hard
+
+"simple-swizzle@npm:^0.2.2":
+  version: 0.2.4
+  resolution: "simple-swizzle@npm:0.2.4"
+  dependencies:
+    is-arrayish: "npm:^0.3.1"
+  checksum: 10c0/846c3fdd1325318d5c71295cfbb99bfc9edc4c8dffdda5e6e9efe30482bbcd32cf360fc2806f46ac43ff7d09bcfaff20337bb79f826f0e6a8e366efd3cdd7868
   languageName: node
   linkType: hard
 

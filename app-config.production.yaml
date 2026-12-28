@@ -10,8 +10,9 @@ backend:
   listen: ':7007'
   trustProxy: true
   csp:
-    connect-src: ["'self'"]
-    img-src: ["'self'", 'data:', 'https://avatars.githubusercontent.com']
+    # api.github.com: the form checks where the signed-in person can create repositories
+    connect-src: ["'self'", 'https://api.github.com']
+    img-src: ["'self'", 'data:', 'https://avatars.githubusercontent.com', 'https://*.github.io']
   cors:
     origin: ${PORTAL_BASE_URL}
     methods: [GET, HEAD, PATCH, POST, PUT, DELETE]

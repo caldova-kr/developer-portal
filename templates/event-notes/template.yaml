@@ -43,14 +43,23 @@ spec:
       dependencies:
         start: [end]
         end: [start]
-    - title: 레포
+    - title: 만들 곳
+      required: [owner]
       properties:
+        owner:
+          title: 어디에 만들까요?
+          type: string
+          default: caldova-kr
+          pattern: '^[A-Za-z0-9-]{1,39}$'
+          ui:field: RepoOwner
+          ui:options:
+            org: caldova-kr
         repoName:
           title: 레포 이름
-          description: 비워 두면 microsoft-<이벤트>-<연도>. caldova-kr 에 공개 레포로 만들어집니다.
+          description: 비워 두면 microsoft-<이벤트>-<연도>. 공개 레포로 만들어집니다.
           type: string
-          maxLength: 80
-          pattern: '^[a-z0-9][a-z0-9-]*$'
+          maxLength: 60
+          pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'
 
   steps:
     - id: fetch
@@ -71,33 +80,50 @@ spec:
           start: ${{ parameters.start }}
           end: ${{ parameters.end }}
           location: ${{ parameters.location }}
+    # In the organization the portal's GitHub App creates the repository; in a personal account the person's own
+    # sign-in does (set by the RepoOwner field), so nobody can create one for someone else.
     - id: publish
       name: 레포 만들기
       action: publish:github
       input:
-        repoUrl: github.com?owner=caldova-kr&repo=${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}
+        repoUrl: github.com?owner=${{ parameters.owner }}&repo=${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}
+        token: ${{ secrets.GITHUB_USER_TOKEN if parameters.owner != 'caldova-kr' }}
         description: Microsoft ${{ parameters.series }} ${{ parameters.year }} — session catalog & source-grounded session notes
-        homepage: https://caldova-kr.github.io/${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}/
+        homepage: https://${{ parameters.owner | lower }}.github.io/${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}/
         repoVisibility: public
         defaultBranch: main
         protectDefaultBranch: false
         gitCommitMessage: 'chore: create from event-notes-template'
-        repoVariables:
-          AGENT_RELAY_URL: https://func-ignite-notes-relay-d7ccfc.azurewebsites.net/api/github
+        # caldova-portal is how the catalog finds repositories in personal accounts.
+        topics: [event-notes, caldova-portal]
+    # The site agent's sign-in relay only accepts caldova-kr.github.io, so personal sites go without it.
+    - id: relay
+      name: 사이트 Agent 로그인 연결
+      if: ${{ parameters.owner == 'caldova-kr' }}
+      action: portal:repo-variable
+      input:
+        repo: ${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}
+        name: AGENT_RELAY_URL
+        value: https://func-ignite-notes-relay-d7ccfc.azurewebsites.net/api/github
     # The push started the repository's "Initialize event" workflow, which publishes the site in a minute or two.
     - id: pages
       name: GitHub Pages 켜기
       action: github:pages:enable
       input:
-        repoUrl: github.com?owner=caldova-kr&repo=${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}
+        repoUrl: github.com?owner=${{ parameters.owner }}&repo=${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}
+        token: ${{ secrets.GITHUB_USER_TOKEN if parameters.owner != 'caldova-kr' }}
         buildType: workflow
 
   output:
     links:
-      - title: 레포 열기
-        icon: github
-        url: ${{ steps.publish.output.remoteUrl }}
+      - title: 카탈로그에서 보기 (1분쯤 뒤)
+        icon: catalog
+        url: /catalog/default/component/${{ '' if parameters.owner == 'caldova-kr' else (parameters.owner + '.') }}${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}
+      - title: 사이트 (2분쯤 뒤)
+        icon: web
+        url: https://${{ parameters.owner | lower }}.github.io/${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}/
       - title: 초기화 진행 상황
         url: ${{ steps.publish.output.remoteUrl | replace('.git', '') }}/actions
-      - title: 사이트 (2분쯤 뒤)
-        url: https://caldova-kr.github.io/${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}/
+      - title: GitHub 레포
+        icon: github
+        url: ${{ steps.publish.output.remoteUrl }}

@@ -72,6 +72,8 @@ describe('App', () => {
   // Without a sign-in page the app starts as a signed-in guest.
   it.each([
     '/',
+    '/catalog',
+    '/tech-radar',
     '/create',
     '/create/tasks',
     '/settings',

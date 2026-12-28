@@ -8,7 +8,10 @@ backend.add(
   rootHttpRouterServiceFactory({
     configure: ({ app, config, logger, applyDefaults }) => {
       app.use(
-        requireFrontDoor(config.getOptionalString('portal.frontDoorId'), logger),
+        requireFrontDoor(
+          config.getOptionalString('portal.frontDoorId'),
+          logger,
+        ),
       );
       applyDefaults();
     },
@@ -22,6 +25,7 @@ backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
 
 backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(import('@backstage/plugin-catalog-backend-module-github-org'));
+backend.add(import('./repositories'));
 backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
 );
