@@ -158,7 +158,7 @@ export function wakeOnSignIn(
       res.status(401).json({ error: { name: 'AuthenticationError' } });
       return;
     }
-    await start();
+    start(); // reports its own failure; the page need not wait for it
     res.setHeader(
       'Content-Security-Policy',
       "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
