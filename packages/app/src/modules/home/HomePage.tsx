@@ -5,7 +5,17 @@ import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { makeStyles } from '@material-ui/core/styles';
 import { LogoMark, Wordmark } from '../brand/Logo';
-import { CATALOG_INFO, HERO, REFERENCES, REGISTER, STEPS } from './guide';
+import { Architecture } from './Architecture';
+import {
+  CATALOG_INFO,
+  FACTS,
+  HERO,
+  PILLARS,
+  REFERENCES,
+  REGISTER,
+  STEPS,
+} from './guide';
+import { edgesOf, StructureMap } from './StructureMap';
 
 const CREATED = 'portal.caldova-kr/created-at';
 const SITE = 'portal.caldova-kr/site';
@@ -106,6 +116,21 @@ const useStyles = makeStyles(theme => ({
     color: '#48e6c0',
     fontSize: '0.85rem',
     fontWeight: 700,
+  },
+  total: {
+    marginBottom: theme.spacing(1),
+    fontSize: '2.1rem',
+    fontWeight: 700,
+    letterSpacing: '-0.03em',
+    lineHeight: 1.1,
+  },
+  facts: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(205px, 1fr))',
+    gap: theme.spacing(2, 3),
+    margin: theme.spacing(3, 0, 1),
+    '& dt': { fontSize: '0.85rem', fontWeight: 700 },
+    '& dd': { marginLeft: 0 },
   },
   details: {
     marginTop: theme.spacing(2),
@@ -239,7 +264,32 @@ const TemplateCard = ({ entity, used }: { entity: Entity; used: number }) => {
   );
 };
 
+const ApiCard = ({ entity, by }: { entity: Entity; by?: Entity }) => {
+  const classes = useStyles();
+  const { name, title, description } = entity.metadata;
+  return (
+    <li className={classes.card}>
+      <div className={classes.body}>
+        <h3 className={classes.name}>{title ?? name}</h3>
+        <p className={classes.text}>{description}</p>
+      </div>
+      <div className={classes.links}>
+        <Link to={`/catalog/default/api/${name}/definition`}>API 정의</Link>
+        {by && (
+          <span className={classes.count}>
+            제공:{' '}
+            <Link to={`/catalog/default/component/${by.metadata.name}`}>
+              {by.metadata.title ?? by.metadata.name}
+            </Link>
+          </span>
+        )}
+      </div>
+    </li>
+  );
+};
+
 interface GuideItem {
+  total?: number;
   title: string;
   text: string;
   to: string;
@@ -264,6 +314,9 @@ const Guide = ({
               {i + 1}
             </span>
           )}
+          {item.total !== undefined && (
+            <div className={classes.total}>{item.total}</div>
+          )}
           <h3 className={classes.name}>{item.title}</h3>
           <p className={classes.text}>{item.text}</p>
           <Link to={item.to}>{item.link}</Link>
@@ -282,7 +335,15 @@ export const HomePage = () => {
     let current = true;
     catalog
       .queryEntities({
-        filter: { kind: ['Component', 'Template'] },
+        filter: { kind: ['Component', 'Template', 'API'] },
+        // Not the API definitions, which are long
+        fields: [
+          'kind',
+          'metadata',
+          'spec.type',
+          'spec.scaffoldedFrom',
+          'spec.providesApis',
+        ],
         orderFields: {
           field: `metadata.annotations.${CREATED}`,
           order: 'desc',
@@ -305,11 +366,15 @@ export const HomePage = () => {
   const repos = all.filter(
     e => e.kind === 'Component' && e.metadata.annotations?.[CREATED],
   );
+  const apis = all.filter(e => e.kind === 'API');
+  const { made, provided } = edgesOf(repos);
   const used = (template: Entity) =>
-    repos.filter(
-      e =>
-        e.spec?.scaffoldedFrom === `template:default/${template.metadata.name}`,
-    ).length;
+    made.filter(e => e.from === template.metadata.name).length;
+  const providerOf = (api: Entity) => {
+    const edge = provided.find(e => e.to === api.metadata.name);
+    return repos.find(e => e.metadata.name === edge?.from);
+  };
+  const loaded = Array.isArray(items);
   const status = (
     <>
       {!items && <Progress />}
@@ -346,17 +411,51 @@ export const HomePage = () => {
         </div>
       </header>
       <section className={classes.section}>
-        <h2 className={classes.heading}>사용 방법</h2>
-        <Guide items={STEPS} numbered />
+        <Guide
+          items={[
+            { ...PILLARS.repos, total: loaded ? repos.length : undefined },
+            {
+              ...PILLARS.templates,
+              total: loaded ? templates.length : undefined,
+            },
+            { ...PILLARS.apis, total: loaded ? apis.length : undefined },
+          ]}
+        />
+      </section>
+      <section className={classes.section}>
+        <h2 className={classes.heading}>구조도</h2>
+        {status}
+        {loaded && (
+          <StructureMap templates={templates} repos={repos} apis={apis} />
+        )}
+      </section>
+      <section className={classes.section}>
+        <h2 className={classes.heading}>운영 중인 리포지토리와 사이트</h2>
+        <ul className={classes.grid}>
+          {repos.map(e => (
+            <RepoCard key={e.metadata.name} entity={e} />
+          ))}
+        </ul>
       </section>
       <section className={classes.section}>
         <h2 className={classes.heading}>등록된 템플릿</h2>
-        {status}
         <ul className={classes.grid}>
           {templates.map(e => (
             <TemplateCard key={e.metadata.name} entity={e} used={used(e)} />
           ))}
         </ul>
+      </section>
+      <section className={classes.section}>
+        <h2 className={classes.heading}>등록된 API</h2>
+        <ul className={classes.grid}>
+          {apis.map(e => (
+            <ApiCard key={e.metadata.name} entity={e} by={providerOf(e)} />
+          ))}
+        </ul>
+      </section>
+      <section className={classes.section}>
+        <h2 className={classes.heading}>템플릿 사용 방법</h2>
+        <Guide items={STEPS} numbered />
       </section>
       <section className={classes.section}>
         <h2 className={classes.heading}>기존 리포지토리 · 사이트 · API 등록</h2>
@@ -367,13 +466,16 @@ export const HomePage = () => {
         </details>
       </section>
       <section className={classes.section}>
-        <h2 className={classes.heading}>최근 리포지토리와 사이트</h2>
-        {status}
-        <ul className={classes.grid}>
-          {repos.map(e => (
-            <RepoCard key={e.metadata.name} entity={e} />
+        <h2 className={classes.heading}>포털 아키텍처</h2>
+        <Architecture />
+        <dl className={classes.facts}>
+          {FACTS.map(fact => (
+            <div key={fact.term}>
+              <dt>{fact.term}</dt>
+              <dd className={classes.text}>{fact.text}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </section>
       <section className={classes.section}>
         <h2 className={classes.heading}>Backstage 참고 자료</h2>

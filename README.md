@@ -1,6 +1,6 @@
 # 개발자 포털
 
-`caldova-kr` 조직의 [Backstage](https://backstage.io) 포털입니다. 반복해서 만드는 리포지토리와 사이트를 템플릿으로 등록하고, 필요할 때 골라 새로 만듭니다.
+`caldova-kr` 의 리포지토리를 관리하고, 템플릿으로 재사용하고, API 를 모아 보는 [Backstage](https://backstage.io) 포털입니다.
 
 ## 템플릿
 
@@ -34,7 +34,7 @@
 
 - 이름: `packages/app/src/modules/brand/Logo.tsx` 의 `SITE_NAME`, `app-config.yaml` 의 `app.title`, `packages/app/public/manifest.json`
 - 로고 · 색: `packages/app/src/modules/brand/`
-- 홈: `packages/app/src/modules/home/`. 안내 문구는 `guide.ts`
+- 홈: `packages/app/src/modules/home/`. 안내 문구는 `guide.ts`, 구조도(카탈로그 데이터로 그림)는 `StructureMap.tsx`, 아키텍처는 `Architecture.tsx`. 이 코드는 로그인 없이도 내려받을 수 있으므로 리소스 이름이나 주소를 넣지 않습니다
 - 한국어: `packages/app/src/modules/korean/messages.ts`. 없는 문구는 영어로 나옵니다. 문체는 `writing-korean-tech-decks` 스킬의 `korean-style.md` 를 따릅니다
 - 테크 레이더: `packages/app/src/modules/techRadar/radar.ts` 를 고치고 배포합니다. 단계를 바꿀 때는 `history` 맨 앞에 한 줄을 더합니다.
 

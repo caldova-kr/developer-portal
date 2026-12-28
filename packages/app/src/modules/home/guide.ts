@@ -1,14 +1,52 @@
 /** The home page's guide. Links starting with / are pages of the portal. */
 export const HERO = {
-  title: '템플릿 등록과',
-  accent: '재사용',
-  lead: '반복해서 만드는 리포지토리와 사이트를 템플릿으로 등록하고, 필요할 때 골라 새로 만듭니다.',
+  title: '리포지토리 · 템플릿 · API를',
+  accent: '한곳에서',
+  lead: 'caldova-kr의 리포지토리를 관리하고, 템플릿으로 재사용하고, API를 모아 보는 전용 포털입니다.',
   links: [
+    { to: '/catalog', title: '카탈로그' },
     { to: '/create', title: '템플릿으로 새로 만들기' },
-    { to: '/create/templates/default/new-template', title: '템플릿 만들기' },
-    { to: '/catalog-import', title: '기존 항목 등록' },
+    { to: '/api-docs', title: 'API' },
   ],
 };
+
+export const PILLARS = {
+  repos: {
+    title: '리포지토리 관리',
+    text: '운영 중인 리포지토리와 사이트의 소유자, README, 배포 상태, 이슈를 항목 화면 하나에서 확인합니다.',
+    to: '/catalog',
+    link: '카탈로그',
+  },
+  templates: {
+    title: '템플릿 재사용',
+    text: '반복해서 만드는 구성을 템플릿으로 등록합니다. 값만 입력하면 같은 구조의 리포지토리와 배포가 준비됩니다.',
+    to: '/create',
+    link: '템플릿으로 새로 만들기',
+  },
+  apis: {
+    title: 'API 모음',
+    text: '조직이 제공하는 API의 정의(OpenAPI)와 제공하는 리포지토리를 함께 봅니다.',
+    to: '/api-docs',
+    link: 'API',
+  },
+};
+
+/** Under the architecture diagram. Seen without signing in, like all of this file: nothing that helps an attacker. */
+export const FACTS = [
+  { term: '로그인', text: 'GitHub App. caldova-kr 조직 구성원만 가능' },
+  {
+    term: '카탈로그',
+    text: '조직의 공개 리포지토리를 1분마다 수집. 등록 · 삭제 자동 반영',
+  },
+  {
+    term: '템플릿 실행',
+    text: '조직에 만들 때는 GitHub App 권한, 개인 계정에 만들 때는 본인 권한',
+  },
+  {
+    term: '배포',
+    text: 'Bicep으로 정의. 이미지 빌드에서 타입 검사와 테스트 통과 후 배포',
+  },
+];
 
 export const STEPS = [
   {
