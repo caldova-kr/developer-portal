@@ -104,6 +104,28 @@ resource pull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
+// The portal starts its database when someone signs in after it was stopped (packages/backend/src/database.ts).
+resource databaseStarter 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
+  name: guid(resourceGroup().id, 'database-starter')
+  properties: {
+    roleName: 'Caldova Portal Database Starter'
+    description: 'Start the PostgreSQL server of the portal'
+    type: 'CustomRole'
+    permissions: [{ actions: ['Microsoft.DBforPostgreSQL/flexibleServers/start/action'] }]
+    assignableScopes: [resourceGroup().id]
+  }
+}
+
+resource startDatabase 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: postgres
+  name: guid(postgres.id, appIdentity.id, 'database-starter')
+  properties: {
+    roleDefinitionId: databaseStarter.id
+    principalId: appIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 /* ── Front Door Standard with its own WAF rules ── */
 
 resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-01' = {
@@ -283,6 +305,8 @@ resource portal 'Microsoft.App/containerApps@2024-10-02-preview' = {
                 { name: 'PORTAL_BASE_URL', value: 'https://${hostname}' }
                 { name: 'FRONT_DOOR_ID', value: frontDoor.properties.frontDoorId }
                 { name: 'POSTGRES_HOST', value: postgres.properties.fullyQualifiedDomainName }
+                { name: 'POSTGRES_ID', value: postgres.id }
+                { name: 'PORTAL_IDENTITY_CLIENT_ID', value: appIdentity.properties.clientId }
                 { name: 'POSTGRES_USER', value: 'portal' }
                 { name: 'POSTGRES_PASSWORD', secretRef: 'postgres-password' }
                 { name: 'GITHUB_APP_ID', secretRef: 'github-app-id' }
@@ -293,7 +317,7 @@ resource portal 'Microsoft.App/containerApps@2024-10-02-preview' = {
             : []
           probes: ready
             ? [
-                { type: 'Startup', httpGet: { path: '/.backstage/health/v1/readiness', port: 7007 }, periodSeconds: 10, failureThreshold: 30 }
+                { type: 'Startup', httpGet: { path: '/.backstage/health/v1/readiness', port: 7007 }, periodSeconds: 10, failureThreshold: 60 } // time to start the database first
                 { type: 'Readiness', httpGet: { path: '/.backstage/health/v1/readiness', port: 7007 }, periodSeconds: 10 }
                 { type: 'Liveness', httpGet: { path: '/.backstage/health/v1/liveness', port: 7007 }, periodSeconds: 30 }
               ]

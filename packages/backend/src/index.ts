@@ -1,8 +1,10 @@
 import { createBackend } from '@backstage/backend-defaults';
 import { rootHttpRouterServiceFactory } from '@backstage/backend-defaults/rootHttpRouter';
+import { databaseFromEnv, waitForDatabase, wakeOnSignIn } from './database';
 import { requireFrontDoor } from './frontDoor';
 
 const backend = createBackend();
+const database = databaseFromEnv();
 
 backend.add(
   rootHttpRouterServiceFactory({
@@ -13,6 +15,7 @@ backend.add(
           logger,
         ),
       );
+      if (database) app.use(wakeOnSignIn(database, logger));
       applyDefaults();
     },
   }),
@@ -58,4 +61,13 @@ backend.add(
 );
 backend.add(import('@axis-backstage/plugin-readme-backend'));
 
-backend.start();
+async function main() {
+  // Before there is a logger
+  if (database) await waitForDatabase(database, console);
+  await backend.start();
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

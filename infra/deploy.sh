@@ -64,6 +64,10 @@ json.dump({"$schema": "https://schema.management.azure.com/schemas/2019-04-01/de
            "parameters": {k: {"value": v} for k, v in values.items()}}, open(f"{w}/params.json", "w"))
 PY
 
+# A stopped server cannot be updated
+stopped=$(az postgres flexible-server list -g "$RG" --subscription "$SUBSCRIPTION" --query "[?state=='Stopped'].name" -o tsv 2>/dev/null || true)
+[ -z "$stopped" ] || az postgres flexible-server start -n "$stopped" -g "$RG" --subscription "$SUBSCRIPTION" -o none
+
 az deployment sub create -n caldova-portal -l "$LOCATION" --subscription "$SUBSCRIPTION" -f "$here/main.bicep" -p "@$work/params.json" \
   --query properties.outputs -o json > "$work/out.json"
 out() { python3 -c "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]['value'])" "$work/out.json" "$1"; }
