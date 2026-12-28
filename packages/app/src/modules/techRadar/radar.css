@@ -27,7 +27,10 @@ text[class*='Radar_quadrantLabel__'] {
   letter-spacing: 0.08em;
 }
 
-/* While one entry is open the others step back, but stay visible (the plugin's 0.3 all but hides them). */
-svg [class*='RadarBlip_muted__'] {
+/*
+ * While one entry is open the others step back, but stay visible (the plugin's 0.3 all but hides them).
+ * opacity0 is the outline that marks the open entry, hidden on the others.
+ */
+svg [class*='RadarBlip_muted__']:not([class*='RadarBlip_opacity0__']) {
   opacity: 0.6;
 }
