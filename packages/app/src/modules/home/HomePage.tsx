@@ -16,8 +16,11 @@ import {
 } from './guide';
 import { PortalDiagrams } from './PortalDiagrams';
 import { edgesOf, StructureMap } from './StructureMap';
+import { ago } from './ago';
 
 const CREATED = 'portal.caldova-kr/created-at';
+const PUSHED = 'portal.caldova-kr/pushed-at';
+const OPEN = 'portal.caldova-kr/open-issues';
 const SITE = 'portal.caldova-kr/site';
 const IMAGE = 'portal.caldova-kr/image';
 
@@ -247,6 +250,12 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
   const classes = useStyles();
   const { annotations = {}, name, title, description } = entity.metadata;
   const site = annotations[SITE];
+  const pushed = annotations[PUSHED];
+  const open = Number(annotations[OPEN] ?? 0);
+  const github = getEntitySourceLocation(entity).target.replace(
+    /\/tree\/.*$/,
+    '',
+  );
   return (
     <li className={classes.card}>
       <Cover image={annotations[IMAGE]} site={site} />
@@ -258,11 +267,17 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
       </div>
       <div className={classes.links}>
         {site && <Link to={site}>사이트</Link>}
-        <Link
-          to={getEntitySourceLocation(entity).target.replace(/\/tree\/.*$/, '')}
-        >
-          GitHub
-        </Link>
+        <Link to={github}>GitHub</Link>
+        {open > 0 && <Link to={`${github}/issues`}>이슈 · PR {open}</Link>}
+        {pushed && (
+          <time
+            className={classes.count}
+            dateTime={pushed}
+            title={new Date(pushed).toLocaleString('ko-KR')}
+          >
+            {ago(pushed)}
+          </time>
+        )}
       </div>
     </li>
   );
@@ -367,7 +382,7 @@ export const HomePage = () => {
           'spec.providesApis',
         ],
         orderFields: {
-          field: `metadata.annotations.${CREATED}`,
+          field: `metadata.annotations.${PUSHED}`,
           order: 'desc',
         },
         limit: 500,

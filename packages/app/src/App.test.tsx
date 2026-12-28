@@ -3,7 +3,7 @@ import { resolve } from 'path';
 import { ConfigReader } from '@backstage/config';
 import { createApp } from '@backstage/frontend-defaults';
 import { JsonObject } from '@backstage/types';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { dependencies } from '../package.json';
 import { parse } from 'yaml';
 import { features } from './App';
@@ -102,4 +102,18 @@ describe('App', () => {
     },
     60000,
   );
+
+  it('folds the menu, and keeps it folded on the next visit', async () => {
+    const signedIn = [{ 'sign-in-page:app': false }];
+    const wait = { timeout: 20000 };
+    renderAt('/', signedIn);
+    fireEvent.click(await screen.findByLabelText('메뉴 접기', {}, wait));
+    expect(await screen.findByLabelText('메뉴 펼쳐 두기')).toBeInTheDocument();
+    expect(screen.getByLabelText('홈')).toHaveAttribute('href', '/');
+    cleanup();
+
+    renderAt('/', signedIn);
+    fireEvent.click(await screen.findByLabelText('메뉴 펼쳐 두기', {}, wait));
+    expect(await screen.findByLabelText('메뉴 접기')).toBeInTheDocument();
+  }, 60000);
 });

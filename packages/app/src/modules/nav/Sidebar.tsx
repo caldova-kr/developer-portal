@@ -7,7 +7,9 @@ import {
   SidebarSpace,
 } from '@backstage/core-components';
 import { NavContentBlueprint } from '@backstage/plugin-app-react';
+import { CollapseButton } from './CollapseButton';
 import { SidebarLogo } from './SidebarLogo';
+import HomeIcon from '@material-ui/icons/Home';
 import MenuIcon from '@material-ui/icons/Menu';
 import SearchIcon from '@material-ui/icons/Search';
 import { SidebarSearchModal } from '@backstage/plugin-search';
@@ -22,6 +24,7 @@ export const SidebarContent = NavContentBlueprint.make({
 
       // Skipped items
       nav.take('page:search'); // Using search modal instead
+      nav.take('page:home'); // Backstage leaves out the page at /, so it is written below
 
       return (
         <Sidebar>
@@ -31,7 +34,7 @@ export const SidebarContent = NavContentBlueprint.make({
           </SidebarGroup>
           <SidebarDivider />
           <SidebarGroup label="메뉴" icon={<MenuIcon />}>
-            {nav.take('page:home')}
+            <SidebarItem icon={HomeIcon} to="/" text="홈" />
             {nav.take('page:catalog')}
             {nav.take('page:scaffolder')}
             {nav.take('page:tech-radar')}
@@ -41,6 +44,7 @@ export const SidebarContent = NavContentBlueprint.make({
             </SidebarScrollWrapper>
           </SidebarGroup>
           <SidebarSpace />
+          <CollapseButton />
           <SidebarDivider />
           <SidebarGroup
             label="설정"

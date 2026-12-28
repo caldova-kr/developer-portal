@@ -33,6 +33,9 @@ export interface Repo {
   archived: boolean;
   topics?: string[];
   created_at: string;
+  pushed_at?: string;
+  /** GitHub counts pull requests as issues here. */
+  open_issues_count?: number;
   default_branch: string;
   owner: { login: string };
 }
@@ -82,6 +85,8 @@ export function toComponent(
         'backstage.io/source-location': `url:${repo.html_url}/tree/${repo.default_branch}/`,
         'github.com/project-slug': repo.full_name,
         'portal.caldova-kr/created-at': repo.created_at,
+        'portal.caldova-kr/pushed-at': repo.pushed_at ?? repo.created_at,
+        'portal.caldova-kr/open-issues': String(repo.open_issues_count ?? 0),
         ...(site && { 'portal.caldova-kr/site': site }),
         ...(image && { 'portal.caldova-kr/image': image }),
       },
