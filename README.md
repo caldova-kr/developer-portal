@@ -18,7 +18,8 @@
 - `caldova-kr` 의 공개 리포지토리: 1분 안에 자동 등록, 지우면 자동으로 빠짐(`packages/backend/src/repositories.ts`)
 - 구성원 개인 계정의 공개 리포지토리: `caldova-portal` 토픽을 붙이면 등록. 포털에서 만들면 자동으로 붙습니다
 - 그 밖의 사이트와 API: `catalog-info.yaml` 의 주소를 **기존 항목 등록**에 입력
-- 비공개 리포지토리는 자동으로 등록되지 않습니다. 이 포털은 `catalog/portal.yaml` 로 등록했습니다
+- 비공개 리포지토리는 자동으로 등록되지 않습니다
+- 카탈로그에 보일 이름을 바꾸려면 `app-config.yaml` 의 `portal.components` 에 `title` 을 적습니다
 - 조직의 API: `catalog/apis.yaml` 에 정의하고, 제공하는 리포지토리는 `app-config.yaml` 의 `portal.components` 에 적습니다
 
 ## 조직 · 개인 계정
@@ -36,7 +37,7 @@
 - 로고 · 색: `packages/app/src/modules/brand/`
 - 홈: `packages/app/src/modules/home/`. 안내 문구는 `guide.ts`, 구성도의 내용(영역 · 노드 · 연결 · 설명)은 `views.ts`, 그리는 방법은 `PortalDiagrams.tsx`, 카탈로그 데이터로 그리는 연결 관계는 `StructureMap.tsx`. 이 코드는 로그인 없이도 내려받을 수 있으므로 리소스 이름이나 주소를 넣지 않습니다
 - 구성도 아이콘: `packages/app/src/modules/home/icons/`. `azure-*` 는 [Azure 아키텍처 아이콘](https://learn.microsoft.com/azure/architecture/icons/)(다이어그램 · 문서 용도로만 사용, 모양 변경 금지), 제품 로고는 [devicon](https://github.com/devicons/devicon)(MIT)과 [simple-icons](https://github.com/simple-icons/simple-icons)(CC0), 나머지는 Material Icons(Apache 2.0)
-- 카드 이미지: GitHub 의 **Settings → General → Social preview** 에 올린 이미지를 씁니다. 없으면 사이트의 `assets/social-preview.png`, 그것도 없으면 로고가 나옵니다. 이 포털의 이미지는 `packages/app/public/social-preview.png`
+- 카드 이미지: GitHub 의 **Settings → General → Social preview** 에 올린 이미지를 씁니다. 없으면 사이트의 `assets/social-preview.png`, 그것도 없으면 로고가 나옵니다. 이 포털의 이미지는 `packages/app/public/assets/social-preview.png`
 - 한국어: `packages/app/src/modules/korean/messages.ts`. 없는 문구는 영어로 나옵니다. 문체는 `writing-korean-tech-decks` 스킬의 `korean-style.md` 를 따릅니다
 - 테크 레이더: `packages/app/src/modules/techRadar/radar.ts` 를 고치고 배포합니다. 단계를 바꿀 때는 `history` 맨 앞에 한 줄을 더합니다.
 

@@ -44,8 +44,11 @@ function siteOf(repo: Repo): string | undefined {
     : undefined;
 }
 
-/** What a repository offers beyond itself; from portal.components in the config. */
-export type Extras = Record<string, { providesApis?: string[] }>;
+/** What GitHub does not tell about a repository; from portal.components in the config. */
+export type Extras = Record<
+  string,
+  { title?: string; providesApis?: string[] }
+>;
 
 export function toComponent(
   repo: Repo,
@@ -60,7 +63,7 @@ export function toComponent(
     .slice(0, 63)
     .replace(/[^A-Za-z0-9]+$/, '');
   const template = repo.topics?.map(t => FROM_TOPIC.exec(t)?.[1]).find(Boolean);
-  const providesApis = inOrg ? extras[repo.name]?.providesApis : undefined;
+  const extra = inOrg ? extras[repo.name] : undefined;
   let type = 'repository';
   if (repo.is_template || (inOrg && repo.topics?.includes(TEMPLATE_TOPIC)))
     type = 'template-repository';
@@ -70,7 +73,7 @@ export function toComponent(
     kind: 'Component',
     metadata: {
       name,
-      title: inOrg ? repo.name : repo.full_name,
+      title: extra?.title ?? (inOrg ? repo.name : repo.full_name),
       description: repo.description ?? undefined,
       tags: (repo.topics ?? []).filter(t => TAG.test(t)),
       annotations: {
@@ -95,7 +98,7 @@ export function toComponent(
         ? `group:default/${org}`
         : `user:default/${repo.owner.login}`,
       ...(template && { scaffoldedFrom: `template:default/${template}` }),
-      ...(providesApis && { providesApis }),
+      ...(extra?.providesApis && { providesApis: extra.providesApis }),
     },
   };
 }

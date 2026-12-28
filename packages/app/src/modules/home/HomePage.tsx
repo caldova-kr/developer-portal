@@ -4,6 +4,7 @@ import { CodeSnippet, Link, Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { makeStyles } from '@material-ui/core/styles';
+import backstage from './icons/backstage.svg';
 import { LogoMark, Wordmark } from '../brand/Logo';
 import {
   CATALOG_INFO,
@@ -55,6 +56,30 @@ const useStyles = makeStyles(theme => ({
     color: 'transparent',
   },
   lead: { margin: 0, color: '#c3d3e6', fontSize: '1rem', lineHeight: 1.6 },
+  powered: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
+    marginTop: theme.spacing(2),
+    padding: theme.spacing(0.5, 1.5, 0.5, 0.5),
+    border: '1px solid rgb(255 255 255 / 30%)',
+    borderRadius: 999,
+    color: '#fff',
+    fontSize: '0.85rem',
+    '& span': {
+      display: 'grid',
+      placeItems: 'center',
+      width: 26,
+      height: 26,
+      borderRadius: '50%',
+      background: '#fff',
+    },
+    '&:hover': {
+      background: 'rgb(255 255 255 / 10%)',
+      color: '#fff',
+      textDecoration: 'none',
+    },
+  },
   actions: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -390,6 +415,16 @@ export const HomePage = () => {
             {HERO.title} <span className={classes.accent}>{HERO.accent}</span>
           </h1>
           <p className={classes.lead}>{HERO.lead}</p>
+          <Link
+            to="https://backstage.io"
+            className={classes.powered}
+            underline="none"
+          >
+            <span>
+              <img src={backstage} alt="" width={16} height={16} />
+            </span>
+            Powered by&nbsp;Backstage
+          </Link>
           <div className={classes.actions}>
             {HERO.links.map((link, n) => (
               <Link

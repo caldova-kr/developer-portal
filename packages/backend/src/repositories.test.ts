@@ -101,7 +101,10 @@ describe('repositories', () => {
         };
       },
       'caldova-kr',
-      { 'site-template': { providesApis: ['data'] }, mine: {} },
+      {
+        'site-template': { title: '사이트 템플릿', providesApis: ['data'] },
+        mine: { title: 'not for personal repositories' },
+      },
     );
     expect(
       entities.filter(e => e.kind === 'Location').map(e => e.spec?.target),
@@ -117,6 +120,8 @@ describe('repositories', () => {
       e => e.kind === 'Component' && e.metadata.name === 'site-template',
     );
     expect(template?.spec?.providesApis).toEqual(['data']);
+    expect(template?.metadata.title).toBe('사이트 템플릿');
+    expect(mine?.metadata.title).toBe('someone/mine');
   });
 
   it('shows the preview image set on GitHub, not the one GitHub makes up', async () => {

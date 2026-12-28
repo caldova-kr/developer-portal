@@ -59,5 +59,3 @@ catalog:
         - allow: [Template]
     - type: file
       target: ./catalog/apis.yaml
-    - type: file
-      target: ./catalog/portal.yaml
