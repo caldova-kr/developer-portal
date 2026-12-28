@@ -12,6 +12,7 @@
   --bui-fg-secondary: #566578;
   --bui-border-1: #dbe2eb;
   --bui-border-2: #c3cedb;
+  --bui-border: #c3cedb;
 }
 
 [data-theme-mode='dark'] {
@@ -29,6 +30,7 @@
   --bui-fg-secondary: #a4b2c6;
   --bui-border-1: #2c394b;
   --bui-border-2: #3a4a60;
+  --bui-border: #3a4a60;
 }
 
 :root {

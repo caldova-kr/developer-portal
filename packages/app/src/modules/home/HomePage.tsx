@@ -9,6 +9,52 @@ import { LogoMark, Wordmark } from '../brand/Logo';
 const CREATED = 'portal.caldova-kr/created-at';
 const SITE = 'portal.caldova-kr/site';
 
+const STEPS = [
+  {
+    title: '템플릿 고르기',
+    text: '새로 만들기에서 "Microsoft 이벤트 노트 레포"를 고르고 행사와 연도를 넣습니다. 날짜와 장소는 정해지지 않았으면 비워 둡니다.',
+    to: '/create',
+    link: '새로 만들기',
+  },
+  {
+    title: '만들 곳 고르기',
+    text: '조직(caldova-kr) 또는 내 개인 계정을 고릅니다. 개인 계정은 처음 한 번 포털 앱을 설치하고 All repositories 를 골라야 합니다.',
+    to: 'https://github.com/apps/caldova-kr-portal/installations/new',
+    link: '내 계정에 앱 설치',
+  },
+  {
+    title: '사이트 확인하기',
+    text: '1분쯤 뒤 이 화면과 카탈로그에 나타나고, 2분쯤 뒤 사이트가 열립니다. 열리지 않으면 카탈로그에서 레포를 눌러 GitHub Actions 탭을 봅니다.',
+    to: '/catalog',
+    link: '카탈로그',
+  },
+  {
+    title: '노트 쓰기',
+    text: '세션을 이슈로 올리고 담당자를 나로 지정합니다. Copilot 과 함께 노트를 쓴 뒤 PR 을 올리면 사이트에 반영됩니다.',
+    to: 'https://github.com/caldova-kr/microsoft-ignite-2026/blob/main/CONTRIBUTING.md',
+    link: '기여 방법',
+  },
+];
+
+const TIPS = [
+  {
+    title: 'Copilot 으로 만들고 싶어요',
+    text: 'event-notes-template 레포를 VS Code 에서 열고 Copilot 에 "Build 2027 레포 만들어줘"라고 하면 됩니다. 결과는 포털에서 만든 것과 같습니다.',
+  },
+  {
+    title: '만든 레포가 안 보여요',
+    text: '공개 레포만 나옵니다. 개인 계정의 레포는 caldova-portal 토픽이 있어야 하는데, 포털이나 Copilot 으로 만들면 자동으로 붙습니다.',
+  },
+  {
+    title: '잘못 만들었어요',
+    text: 'GitHub 에서 레포를 지우면 1분쯤 뒤 여기에서도 빠집니다. 포털에는 지우는 기능이 없습니다.',
+  },
+  {
+    title: '테크 레이더는 뭔가요',
+    text: '우리가 쓰는 기술을 사용 중 · 시험 중 · 살펴보는 중 · 보류로 나눈 지도입니다. 새로 시작할 때 무엇을 고를지 참고하세요.',
+  },
+];
+
 const useStyles = makeStyles(theme => ({
   page: { gridArea: 'pageContent', overflowY: 'auto', height: '100vh' },
   hero: {
@@ -65,7 +111,46 @@ const useStyles = makeStyles(theme => ({
     },
   },
   mark: { [theme.breakpoints.down('sm')]: { display: 'none' } },
-  section: { padding: theme.spacing(4, 5, 6) },
+  section: { padding: theme.spacing(4, 5, 1) },
+  steps: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+    gap: theme.spacing(2),
+    margin: 0,
+    padding: 0,
+    listStyle: 'none',
+  },
+  step: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    padding: theme.spacing(2.5),
+    border: `1px solid ${theme.palette.border}`,
+    borderRadius: 12,
+    background: theme.palette.background.paper,
+    '& p': { flex: 1, marginBottom: theme.spacing(1.5) },
+    '& a': { fontSize: '0.85rem', fontWeight: 600 },
+  },
+  number: {
+    display: 'grid',
+    placeItems: 'center',
+    width: 28,
+    height: 28,
+    marginBottom: theme.spacing(1.25),
+    borderRadius: '50%',
+    background: '#0b1f3a',
+    color: '#48e6c0',
+    fontSize: '0.85rem',
+    fontWeight: 700,
+  },
+  tips: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+    gap: theme.spacing(2.5, 4),
+    margin: theme.spacing(0, 0, 5),
+    '& dt': { fontSize: '0.95rem', fontWeight: 700 },
+    '& dd': { marginLeft: 0 },
+  },
   heading: {
     margin: theme.spacing(0, 0, 2),
     fontSize: '1.15rem',
@@ -194,11 +279,11 @@ export const HomePage = () => {
         <div>
           <Wordmark fontSize={20} />
           <h1 className={classes.title}>
-            만들고, 모으고, <span className={classes.accent}>다시 찾는 곳</span>
+            노트 사이트를 <span className={classes.accent}>클릭 몇 번으로</span>
           </h1>
           <p className={classes.lead}>
-            템플릿으로 새 노트 사이트를 만들고, caldova-kr 의 레포와 사이트를
-            한곳에서 찾습니다.
+            Build · Ignite 세션 노트 레포와 사이트를 만들고, caldova-kr 의
+            레포를 한곳에서 찾습니다.
           </p>
           <div className={classes.actions}>
             <Link to="/create" className={classes.primary} underline="none">
@@ -221,6 +306,21 @@ export const HomePage = () => {
         </div>
       </header>
       <section className={classes.section}>
+        <h2 className={classes.heading}>사용법</h2>
+        <ol className={classes.steps}>
+          {STEPS.map((step, i) => (
+            <li key={step.title} className={classes.step}>
+              <span className={classes.number} aria-hidden="true">
+                {i + 1}
+              </span>
+              <h3 className={classes.name}>{step.title}</h3>
+              <p className={classes.text}>{step.text}</p>
+              <Link to={step.to}>{step.link}</Link>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className={classes.section}>
         <h2 className={classes.heading}>사이트와 레포 — 최근에 만든 순</h2>
         {!repos && <Progress />}
         {repos instanceof Error && (
@@ -233,6 +333,17 @@ export const HomePage = () => {
             ))}
           </ul>
         )}
+      </section>
+      <section className={classes.section}>
+        <h2 className={classes.heading}>자주 묻는 것</h2>
+        <dl className={classes.tips}>
+          {TIPS.map(tip => (
+            <div key={tip.title}>
+              <dt>{tip.title}</dt>
+              <dd className={classes.text}>{tip.text}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
     </main>
   );

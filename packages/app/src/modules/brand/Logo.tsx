@@ -1,5 +1,8 @@
 import { useId } from 'react';
 
+/** The portal's name. Also in app.title (app-config.yaml) and public/manifest.json. */
+export const SITE_NAME = 'Tech Notes';
+
 /** The caldova-kr mark (the organization's avatar), redrawn as a vector: an open ring and a dot. */
 export const LogoMark = ({ size = 28 }: { size?: number }) => {
   const id = useId();
@@ -37,7 +40,7 @@ export const LogoMark = ({ size = 28 }: { size?: number }) => {
   );
 };
 
-/** "Caldova." as on the sites' preview images. For dark backgrounds. */
+/** The name in the style of the sites' preview images. For dark backgrounds. */
 export const Wordmark = ({ fontSize = 21 }: { fontSize?: number }) => (
   <span
     style={{
@@ -48,6 +51,7 @@ export const Wordmark = ({ fontSize = 21 }: { fontSize?: number }) => (
       lineHeight: 1,
     }}
   >
-    Caldova<span style={{ color: '#48e6c0' }}>.</span>
+    {SITE_NAME}
+    <span style={{ color: '#48e6c0' }}>.</span>
   </span>
 );

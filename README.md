@@ -1,4 +1,4 @@
-# caldova-kr 포털
+# Tech Notes 포털
 
 `caldova-kr` 조직의 [Backstage](https://backstage.io) 포털입니다. 화면에서 값을 넣고 **Create** 를 누르면 레포와 사이트가 만들어집니다.
 
@@ -22,8 +22,10 @@
 
 ## 화면
 
+- 이름: `packages/app/src/modules/brand/Logo.tsx` 의 `SITE_NAME`, `app-config.yaml` 의 `app.title`, `packages/app/public/manifest.json`
 - 로고 · 색: `packages/app/src/modules/brand/`
-- 홈: `packages/app/src/modules/home/`
+- 홈(사용법 · 레포 목록 · 자주 묻는 것): `packages/app/src/modules/home/`
+- 배포 · 실행 기록: 레포 화면의 GitHub Actions 탭. 로그인한 사람의 GitHub 토큰으로 읽습니다. 다시 실행(Rerun)까지 쓰려면 GitHub App 에 Actions 쓰기 권한을 더해야 합니다.
 - 테크 레이더: `packages/app/src/modules/techRadar/radar.ts` 를 고치고 배포합니다. 단계를 바꿀 때는 `history` 맨 앞에 한 줄을 더합니다.
 
 ## 구성

@@ -150,6 +150,7 @@ export const radar: Awaited<ReturnType<TechRadarApi['load']>> = {
     { id: 'language', name: '언어' },
     { id: 'practice', name: '일하는 방식' },
   ],
+  // One colour for both themes: at least 3:1 against the white and the dark surface.
   rings: [
     {
       id: 'adopt',
@@ -166,13 +167,13 @@ export const radar: Awaited<ReturnType<TechRadarApi['load']>> = {
     {
       id: 'assess',
       name: '살펴보는 중',
-      color: '#7450a3',
+      color: '#8f6bc4',
       description: '아직 쓰지 않지만 알아보고 있습니다.',
     },
     {
       id: 'hold',
       name: '보류',
-      color: '#b4522d',
+      color: '#c8643a',
       description: '새로 시작하는 데는 쓰지 않습니다.',
     },
   ],

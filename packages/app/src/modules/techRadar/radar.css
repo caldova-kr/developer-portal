@@ -1,0 +1,27 @@
+/*
+ * The plugin paints the opened entry itself, and takes the "auto" theme for a light one: on a dark system that is
+ * near-white text on bright mint. Its colour is an inline style, hence !important.
+ */
+[class*='RadarAccordion_accordion__'][style*='background-color'] {
+  background-color: var(--bui-bg-neutral-2) !important;
+  box-shadow: inset 3px 0 0 var(--bui-bg-solid);
+}
+
+/* Ring names in the legend are written in the ring's colour, too weak for text. The drawing beside them shows it. */
+[class*='RingLegend_title__'] {
+  color: var(--bui-fg-primary) !important;
+}
+
+[class*='RingLegend_radarPreview__'] {
+  border-color: var(--bui-border-2);
+}
+
+[class*='Radar_quadrantLabel__'],
+[class*='Radar_ringLabel__'] {
+  fill: var(--bui-fg-primary);
+  font-weight: 600;
+}
+
+[class*='Radar_quadrantLabel__'] {
+  letter-spacing: 0.08em;
+}

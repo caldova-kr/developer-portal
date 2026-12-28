@@ -1,6 +1,6 @@
 # Shared settings. app-config.production.yaml adds what the deployed portal needs.
 app:
-  title: caldova-kr 포털
+  title: Tech Notes 포털
   baseUrl: http://localhost:3000
   packages: all
   extensions:
@@ -11,7 +11,7 @@ app:
     - page:tech-radar:
         config:
           title: 테크 레이더
-          pageTitle: caldova-kr 테크 레이더
+          pageTitle: 무엇을 쓰고, 무엇을 살펴보나
 
 organization:
   name: caldova-kr

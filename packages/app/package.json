@@ -14,6 +14,7 @@
     "lint": "backstage-cli package lint"
   },
   "dependencies": {
+    "@backstage-community/plugin-github-actions": "^1.7.1",
     "@backstage-community/plugin-tech-radar": "^2.0.2",
     "@backstage/catalog-model": "^1.10.4",
     "@backstage/cli": "^0.37.0",

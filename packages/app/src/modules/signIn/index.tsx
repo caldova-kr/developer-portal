@@ -4,6 +4,7 @@ import {
   githubAuthApiRef,
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
+import { SITE_NAME } from '../brand/Logo';
 
 const signInPage = SignInPageBlueprint.make({
   params: {
@@ -11,7 +12,7 @@ const signInPage = SignInPageBlueprint.make({
       (
         <SignInPage
           {...props}
-          title="caldova-kr 포털"
+          title={`${SITE_NAME} 포털`}
           align="center"
           provider={{
             id: 'github-auth-provider',
