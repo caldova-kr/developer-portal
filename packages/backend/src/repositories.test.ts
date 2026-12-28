@@ -90,7 +90,7 @@ describe('repositories', () => {
     const entities = await readRepositories(
       async path => {
         if (path.includes('/members')) return [{ login: 'someone' }];
-        if (path.includes('/repos'))
+        if (path.startsWith('/orgs/'))
           return [
             repo('caldova-kr', 'site-template', { topics }),
             repo('caldova-kr', 'old', { topics, archived: true }),
