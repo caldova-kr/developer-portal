@@ -1,0 +1,70 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: new-template
+  title: 템플릿 만들기
+  description: 반복해서 만드는 리포지토리를 템플릿으로 등록합니다. 예제가 들어 있는 템플릿 리포지토리가 조직에 만들어지고, 포털에 자동으로 등록됩니다.
+  tags: [recommended, template]
+  links:
+    - url: https://backstage.io/docs/features/software-templates/writing-templates
+      title: Backstage 템플릿 작성 문서
+spec:
+  owner: caldova-kr
+  type: template
+  parameters:
+    - title: 템플릿 정보
+      required: [name, title, description]
+      properties:
+        name:
+          title: 이름
+          description: 영문 소문자, 숫자, 하이픈. 리포지토리 이름은 <이름>-template 이 됩니다.
+          type: string
+          maxLength: 40
+          pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'
+        title:
+          title: 화면에 보일 제목
+          type: string
+          maxLength: 60
+        description:
+          title: 설명
+          description: 무엇이 만들어지는지 한두 문장으로 적습니다.
+          type: string
+          maxLength: 200
+          ui:widget: textarea
+
+  steps:
+    # Only *.njk files are filled in here. The rest, with its own placeholders, is copied as it is.
+    - id: fetch
+      name: 예제 준비
+      action: fetch:template
+      input:
+        url: ./skeleton
+        templateFileExtension: true
+        values:
+          name: ${{ parameters.name }}
+          title: ${{ parameters.title }}
+          description: ${{ parameters.description }}
+    # The backstage-template topic is what registers it (packages/backend/src/repositories.ts).
+    - id: publish
+      name: 리포지토리 만들기
+      action: publish:github
+      input:
+        repoUrl: github.com?owner=caldova-kr&repo=${{ parameters.name }}-template
+        description: ${{ parameters.description }}
+        repoVisibility: public
+        defaultBranch: main
+        protectDefaultBranch: false
+        gitCommitMessage: 'chore: start a portal template'
+        topics: [backstage-template]
+
+  output:
+    links:
+      - title: template.yaml 편집
+        icon: github
+        url: https://github.com/caldova-kr/${{ parameters.name }}-template/edit/main/template.yaml
+      - title: 등록된 템플릿 (3분쯤 뒤)
+        icon: catalog
+        url: /create/templates/default/${{ parameters.name }}
+      - title: GitHub 리포지토리
+        icon: github
+        url: https://github.com/caldova-kr/${{ parameters.name }}-template

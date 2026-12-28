@@ -12,12 +12,12 @@ const signInPage = SignInPageBlueprint.make({
       (
         <SignInPage
           {...props}
-          title={`${SITE_NAME} 포털`}
+          title={SITE_NAME}
           align="center"
           provider={{
             id: 'github-auth-provider',
             title: 'GitHub',
-            message: 'caldova-kr 조직 멤버만 로그인할 수 있습니다.',
+            message: 'caldova-kr 조직 구성원만 로그인할 수 있습니다.',
             apiRef: githubAuthApiRef,
           }}
         />

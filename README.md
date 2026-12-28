@@ -1,22 +1,31 @@
-# Tech Notes 포털
+# 개발자 포털
 
-`caldova-kr` 조직의 [Backstage](https://backstage.io) 포털입니다. 화면에서 값을 넣고 **Create** 를 누르면 레포와 사이트가 만들어집니다.
+`caldova-kr` 조직의 [Backstage](https://backstage.io) 포털입니다. 반복해서 만드는 리포지토리와 사이트를 템플릿으로 등록하고, 필요할 때 골라 새로 만듭니다.
 
-지금 있는 템플릿: **Microsoft 이벤트 노트 레포** — [event-notes-template](https://github.com/caldova-kr/event-notes-template) 으로 Build · Ignite 세션 노트 레포를 만듭니다.
+## 템플릿
 
-## 만든 레포 찾기
+| 하려는 일 | 방법 |
+|---|---|
+| 새 템플릿 | 포털의 **템플릿 만들기**. 예제가 든 `<이름>-template` 리포지토리가 조직에 만들어지고 자동으로 등록됩니다 |
+| 기존 리포지토리를 템플릿으로 | 루트에 `template.yaml` 을 추가하고 `backstage-template` 토픽을 붙입니다 |
+| 등록 해제 | `backstage-template` 토픽을 지웁니다 |
+| 재사용 현황 | 만들어진 리포지토리에 `from-<템플릿 이름>` 토픽이 있으면 템플릿과 연결되고 횟수가 집계됩니다 |
 
-만든 레포는 따로 등록하지 않아도 1분 안에 홈과 카탈로그(`/catalog`)에 나타나고, GitHub 에서 지우면 빠집니다(`packages/backend/src/repositories.ts`). 대상은 두 가지입니다.
+템플릿은 포털의 GitHub App 권한으로 실행되므로 `caldova-kr` 리포지토리에 있는 것만 등록됩니다(`app-config.yaml` 의 `catalog.rules`). 포털에 들어 있는 템플릿은 `templates/` 의 두 개입니다: 템플릿 만들기, Microsoft 이벤트 노트.
 
-- `caldova-kr` 의 공개 레포 전부
-- 멤버 개인 계정의 공개 레포 중 `caldova-portal` 토픽이 붙은 것 — 포털이 만들 때 붙입니다. 직접 붙여도 됩니다.
+## 카탈로그 등록
+
+- `caldova-kr` 의 공개 리포지토리: 1분 안에 자동 등록, 지우면 자동으로 빠짐(`packages/backend/src/repositories.ts`)
+- 구성원 개인 계정의 공개 리포지토리: `caldova-portal` 토픽을 붙이면 등록. 포털에서 만들면 자동으로 붙습니다
+- 그 밖의 사이트와 API: `catalog-info.yaml` 의 주소를 **기존 항목 등록**에 입력
+- 조직의 API: `catalog/apis.yaml` 에 정의하고, 제공하는 리포지토리는 `app-config.yaml` 의 `portal.components` 에 적습니다
 
 ## 조직 · 개인 계정
 
 만들기 화면의 **만들 곳**에서 고릅니다. 개인 계정은 로그인한 본인 계정에만, 본인 권한(GitHub 사용자 토큰)으로 만듭니다. 먼저 두 가지가 필요합니다.
 
-1. 조직 관리자가 [App 설정](https://github.com/organizations/caldova-kr/settings/apps/caldova-kr-portal/advanced)에서 App 을 **Public** 으로 바꿉니다(한 번). 포털 로그인은 그대로 조직 멤버만 됩니다.
-2. 각자 [App 을 자기 계정에 설치](https://github.com/apps/caldova-kr-portal/installations/new)합니다. **All repositories** 를 골라야 새 레포에 접근할 수 있습니다.
+1. 조직 관리자가 [App 설정](https://github.com/organizations/caldova-kr/settings/apps/caldova-kr-portal/advanced)에서 App 을 **Public** 으로 바꿉니다(한 번). 포털 로그인은 그대로 조직 구성원만 됩니다.
+2. 각자 [App 을 자기 계정에 설치](https://github.com/apps/caldova-kr-portal/installations/new)합니다. **All repositories** 를 골라야 새 리포지토리에 접근할 수 있습니다.
 
 사이트 Agent 의 GitHub 로그인 중계는 `caldova-kr.github.io` 만 받으므로 개인 계정 사이트에는 연결하지 않습니다.
 
@@ -24,22 +33,22 @@
 
 - 이름: `packages/app/src/modules/brand/Logo.tsx` 의 `SITE_NAME`, `app-config.yaml` 의 `app.title`, `packages/app/public/manifest.json`
 - 로고 · 색: `packages/app/src/modules/brand/`
-- 홈(사용법 · 레포 목록 · 자주 묻는 것): `packages/app/src/modules/home/`
-- 배포 · 실행 기록: 레포 화면의 GitHub Actions 탭. 로그인한 사람의 GitHub 토큰으로 읽습니다. 다시 실행(Rerun)까지 쓰려면 GitHub App 에 Actions 쓰기 권한을 더해야 합니다.
+- 홈: `packages/app/src/modules/home/`. 안내 문구는 `guide.ts`
+- 한국어: `packages/app/src/modules/korean/messages.ts`. 없는 문구는 영어로 나옵니다. 문체는 `writing-korean-tech-decks` 스킬의 `korean-style.md` 를 따릅니다
 - 테크 레이더: `packages/app/src/modules/techRadar/radar.ts` 를 고치고 배포합니다. 단계를 바꿀 때는 `history` 맨 앞에 한 줄을 더합니다.
 
 ## 구성
 
 ```
 브라우저 → Front Door Standard (WAF) → Container Apps (Backstage) → PostgreSQL (VNet 안)
-                                              └→ GitHub App → caldova-kr 레포
+                                              └→ GitHub App → caldova-kr 리포지토리
 ```
 
 ## 누가 무엇을 할 수 있나
 
-- 로그인은 GitHub App 인증이고, 카탈로그에 있는 `caldova-kr` 멤버만 됩니다. 멤버 목록은 30분마다 조직에서 가져옵니다.
-- 조직에서 GitHub App 은 `event-notes-template` 과 **포털이 만든 레포**에만 접근합니다. 새 템플릿 레포를 추가하면 App 설치 화면에서 그 레포도 선택해야 합니다.
-- 포털에서 쓸 수 있는 GitHub 동작은 레포 만들기, Pages 켜기, 레포 변수 하나 넣기뿐입니다(`packages/backend/src/githubActions.ts`).
+- 로그인은 GitHub App 인증이고, 카탈로그에 있는 `caldova-kr` 구성원만 됩니다. 구성원 목록은 30분마다 조직에서 가져옵니다.
+- 조직에서 GitHub App 은 `event-notes-template` 과 **포털이 만든 리포지토리**에만 쓸 수 있습니다. 다른 공개 리포지토리는 읽기만 합니다.
+- 포털에서 쓸 수 있는 GitHub 동작은 리포지토리 만들기, Pages 켜기, 리포지토리 변수 하나 넣기뿐입니다(`packages/backend/src/githubActions.ts`).
 
 ## Container Apps 의 공개 주소를 막는 방법
 
@@ -50,9 +59,21 @@ Front Door Standard 는 Private Link 를 쓸 수 없어 Container Apps 에 공�
 
 WAF 는 직접 만든 규칙(허용 메서드, 로그인 분당 60회, 전체 분당 1,000회)만 있습니다. Microsoft 관리형 규칙이 필요하면 Front Door 를 Premium 으로 올립니다.
 
-## 템플릿 추가
+## 플러그인
 
-`templates/<이름>/template.yaml` 을 만들고 `app-config.yaml` 과 `app-config.production.yaml` 의 `catalog.locations` 에 더한 뒤 배포합니다.
+| 플러그인 | 보이는 곳 | GitHub App 권한 |
+|---|---|---|
+| GitHub Actions | 항목 화면 | 공개 리포지토리는 불필요. 다시 실행은 Actions 쓰기 |
+| GitHub Issues | 항목 화면 | Issues 읽기 |
+| GitHub Pull Requests Board | 조직 그룹 화면 | Pull requests 읽기 |
+| README | 항목 화면 | - |
+| Announcements | 공지 메뉴, 상단 배너 | - |
+| Scaffolder Relation | 항목의 관계 | - |
+| Tech Radar | 테크 레이더 메뉴 | - |
+
+- README 플러그인은 이전 버전의 Backstage 패키지를 요구해 `package.json` 의 `resolutions` 로 현재 버전에 맞춥니다. 플러그인이 새 버전을 지원하면 지웁니다.
+- 실시간 알림(signals · notifications)은 넣지 않았습니다. signals 의 WebSocket 은 Front Door ID 확인을 거치지 않을 수 있습니다. 공지는 화면을 새로 고치면 보입니다.
+- GitHub 로그인은 한 번만 합니다. GitHub App 에는 OAuth 범위가 없어 플러그인이 요구하는 범위를 무시합니다(`packages/app/src/modules/githubAuth/`).
 
 ## 배포
 

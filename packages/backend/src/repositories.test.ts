@@ -84,4 +84,38 @@ describe('repositories', () => {
       'incomplete',
     );
   });
+
+  it('takes templates only from the organization, and links what was made with them', async () => {
+    const topics = ['backstage-template', 'from-starter'];
+    const entities = await readRepositories(
+      async path => {
+        if (path.includes('/members')) return [{ login: 'someone' }];
+        if (path.includes('/repos'))
+          return [
+            repo('caldova-kr', 'site-template', { topics }),
+            repo('caldova-kr', 'old', { topics, archived: true }),
+          ];
+        return {
+          incomplete_results: false,
+          items: [repo('someone', 'mine', { topics })],
+        };
+      },
+      'caldova-kr',
+      { 'site-template': { providesApis: ['data'] }, mine: {} },
+    );
+    expect(
+      entities.filter(e => e.kind === 'Location').map(e => e.spec?.target),
+    ).toEqual([
+      'https://github.com/caldova-kr/site-template/blob/main/template.yaml',
+    ]);
+    const mine = entities.find(e => e.metadata.name === 'someone.mine');
+    expect(mine?.spec).toMatchObject({
+      type: 'repository',
+      scaffoldedFrom: 'template:default/starter',
+    });
+    const template = entities.find(
+      e => e.kind === 'Component' && e.metadata.name === 'site-template',
+    );
+    expect(template?.spec?.providesApis).toEqual(['data']);
+  });
 });

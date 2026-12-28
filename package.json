@@ -48,7 +48,12 @@
   "resolutions": {
     "@yarnpkg/core": "4.9.1",
     "@types/react": "^18",
-    "@types/react-dom": "^18"
+    "@types/react-dom": "^18",
+    "@axis-backstage/plugin-readme/@backstage/catalog-model": "^1.10.4",
+    "@axis-backstage/plugin-readme/@backstage/frontend-plugin-api": "^1.1.0",
+    "@axis-backstage/plugin-readme/@backstage/plugin-catalog-react": "^4.1.0",
+    "@axis-backstage/plugin-readme/@backstage/ui": "^0.20.1",
+    "@axis-backstage/plugin-readme-backend/@backstage/plugin-catalog-node": "^4.0.0"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

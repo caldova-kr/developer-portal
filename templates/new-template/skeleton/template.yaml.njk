@@ -1,0 +1,55 @@
+# 포털의 "만들기" 화면에 나오는 템플릿입니다. main 에 반영하면 몇 분 안에 포털에도 반영됩니다.
+# 작성 방법: https://backstage.io/docs/features/software-templates/writing-templates
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ${{ values.name }}
+  title: ${{ values.title | dump }}
+  description: ${{ values.description | dump }}
+spec:
+  owner: caldova-kr
+  type: website
+{% raw %}
+  # 화면에서 입력받을 값
+  parameters:
+    - title: 기본 정보
+      required: [repoName]
+      properties:
+        repoName:
+          title: 리포지토리 이름
+          type: string
+          maxLength: 60
+          pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'
+        description:
+          title: 설명
+          type: string
+          default: ''
+
+  # 실행 순서. 포털의 "만들기 > 액션"에서 쓸 수 있는 액션을 볼 수 있습니다.
+  steps:
+    - id: fetch
+      name: 파일 준비
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          repoName: ${{ parameters.repoName }}
+          description: ${{ parameters.description }}
+    - id: publish
+      name: 리포지토리 만들기
+      action: publish:github
+      input:
+        repoUrl: github.com?owner=caldova-kr&repo=${{ parameters.repoName }}
+        description: ${{ parameters.description }}
+        repoVisibility: public
+        defaultBranch: main
+        protectDefaultBranch: false
+{% endraw %}        # from-<템플릿 이름> 토픽으로 포털이 재사용 현황을 셉니다.
+        topics: [from-${{ values.name }}]
+{% raw %}
+  output:
+    links:
+      - title: GitHub 리포지토리
+        icon: github
+        url: ${{ steps.publish.output.remoteUrl }}
+{% endraw %}

@@ -27,6 +27,9 @@ const manifest = {
     workflows: 'write', // the template contains workflows
     pages: 'write',
     actions_variables: 'write',
+    actions: 'read', // the three GitHub plugins
+    issues: 'read',
+    pull_requests: 'read',
     metadata: 'read',
     members: 'read', // who may sign in
     emails: 'read',

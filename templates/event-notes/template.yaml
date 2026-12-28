@@ -2,12 +2,12 @@ apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
   name: event-notes
-  title: Microsoft 이벤트 노트 레포
-  description: Build · Ignite 세션 노트 레포와 사이트를 만듭니다. 세션 카탈로그 수집부터 GitHub Pages 게시까지 자동입니다.
+  title: Microsoft 이벤트 노트 리포지토리
+  description: Build · Ignite 세션 노트 리포지토리와 사이트를 만듭니다. 세션 카탈로그 수집부터 GitHub Pages 게시까지 자동입니다.
   tags: [build, ignite, mkdocs]
   links:
     - url: https://github.com/caldova-kr/event-notes-template
-      title: 템플릿 레포
+      title: 템플릿 리포지토리
 spec:
   owner: caldova-kr
   type: website
@@ -55,8 +55,8 @@ spec:
           ui:options:
             org: caldova-kr
         repoName:
-          title: 레포 이름
-          description: 비워 두면 microsoft-<이벤트>-<연도>. 공개 레포로 만들어집니다.
+          title: 리포지토리 이름
+          description: 비워 두면 microsoft-<이벤트>-<연도>. 공개 리포지토리로 만들어집니다.
           type: string
           maxLength: 60
           pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'
@@ -83,7 +83,7 @@ spec:
     # In the organization the portal's GitHub App creates the repository; in a personal account the person's own
     # sign-in does (set by the RepoOwner field), so nobody can create one for someone else.
     - id: publish
-      name: 레포 만들기
+      name: 리포지토리 만들기
       action: publish:github
       input:
         repoUrl: github.com?owner=${{ parameters.owner }}&repo=${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}
@@ -95,7 +95,7 @@ spec:
         protectDefaultBranch: false
         gitCommitMessage: 'chore: create from event-notes-template'
         # caldova-portal is how the catalog finds repositories in personal accounts.
-        topics: [event-notes, caldova-portal]
+        topics: [event-notes, caldova-portal, from-event-notes]
     # The site agent's sign-in relay only accepts caldova-kr.github.io, so personal sites go without it.
     - id: relay
       name: 사이트 Agent 로그인 연결
@@ -124,6 +124,6 @@ spec:
         url: https://${{ parameters.owner | lower }}.github.io/${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}/
       - title: 초기화 진행 상황
         url: ${{ steps.publish.output.remoteUrl | replace('.git', '') }}/actions
-      - title: GitHub 레포
+      - title: GitHub 리포지토리
         icon: github
         url: ${{ steps.publish.output.remoteUrl }}

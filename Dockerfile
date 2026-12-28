@@ -24,6 +24,7 @@ COPY --from=build /app/packages/backend/dist/bundle.tar.gz ./
 RUN tar xzf bundle.tar.gz && rm bundle.tar.gz
 COPY app-config.yaml app-config.production.yaml ./
 COPY templates ./templates
+COPY catalog ./catalog
 
 FROM node:24-trixie-slim
 WORKDIR /app

@@ -1,59 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { Entity } from '@backstage/catalog-model';
-import { Link, Progress } from '@backstage/core-components';
+import { CodeSnippet, Link, Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { makeStyles } from '@material-ui/core/styles';
 import { LogoMark, Wordmark } from '../brand/Logo';
+import { CATALOG_INFO, HERO, REFERENCES, REGISTER, STEPS } from './guide';
 
 const CREATED = 'portal.caldova-kr/created-at';
 const SITE = 'portal.caldova-kr/site';
 
-const STEPS = [
-  {
-    title: '템플릿 고르기',
-    text: '새로 만들기에서 "Microsoft 이벤트 노트 레포"를 고르고 행사와 연도를 넣습니다. 날짜와 장소는 정해지지 않았으면 비워 둡니다.',
-    to: '/create',
-    link: '새로 만들기',
-  },
-  {
-    title: '만들 곳 고르기',
-    text: '조직(caldova-kr) 또는 내 개인 계정을 고릅니다. 개인 계정은 처음 한 번 포털 앱을 설치하고 All repositories 를 골라야 합니다.',
-    to: 'https://github.com/apps/caldova-kr-portal/installations/new',
-    link: '내 계정에 앱 설치',
-  },
-  {
-    title: '사이트 확인하기',
-    text: '1분쯤 뒤 이 화면과 카탈로그에 나타나고, 2분쯤 뒤 사이트가 열립니다. 열리지 않으면 카탈로그에서 레포를 눌러 GitHub Actions 탭을 봅니다.',
-    to: '/catalog',
-    link: '카탈로그',
-  },
-  {
-    title: '노트 쓰기',
-    text: '세션을 이슈로 올리고 담당자를 나로 지정합니다. Copilot 과 함께 노트를 쓴 뒤 PR 을 올리면 사이트에 반영됩니다.',
-    to: 'https://github.com/caldova-kr/microsoft-ignite-2026/blob/main/CONTRIBUTING.md',
-    link: '기여 방법',
-  },
-];
-
-const TIPS = [
-  {
-    title: 'Copilot 으로 만들고 싶어요',
-    text: 'event-notes-template 레포를 VS Code 에서 열고 Copilot 에 "Build 2027 레포 만들어줘"라고 하면 됩니다. 결과는 포털에서 만든 것과 같습니다.',
-  },
-  {
-    title: '만든 레포가 안 보여요',
-    text: '공개 레포만 나옵니다. 개인 계정의 레포는 caldova-portal 토픽이 있어야 하는데, 포털이나 Copilot 으로 만들면 자동으로 붙습니다.',
-  },
-  {
-    title: '잘못 만들었어요',
-    text: 'GitHub 에서 레포를 지우면 1분쯤 뒤 여기에서도 빠집니다. 포털에는 지우는 기능이 없습니다.',
-  },
-  {
-    title: '테크 레이더는 뭔가요',
-    text: '우리가 쓰는 기술을 사용 중 · 시험 중 · 살펴보는 중 · 보류로 나눈 지도입니다. 새로 시작할 때 무엇을 고를지 참고하세요.',
-  },
-];
+/** The template that makes templates: the guide leads there, so it is not listed with the others. */
+const STARTER = 'new-template';
 
 const useStyles = makeStyles(theme => ({
   page: {
@@ -149,13 +107,24 @@ const useStyles = makeStyles(theme => ({
     fontSize: '0.85rem',
     fontWeight: 700,
   },
-  tips: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-    gap: theme.spacing(2.5, 4),
-    margin: theme.spacing(0, 0, 5),
-    '& dt': { fontSize: '0.95rem', fontWeight: 700 },
-    '& dd': { marginLeft: 0 },
+  details: {
+    marginTop: theme.spacing(2),
+    '& summary': { cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 },
+  },
+  references: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: theme.spacing(1, 3),
+    margin: theme.spacing(1.5, 0, 5),
+    padding: 0,
+    listStyle: 'none',
+    fontSize: '0.9rem',
+    fontWeight: 600,
+  },
+  count: {
+    marginLeft: 'auto',
+    color: theme.palette.text.secondary,
+    fontWeight: 400,
   },
   heading: {
     margin: theme.spacing(0, 0, 2),
@@ -252,32 +221,103 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
   );
 };
 
+const TemplateCard = ({ entity, used }: { entity: Entity; used: number }) => {
+  const classes = useStyles();
+  const { name, title, description } = entity.metadata;
+  return (
+    <li className={classes.card}>
+      <div className={classes.body}>
+        <h3 className={classes.name}>{title ?? name}</h3>
+        <p className={classes.text}>{description}</p>
+      </div>
+      <div className={classes.links}>
+        <Link to={`/create/templates/default/${name}`}>새로 만들기</Link>
+        <Link to={`/catalog/default/template/${name}`}>상세 정보</Link>
+        <span className={classes.count}>재사용 {used}회</span>
+      </div>
+    </li>
+  );
+};
+
+interface GuideItem {
+  title: string;
+  text: string;
+  to: string;
+  link: string;
+}
+
+const Guide = ({
+  items,
+  numbered,
+}: {
+  items: GuideItem[];
+  numbered?: boolean;
+}) => {
+  const classes = useStyles();
+  const List = numbered ? 'ol' : 'ul';
+  return (
+    <List className={classes.steps}>
+      {items.map((item, i) => (
+        <li key={item.title} className={classes.step}>
+          {numbered && (
+            <span className={classes.number} aria-hidden="true">
+              {i + 1}
+            </span>
+          )}
+          <h3 className={classes.name}>{item.title}</h3>
+          <p className={classes.text}>{item.text}</p>
+          <Link to={item.to}>{item.link}</Link>
+        </li>
+      ))}
+    </List>
+  );
+};
+
 export const HomePage = () => {
   const classes = useStyles();
   const catalog = useApi(catalogApiRef);
-  const [repos, setRepos] = useState<Entity[] | Error>();
+  const [items, setItems] = useState<Entity[] | Error>();
 
   useEffect(() => {
     let current = true;
     catalog
       .queryEntities({
-        filter: { kind: 'Component' },
+        filter: { kind: ['Component', 'Template'] },
         orderFields: {
           field: `metadata.annotations.${CREATED}`,
           order: 'desc',
         },
-        limit: 200,
+        limit: 500,
       })
       .then(
-        ({ items }) =>
-          current &&
-          setRepos(items.filter(e => e.metadata.annotations?.[CREATED])),
-        error => current && setRepos(error),
+        found => current && setItems(found.items),
+        error => current && setItems(error),
       );
     return () => {
       current = false;
     };
   }, [catalog]);
+
+  const all = Array.isArray(items) ? items : [];
+  const templates = all.filter(
+    e => e.kind === 'Template' && e.metadata.name !== STARTER,
+  );
+  const repos = all.filter(
+    e => e.kind === 'Component' && e.metadata.annotations?.[CREATED],
+  );
+  const used = (template: Entity) =>
+    repos.filter(
+      e =>
+        e.spec?.scaffoldedFrom === `template:default/${template.metadata.name}`,
+    ).length;
+  const status = (
+    <>
+      {!items && <Progress />}
+      {items instanceof Error && (
+        <p>목록을 불러오지 못했습니다: {items.message}</p>
+      )}
+    </>
+  );
 
   return (
     <main className={classes.page}>
@@ -285,26 +325,20 @@ export const HomePage = () => {
         <div>
           <Wordmark fontSize={20} />
           <h1 className={classes.title}>
-            노트 사이트를 <span className={classes.accent}>클릭 몇 번으로</span>
+            {HERO.title} <span className={classes.accent}>{HERO.accent}</span>
           </h1>
-          <p className={classes.lead}>
-            Build · Ignite 세션 노트 레포와 사이트를 만들고, caldova-kr 의
-            레포를 한곳에서 찾습니다.
-          </p>
+          <p className={classes.lead}>{HERO.lead}</p>
           <div className={classes.actions}>
-            <Link to="/create" className={classes.primary} underline="none">
-              새로 만들기
-            </Link>
-            <Link to="/catalog" className={classes.secondary} underline="none">
-              카탈로그
-            </Link>
-            <Link
-              to="/tech-radar"
-              className={classes.secondary}
-              underline="none"
-            >
-              테크 레이더
-            </Link>
+            {HERO.links.map((link, n) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={n === 0 ? classes.primary : classes.secondary}
+                underline="none"
+              >
+                {link.title}
+              </Link>
+            ))}
           </div>
         </div>
         <div className={classes.mark}>
@@ -312,44 +346,48 @@ export const HomePage = () => {
         </div>
       </header>
       <section className={classes.section}>
-        <h2 className={classes.heading}>사용법</h2>
-        <ol className={classes.steps}>
-          {STEPS.map((step, i) => (
-            <li key={step.title} className={classes.step}>
-              <span className={classes.number} aria-hidden="true">
-                {i + 1}
-              </span>
-              <h3 className={classes.name}>{step.title}</h3>
-              <p className={classes.text}>{step.text}</p>
-              <Link to={step.to}>{step.link}</Link>
+        <h2 className={classes.heading}>사용 방법</h2>
+        <Guide items={STEPS} numbered />
+      </section>
+      <section className={classes.section}>
+        <h2 className={classes.heading}>등록된 템플릿</h2>
+        {status}
+        <ul className={classes.grid}>
+          {templates.map(e => (
+            <TemplateCard key={e.metadata.name} entity={e} used={used(e)} />
+          ))}
+        </ul>
+      </section>
+      <section className={classes.section}>
+        <h2 className={classes.heading}>기존 리포지토리 · 사이트 · API 등록</h2>
+        <Guide items={REGISTER} />
+        <details className={classes.details}>
+          <summary>catalog-info.yaml 예시</summary>
+          <CodeSnippet text={CATALOG_INFO} language="yaml" showCopyCodeButton />
+        </details>
+      </section>
+      <section className={classes.section}>
+        <h2 className={classes.heading}>최근 리포지토리와 사이트</h2>
+        {status}
+        <ul className={classes.grid}>
+          {repos.map(e => (
+            <RepoCard key={e.metadata.name} entity={e} />
+          ))}
+        </ul>
+      </section>
+      <section className={classes.section}>
+        <h2 className={classes.heading}>Backstage 참고 자료</h2>
+        <p className={classes.text}>
+          이 포털은 오픈 소스 개발자 포털인 Backstage로 만들었습니다. 템플릿과
+          카탈로그 파일은 Backstage 형식을 그대로 씁니다.
+        </p>
+        <ul className={classes.references}>
+          {REFERENCES.map(item => (
+            <li key={item.to}>
+              <Link to={item.to}>{item.title}</Link>
             </li>
           ))}
-        </ol>
-      </section>
-      <section className={classes.section}>
-        <h2 className={classes.heading}>사이트와 레포 — 최근에 만든 순</h2>
-        {!repos && <Progress />}
-        {repos instanceof Error && (
-          <p>목록을 불러오지 못했습니다: {repos.message}</p>
-        )}
-        {Array.isArray(repos) && (
-          <ul className={classes.grid}>
-            {repos.map(e => (
-              <RepoCard key={e.metadata.name} entity={e} />
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className={classes.section}>
-        <h2 className={classes.heading}>자주 묻는 것</h2>
-        <dl className={classes.tips}>
-          {TIPS.map(tip => (
-            <div key={tip.title}>
-              <dt>{tip.title}</dt>
-              <dd className={classes.text}>{tip.text}</dd>
-            </div>
-          ))}
-        </dl>
+        </ul>
       </section>
     </main>
   );

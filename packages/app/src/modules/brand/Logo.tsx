@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
 /** The portal's name. Also in app.title (app-config.yaml) and public/manifest.json. */
-export const SITE_NAME = 'Tech Notes';
+export const SITE_NAME = '개발자 포털';
 
 /** The caldova-kr mark (the organization's avatar), redrawn as a vector: an open ring and a dot. */
 export const LogoMark = ({ size = 28 }: { size?: number }) => {

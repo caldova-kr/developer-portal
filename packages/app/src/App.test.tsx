@@ -1,9 +1,17 @@
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { ConfigReader } from '@backstage/config';
 import { createApp } from '@backstage/frontend-defaults';
 import { JsonObject } from '@backstage/types';
 import { cleanup, render, screen } from '@testing-library/react';
 import { dependencies } from '../package.json';
+import { parse } from 'yaml';
 import { features } from './App';
+
+// The names, language and options the deployed app has. A misspelt extension id fails here.
+const shared = parse(
+  readFileSync(resolve(__dirname, '../../../app-config.yaml'), 'utf8'),
+);
 
 // What the build does for `app.packages: all`: register every frontend plugin in package.json. Without this the
 // app under test has no plugins, and a missing dependency between them only shows after signing in.
@@ -28,8 +36,9 @@ function renderAt(path: string, extensions: object[]) {
       title: 'Test',
       baseUrl: 'http://localhost',
       packages: 'all',
-      extensions,
+      extensions: [...shared.app.extensions, ...extensions],
     },
+    organization: shared.organization,
     backend: { baseUrl: 'http://localhost:7007' },
   } as JsonObject);
   const app = createApp({
@@ -62,7 +71,7 @@ describe('App', () => {
     renderAt('/', []);
     expect(
       await screen.findByText(
-        /멤버만 로그인할 수 있습니다/,
+        /구성원만 로그인할 수 있습니다/,
         {},
         { timeout: 20000 },
       ),
@@ -85,7 +94,7 @@ describe('App', () => {
     'shows %s after signing in',
     async path => {
       const { container } = renderAt(path, [{ 'sign-in-page:app': false }]);
-      await screen.findByText('Settings', {}, { timeout: 20000 });
+      await screen.findByText('설정', {}, { timeout: 20000 });
       await new Promise(resolve => setTimeout(resolve, 1500));
       expect(container.ownerDocument.body.textContent).not.toMatch(
         /No API factory available|Error in |Error:/,

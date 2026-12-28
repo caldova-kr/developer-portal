@@ -15,6 +15,10 @@
     "clean": "backstage-cli package clean"
   },
   "dependencies": {
+    "@axis-backstage/plugin-readme-backend": "^0.16.6",
+    "@backstage-community/plugin-announcements-backend": "^0.32.0",
+    "@backstage-community/plugin-catalog-backend-module-scaffolder-relation-processor": "^2.18.0",
+    "@backstage-community/plugin-search-backend-module-announcements": "^0.25.0",
     "@backstage/backend-defaults": "^0.20.0",
     "@backstage/backend-plugin-api": "^1.12.1",
     "@backstage/catalog-model": "^1.10.4",

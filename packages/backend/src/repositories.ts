@@ -15,6 +15,10 @@ import {
 
 /** Marks repositories the portal created, so that those in personal accounts can be found too. */
 export const PORTAL_TOPIC = 'caldova-portal';
+/** On an organization repository: its template.yaml is a template of the portal. */
+export const TEMPLATE_TOPIC = 'backstage-template';
+/** from-<template>: which template a repository was made with. */
+const FROM_TOPIC = /^from-([a-z0-9][a-z0-9-]*)$/;
 const TAG = /^[a-z0-9+#]+(-[a-z0-9+#]+)*$/;
 
 export interface Repo {
@@ -39,15 +43,25 @@ function siteOf(repo: Repo): string | undefined {
     : undefined;
 }
 
-export function toComponent(repo: Repo, org: string): Entity {
+/** What a repository offers beyond itself; from portal.components in the config. */
+export type Extras = Record<string, { providesApis?: string[] }>;
+
+export function toComponent(
+  repo: Repo,
+  org: string,
+  extras: Extras = {},
+): Entity {
   const inOrg = repo.owner.login.toLowerCase() === org.toLowerCase();
   const site = siteOf(repo);
   const name = (inOrg ? repo.name : `${repo.owner.login}.${repo.name}`)
     .replace(/^[^A-Za-z0-9]+/, '')
     .slice(0, 63)
     .replace(/[^A-Za-z0-9]+$/, '');
+  const template = repo.topics?.map(t => FROM_TOPIC.exec(t)?.[1]).find(Boolean);
+  const providesApis = inOrg ? extras[repo.name]?.providesApis : undefined;
   let type = 'repository';
-  if (repo.is_template) type = 'template-repository';
+  if (repo.is_template || (inOrg && repo.topics?.includes(TEMPLATE_TOPIC)))
+    type = 'template-repository';
   else if (site) type = 'website';
   return {
     apiVersion: 'backstage.io/v1alpha1',
@@ -77,6 +91,31 @@ export function toComponent(repo: Repo, org: string): Entity {
       owner: inOrg
         ? `group:default/${org}`
         : `user:default/${repo.owner.login}`,
+      ...(template && { scaffoldedFrom: `template:default/${template}` }),
+      ...(providesApis && { providesApis }),
+    },
+  };
+}
+
+/**
+ * Points the catalog at a repository's template.yaml. Only for the organization's repositories: a template runs with
+ * the portal's GitHub App, so whoever can write one must be a member already.
+ */
+export function toTemplateLocation(repo: Repo): Entity {
+  const location = `url:${repo.html_url}`;
+  return {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Location',
+    metadata: {
+      name: `template-${repo.name}`.slice(0, 63).replace(/[^A-Za-z0-9]+$/, ''),
+      annotations: {
+        'backstage.io/managed-by-location': location,
+        'backstage.io/managed-by-origin-location': location,
+      },
+    },
+    spec: {
+      type: 'url',
+      target: `${repo.html_url}/blob/${repo.default_branch}/template.yaml`,
     },
   };
 }
@@ -117,11 +156,15 @@ async function pages(get: Get, path: string): Promise<any[]> {
 export async function readRepositories(
   get: Get,
   org: string,
+  extras: Extras = {},
 ): Promise<Entity[]> {
   const members: string[] = (await pages(get, `/orgs/${org}/members`)).map(
     m => m.login,
   );
   const repos: Repo[] = await pages(get, `/orgs/${org}/repos?type=public`);
+  const templates = repos
+    .filter(r => !r.archived && r.topics?.includes(TEMPLATE_TOPIC))
+    .map(toTemplateLocation);
   // A search query is limited to 256 characters, so ask for a few members at a time.
   for (let i = 0; i < members.length; i += 5) {
     const users = members.slice(i, i + 5).map(m => `user:${m}`);
@@ -132,11 +175,11 @@ export async function readRepositories(
   }
   const components = new Map(
     repos.map(repo => {
-      const entity = toComponent(repo, org);
+      const entity = toComponent(repo, org, extras);
       return [entity.metadata.name.toLowerCase(), entity];
     }),
   );
-  return [toGroup(org, members), ...components.values()];
+  return [toGroup(org, members), ...templates, ...components.values()];
 }
 
 class RepositoryProvider implements EntityProvider {
@@ -193,8 +236,9 @@ export default createBackendModule({
           }
           return reply.json();
         };
+        const extras = config.getOptional<Extras>('portal.components');
         const provider = new RepositoryProvider(() =>
-          readRepositories(get, org),
+          readRepositories(get, org, extras),
         );
         catalog.addEntityProvider(provider);
         await scheduler.scheduleTask({

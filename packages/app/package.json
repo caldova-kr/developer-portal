@@ -14,10 +14,15 @@
     "lint": "backstage-cli package lint"
   },
   "dependencies": {
+    "@axis-backstage/plugin-readme": "^0.19.5",
+    "@backstage-community/plugin-announcements": "^3.0.1",
     "@backstage-community/plugin-github-actions": "^1.7.1",
+    "@backstage-community/plugin-github-issues": "^1.7.1",
+    "@backstage-community/plugin-github-pull-requests-board": "^1.7.1",
     "@backstage-community/plugin-tech-radar": "^2.0.2",
     "@backstage/catalog-model": "^1.10.4",
     "@backstage/cli": "^0.37.0",
+    "@backstage/core-app-api": "^1.20.9",
     "@backstage/core-components": "^0.18.17",
     "@backstage/core-plugin-api": "^1.13.1",
     "@backstage/frontend-defaults": "^0.5.9",
@@ -54,7 +59,8 @@
     "@testing-library/react": "^14.0.0",
     "@testing-library/user-event": "^14.0.0",
     "@types/react-dom": "*",
-    "cross-env": "^7.0.0"
+    "cross-env": "^7.0.0",
+    "yaml": "^2.9.1"
   },
   "browserslist": {
     "production": [

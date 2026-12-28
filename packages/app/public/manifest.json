@@ -1,6 +1,6 @@
 {
-  "short_name": "Tech Notes",
-  "name": "Tech Notes 포털",
+  "short_name": "개발자 포털",
+  "name": "caldova-kr 개발자 포털",
   "icons": [
     { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" }

@@ -1,6 +1,6 @@
 # Shared settings. app-config.production.yaml adds what the deployed portal needs.
 app:
-  title: Tech Notes 포털
+  title: 개발자 포털
   baseUrl: http://localhost:3000
   packages: all
   extensions:
@@ -8,6 +8,27 @@ app:
     - catalog-filter:catalog/list:
         config:
           initialFilter: all
+    - page:catalog: { config: { title: 카탈로그 } }
+    - page:scaffolder: { config: { title: 만들기 } }
+    - sub-page:scaffolder/templates: { config: { title: 템플릿 } }
+    - sub-page:scaffolder/tasks: { config: { title: 실행 기록 } }
+    - sub-page:scaffolder/actions: { config: { title: 액션 } }
+    - sub-page:scaffolder/editor: { config: { title: 템플릿 편집기 } }
+    - sub-page:scaffolder/templating-extensions:
+        { config: { title: 템플릿 함수 } }
+    - page:api-docs: { config: { title: API } }
+    - page:catalog-graph: { config: { title: 관계도 } }
+    - page:catalog-import: { config: { title: 기존 항목 등록 } }
+    - page:announcements: { config: { title: 공지 } }
+    - page:user-settings: { config: { title: 설정 } }
+    - api:app/app-language:
+        config:
+          availableLanguages: [ko, en]
+          defaultLanguage: ko
+    - entity-card:readme:
+        config:
+          hideIfNotFound: true
+          maxHeight: 420px
     - page:tech-radar:
         config:
           title: 테크 레이더
@@ -15,6 +36,14 @@ app:
 
 organization:
   name: caldova-kr
+
+portal:
+  # What the organization's repositories offer besides themselves. The APIs are in catalog/apis.yaml.
+  components:
+    microsoft-ignite-2026:
+      providesApis: [event-session-data]
+    event-notes-template:
+      providesApis: [github-login-relay]
 
 backend:
   baseUrl: http://localhost:7007
@@ -60,6 +89,13 @@ catalog:
   # User and Group are not allowed here: they come only from the GitHub organization, and decide who can sign in.
   rules:
     - allow: [Component, System, API, Resource, Location]
+    # A template runs with the portal's GitHub App, so it has to be in a repository only members can write to. This is
+    # the address of the repository, where repositories.ts finds templates, and not of the file: registering a
+    # template.yaml by hand is refused.
+    - allow: [Template]
+      locations:
+        - type: url
+          pattern: https://github.com/caldova-kr/*
   providers:
     githubOrg:
       - id: caldova
@@ -74,6 +110,12 @@ catalog:
       target: ../../templates/event-notes/template.yaml
       rules:
         - allow: [Template]
+    - type: file
+      target: ../../templates/new-template/template.yaml
+      rules:
+        - allow: [Template]
+    - type: file
+      target: ../../catalog/apis.yaml
 
 permission:
   enabled: true

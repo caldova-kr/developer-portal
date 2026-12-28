@@ -26,6 +26,13 @@ backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
 backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(import('@backstage/plugin-catalog-backend-module-github-org'));
 backend.add(import('./repositories'));
+backend.add(import('./githubReader'));
+// Links a repository to the template it was made with.
+backend.add(
+  import(
+    '@backstage-community/plugin-catalog-backend-module-scaffolder-relation-processor'
+  ),
+);
 backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
 );
@@ -43,5 +50,12 @@ backend.add(
 backend.add(import('@backstage/plugin-search-backend'));
 backend.add(import('@backstage/plugin-search-backend-module-pg'));
 backend.add(import('@backstage/plugin-search-backend-module-catalog'));
+
+// Without signals and notifications, which announcements can do without: see README.
+backend.add(import('@backstage-community/plugin-announcements-backend'));
+backend.add(
+  import('@backstage-community/plugin-search-backend-module-announcements'),
+);
+backend.add(import('@axis-backstage/plugin-readme-backend'));
 
 backend.start();

@@ -11,8 +11,16 @@ backend:
   trustProxy: true
   csp:
     # api.github.com: the form checks where the signed-in person can create repositories
-    connect-src: ["'self'", 'https://api.github.com']
-    img-src: ["'self'", 'data:', 'https://avatars.githubusercontent.com', 'https://*.github.io']
+    # caldova-kr.github.io: "try it" on the session data API
+    connect-src:
+      ["'self'", 'https://api.github.com', 'https://caldova-kr.github.io']
+    img-src:
+      [
+        "'self'",
+        'data:',
+        'https://avatars.githubusercontent.com',
+        'https://*.github.io',
+      ]
   cors:
     origin: ${PORTAL_BASE_URL}
     methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
@@ -44,3 +52,9 @@ catalog:
       target: ./templates/event-notes/template.yaml
       rules:
         - allow: [Template]
+    - type: file
+      target: ./templates/new-template/template.yaml
+      rules:
+        - allow: [Template]
+    - type: file
+      target: ./catalog/apis.yaml

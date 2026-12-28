@@ -67,7 +67,7 @@ const entries: Entry[] = [
     title: 'Zensical',
     quadrant: 'framework',
     description:
-      'Material for MkDocs 팀의 다음 생성기입니다. Ignite 2026 레포의 로드맵에 이전 검토가 적혀 있습니다.',
+      'Material for MkDocs 팀의 다음 생성기입니다. Ignite 2026 리포지토리의 로드맵에 이전 검토가 적혀 있습니다.',
     link: 'https://zensical.org/',
     history: now('assess', 'MkDocs 이전 후보로 검토'),
   },
@@ -81,7 +81,7 @@ const entries: Entry[] = [
   {
     title: 'Backstage',
     quadrant: 'framework',
-    description: '이 포털입니다. 레포 생성과 목록을 한곳에 모읍니다.',
+    description: '이 포털입니다. 리포지토리 생성과 목록을 한곳에 모읍니다.',
     link: 'https://backstage.io/',
     history: now('trial', '포털 시작'),
   },
@@ -90,7 +90,7 @@ const entries: Entry[] = [
     quadrant: 'language',
     description: '카탈로그 수집, 페이지 생성, 검증 도구를 씁니다.',
     link: `${GH}/event-notes-template/tree/main/tools`,
-    history: now('adopt', '모든 노트 레포의 도구'),
+    history: now('adopt', '모든 노트 리포지토리의 도구'),
   },
   {
     title: 'JavaScript (프레임워크 없이)',
@@ -116,9 +116,10 @@ const entries: Entry[] = [
   {
     title: 'Copilot 스킬',
     quadrant: 'practice',
-    description: '세션 노트 작성과 리뷰, 새 레포 생성을 스킬로 정리해 둡니다.',
+    description:
+      '세션 노트 작성과 리뷰, 새 리포지토리 생성을 스킬로 정리해 둡니다.',
     link: `${GH}/event-notes-template/tree/main/.github/skills`,
-    history: now('adopt', '노트 레포에서 사용'),
+    history: now('adopt', '노트 리포지토리에서 사용'),
   },
   {
     title: 'Copilot 플러그인 마켓플레이스',
@@ -128,7 +129,7 @@ const entries: Entry[] = [
     history: now('trial', '첫 플러그인 공개'),
   },
   {
-    title: '템플릿 레포',
+    title: '템플릿 리포지토리',
     quadrant: 'practice',
     description: '행사마다 새로 만들지 않고 템플릿에서 시작합니다.',
     link: `${GH}/event-notes-template`,

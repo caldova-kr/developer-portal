@@ -1,0 +1,20 @@
+# ${{ values.title }}
+
+${{ values.description }}
+
+[개발자 포털](https://portal.contoso-kr.com/create/templates/default/${{ values.name }})에서 이 템플릿으로 새 리포지토리를 만듭니다.
+
+## 구성
+
+| 경로 | 용도 |
+|---|---|
+| `template.yaml` | 입력값과 실행 순서 |
+| `skeleton/` | 새 리포지토리에 들어갈 파일. `${% raw %}{{ values.repoName }}{% endraw %}` 자리에 입력값이 들어갑니다 |
+
+## 수정과 등록
+
+1. `skeleton/` 의 파일을 실제로 쓰는 파일로 바꿉니다.
+2. 입력받을 값이 늘면 `template.yaml` 의 `parameters` 와 `fetch` 단계의 `values` 에 함께 추가합니다.
+3. `main` 에 반영하면 몇 분 안에 포털에도 반영됩니다. 포털의 **만들기 > 템플릿 편집기**에서 미리 실행해 볼 수 있습니다.
+
+포털 등록은 리포지토리의 `backstage-template` 토픽으로 정해집니다. 토픽을 지우면 포털에서 빠집니다.
