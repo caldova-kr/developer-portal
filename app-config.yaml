@@ -38,6 +38,17 @@ app:
           maxHeight: 420px
           # People and groups have no README, and asking for one ends in an error.
           filter: { kind: { $in: [component, template] } }
+    # Only where there is a repository to ask about.
+    - entity-card:github-issues/overview:
+        config:
+          filter:
+            kind: component
+            metadata.annotations.github.com/project-slug: { $exists: true }
+    - entity-content:github-issues/entity:
+        config:
+          filter:
+            kind: component
+            metadata.annotations.github.com/project-slug: { $exists: true }
     - page:tech-radar:
         config:
           title: 테크 레이더
@@ -125,6 +136,8 @@ catalog:
         - allow: [Template]
     - type: file
       target: ../../catalog/apis.yaml
+    - type: file
+      target: ../../catalog/portal.yaml
 
 permission:
   enabled: true

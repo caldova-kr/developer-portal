@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Entity } from '@backstage/catalog-model';
+import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
 import { CodeSnippet, Link, Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
@@ -212,7 +212,7 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
       <div className={classes.links}>
         {site && <Link to={site}>사이트</Link>}
         <Link
-          to={`https://github.com/${annotations['github.com/project-slug']}`}
+          to={getEntitySourceLocation(entity).target.replace(/\/tree\/.*$/, '')}
         >
           GitHub
         </Link>

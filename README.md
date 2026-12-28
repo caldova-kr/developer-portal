@@ -18,6 +18,7 @@
 - `caldova-kr` 의 공개 리포지토리: 1분 안에 자동 등록, 지우면 자동으로 빠짐(`packages/backend/src/repositories.ts`)
 - 구성원 개인 계정의 공개 리포지토리: `caldova-portal` 토픽을 붙이면 등록. 포털에서 만들면 자동으로 붙습니다
 - 그 밖의 사이트와 API: `catalog-info.yaml` 의 주소를 **기존 항목 등록**에 입력
+- 비공개 리포지토리는 자동으로 등록되지 않습니다. 이 포털은 `catalog/portal.yaml` 로 등록했습니다
 - 조직의 API: `catalog/apis.yaml` 에 정의하고, 제공하는 리포지토리는 `app-config.yaml` 의 `portal.components` 에 적습니다
 
 ## 조직 · 개인 계정
