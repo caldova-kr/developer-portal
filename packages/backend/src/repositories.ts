@@ -22,6 +22,7 @@ const FROM_TOPIC = /^from-([a-z0-9][a-z0-9-]*)$/;
 const TAG = /^[a-z0-9+#]+(-[a-z0-9+#]+)*$/;
 
 export interface Repo {
+  node_id?: string;
   name: string;
   full_name: string;
   html_url: string;
@@ -50,6 +51,7 @@ export function toComponent(
   repo: Repo,
   org: string,
   extras: Extras = {},
+  image?: string,
 ): Entity {
   const inOrg = repo.owner.login.toLowerCase() === org.toLowerCase();
   const site = siteOf(repo);
@@ -78,6 +80,7 @@ export function toComponent(
         'github.com/project-slug': repo.full_name,
         'portal.caldova-kr/created-at': repo.created_at,
         ...(site && { 'portal.caldova-kr/site': site }),
+        ...(image && { 'portal.caldova-kr/image': image }),
       },
       links: [
         ...(site ? [{ url: site, title: '사이트', icon: 'web' }] : []),
@@ -138,6 +141,20 @@ export function toGroup(org: string, members: string[]): Entity {
 
 type Get = (path: string) => Promise<any>;
 
+/** Social preview images set on GitHub, by the repository's node id. Only GraphQL tells whether one was set. */
+export type ReadImages = (ids: string[]) => Promise<Map<string, string>>;
+
+export function toImages(reply: any): Map<string, string> {
+  if (!reply.data?.nodes) {
+    throw new Error(reply.errors?.[0]?.message ?? 'no data in the answer');
+  }
+  return new Map(
+    reply.data.nodes
+      .filter((node: any) => node?.usesCustomOpenGraphImage)
+      .map((node: any) => [node.id, node.openGraphImageUrl]),
+  );
+}
+
 async function pages(get: Get, path: string): Promise<any[]> {
   const all: any[] = [];
   for (let page = 1; ; page++) {
@@ -157,6 +174,7 @@ export async function readRepositories(
   get: Get,
   org: string,
   extras: Extras = {},
+  readImages: ReadImages = async () => new Map(),
 ): Promise<Entity[]> {
   const members: string[] = (await pages(get, `/orgs/${org}/members`)).map(
     m => m.login,
@@ -173,9 +191,11 @@ export async function readRepositories(
     if (found.incomplete_results) throw new Error('incomplete search results');
     repos.push(...found.items);
   }
+  const images = await readImages(repos.flatMap(r => r.node_id ?? []));
   const components = new Map(
     repos.map(repo => {
-      const entity = toComponent(repo, org, extras);
+      const image = images.get(repo.node_id ?? '');
+      const entity = toComponent(repo, org, extras, image);
       return [entity.metadata.name.toLowerCase(), entity];
     }),
   );
@@ -214,18 +234,21 @@ export default createBackendModule({
       deps: {
         catalog: catalogProcessingExtensionPoint,
         config: coreServices.rootConfig,
+        logger: coreServices.logger,
         scheduler: coreServices.scheduler,
       },
-      async init({ catalog, config, scheduler }) {
+      async init({ catalog, config, logger, scheduler }) {
         const org = config.getString('organization.name');
         const credentials = DefaultGithubCredentialsProvider.fromIntegrations(
           ScmIntegrations.fromConfig(config),
         );
-        const get: Get = async path => {
+        const request = async (path: string, body?: object) => {
           const { headers } = await credentials.getCredentials({
             url: `https://github.com/${org}`,
           });
           const reply = await fetch(`https://api.github.com${path}`, {
+            method: body ? 'POST' : 'GET',
+            body: body && JSON.stringify(body),
             headers: { ...headers, accept: 'application/vnd.github+json' },
             signal: AbortSignal.timeout(20_000),
           });
@@ -236,9 +259,29 @@ export default createBackendModule({
           }
           return reply.json();
         };
+        const get: Get = path => request(path);
+        let images = new Map<string, string>();
+        // The pictures are only decoration: without an answer, the catalog goes on with the ones it had.
+        const readImages: ReadImages = async ids => {
+          try {
+            const found = new Map<string, string>();
+            for (let i = 0; i < ids.length; i += 100) {
+              const reply = await request('/graphql', {
+                query:
+                  'query($ids:[ID!]!){nodes(ids:$ids){...on Repository{id usesCustomOpenGraphImage openGraphImageUrl}}}',
+                variables: { ids: ids.slice(i, i + 100) },
+              });
+              toImages(reply).forEach((url, id) => found.set(id, url));
+            }
+            images = found;
+          } catch (error) {
+            logger.warn(`Could not read social preview images: ${error}`);
+          }
+          return images;
+        };
         const extras = config.getOptional<Extras>('portal.components');
         const provider = new RepositoryProvider(() =>
-          readRepositories(get, org, extras),
+          readRepositories(get, org, extras, readImages),
         );
         catalog.addEntityProvider(provider);
         await scheduler.scheduleTask({

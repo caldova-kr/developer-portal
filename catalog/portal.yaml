@@ -5,11 +5,12 @@ kind: Component
 metadata:
   name: developer-portal
   title: 개발자 포털
-  description: 템플릿을 등록하고 재사용하는 포털입니다. Backstage로 만들었고 Azure Container Apps에서 실행됩니다.
+  description: 리포지토리를 관리하고, 템플릿으로 재사용하고, API를 모아 보는 포털입니다. Backstage로 만들었고 Azure Container Apps에서 실행됩니다.
   tags: [backstage, azure]
   annotations:
     backstage.io/source-location: url:https://github.com/caldova-kr/developer-portal/tree/main/
     portal.caldova-kr/created-at: '2026-12-28T11:18:27Z'
+    portal.caldova-kr/image: /social-preview.png
     portal.caldova-kr/site: https://portal.contoso-kr.com/
   links:
     - url: https://portal.contoso-kr.com/

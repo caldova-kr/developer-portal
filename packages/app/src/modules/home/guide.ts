@@ -31,23 +31,6 @@ export const PILLARS = {
   },
 };
 
-/** Under the architecture diagram. Seen without signing in, like all of this file: nothing that helps an attacker. */
-export const FACTS = [
-  { term: '로그인', text: 'GitHub App. caldova-kr 조직 구성원만 가능' },
-  {
-    term: '카탈로그',
-    text: '조직의 공개 리포지토리를 1분마다 수집. 등록 · 삭제 자동 반영',
-  },
-  {
-    term: '템플릿 실행',
-    text: '조직에 만들 때는 GitHub App 권한, 개인 계정에 만들 때는 본인 권한',
-  },
-  {
-    term: '배포',
-    text: 'Bicep으로 정의. 이미지 빌드에서 타입 검사와 테스트 통과 후 배포',
-  },
-];
-
 export const STEPS = [
   {
     title: '템플릿 만들기',

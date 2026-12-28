@@ -1,5 +1,5 @@
 import { entityEnvelopeSchemaValidator } from '@backstage/catalog-model';
-import { readRepositories, Repo, toComponent } from './repositories';
+import { readRepositories, Repo, toComponent, toImages } from './repositories';
 
 const repo = (
   owner: string,
@@ -117,5 +117,40 @@ describe('repositories', () => {
       e => e.kind === 'Component' && e.metadata.name === 'site-template',
     );
     expect(template?.spec?.providesApis).toEqual(['data']);
+  });
+
+  it('shows the preview image set on GitHub, not the one GitHub makes up', async () => {
+    const node = (id: string, custom: boolean) => ({
+      id,
+      usesCustomOpenGraphImage: custom,
+      openGraphImageUrl: `https://images.example/${id}`,
+    });
+    const reply = {
+      data: { nodes: [node('A', true), node('B', false), null] },
+    };
+    const entities = await readRepositories(
+      async path =>
+        path.startsWith('/orgs/caldova-kr/repos')
+          ? [
+              repo('caldova-kr', 'a', { node_id: 'A' }),
+              repo('caldova-kr', 'b', { node_id: 'B' }),
+            ]
+          : [],
+      'caldova-kr',
+      {},
+      async ids => {
+        expect(ids).toEqual(['A', 'B']);
+        return toImages(reply);
+      },
+    );
+    const imageOf = (name: string) =>
+      entities.find(e => e.metadata.name === name)?.metadata.annotations?.[
+        'portal.caldova-kr/image'
+      ];
+    expect(imageOf('a')).toBe('https://images.example/A');
+    expect(imageOf('b')).toBeUndefined();
+    expect(() => toImages({ errors: [{ message: 'denied' }] })).toThrow(
+      'denied',
+    );
   });
 });

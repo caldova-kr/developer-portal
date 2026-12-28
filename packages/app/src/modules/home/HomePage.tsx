@@ -5,20 +5,20 @@ import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { makeStyles } from '@material-ui/core/styles';
 import { LogoMark, Wordmark } from '../brand/Logo';
-import { Architecture } from './Architecture';
 import {
   CATALOG_INFO,
-  FACTS,
   HERO,
   PILLARS,
   REFERENCES,
   REGISTER,
   STEPS,
 } from './guide';
+import { PortalDiagrams } from './PortalDiagrams';
 import { edgesOf, StructureMap } from './StructureMap';
 
 const CREATED = 'portal.caldova-kr/created-at';
 const SITE = 'portal.caldova-kr/site';
+const IMAGE = 'portal.caldova-kr/image';
 
 /** The template that makes templates: the guide leads there, so it is not listed with the others. */
 const STARTER = 'new-template';
@@ -124,14 +124,6 @@ const useStyles = makeStyles(theme => ({
     letterSpacing: '-0.03em',
     lineHeight: 1.1,
   },
-  facts: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(205px, 1fr))',
-    gap: theme.spacing(2, 3),
-    margin: theme.spacing(3, 0, 1),
-    '& dt': { fontSize: '0.85rem', fontWeight: 700 },
-    '& dd': { marginLeft: 0 },
-  },
   details: {
     marginTop: theme.spacing(2),
     '& summary': { cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 },
@@ -202,17 +194,22 @@ const useStyles = makeStyles(theme => ({
   },
 }));
 
-const Cover = ({ site }: { site?: string }) => {
-  const [failed, setFailed] = useState(false);
+/** The social preview set on GitHub, or else the site's own, or else the logo. */
+const Cover = ({ image, site }: { image?: string; site?: string }) => {
+  const [failed, setFailed] = useState(0);
+  const sources = [
+    image,
+    site && new URL('assets/social-preview.png', site).href,
+  ].filter(Boolean);
   const classes = useStyles();
   return (
     <div className={classes.cover}>
-      {site && !failed ? (
+      {sources[failed] ? (
         <img
-          src={new URL('assets/social-preview.png', site).href}
+          src={sources[failed]}
           alt=""
           loading="lazy"
-          onError={() => setFailed(true)}
+          onError={() => setFailed(failed + 1)}
         />
       ) : (
         <LogoMark size={56} />
@@ -227,7 +224,7 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
   const site = annotations[SITE];
   return (
     <li className={classes.card}>
-      <Cover site={site} />
+      <Cover image={annotations[IMAGE]} site={site} />
       <div className={classes.body}>
         <h3 className={classes.name}>
           <Link to={`/catalog/default/component/${name}`}>{title ?? name}</Link>
@@ -423,14 +420,17 @@ export const HomePage = () => {
         />
       </section>
       <section className={classes.section}>
-        <h2 className={classes.heading}>구조도</h2>
-        {status}
-        {loaded && (
-          <StructureMap templates={templates} repos={repos} apis={apis} />
-        )}
+        <h2 className={classes.heading}>구성도</h2>
+        <PortalDiagrams>
+          {status}
+          {loaded && (
+            <StructureMap templates={templates} repos={repos} apis={apis} />
+          )}
+        </PortalDiagrams>
       </section>
       <section className={classes.section}>
         <h2 className={classes.heading}>운영 중인 리포지토리와 사이트</h2>
+        {status}
         <ul className={classes.grid}>
           {repos.map(e => (
             <RepoCard key={e.metadata.name} entity={e} />
@@ -464,18 +464,6 @@ export const HomePage = () => {
           <summary>catalog-info.yaml 예시</summary>
           <CodeSnippet text={CATALOG_INFO} language="yaml" showCopyCodeButton />
         </details>
-      </section>
-      <section className={classes.section}>
-        <h2 className={classes.heading}>포털 아키텍처</h2>
-        <Architecture />
-        <dl className={classes.facts}>
-          {FACTS.map(fact => (
-            <div key={fact.term}>
-              <dt>{fact.term}</dt>
-              <dd className={classes.text}>{fact.text}</dd>
-            </div>
-          ))}
-        </dl>
       </section>
       <section className={classes.section}>
         <h2 className={classes.heading}>Backstage 참고 자료</h2>

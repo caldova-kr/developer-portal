@@ -20,6 +20,7 @@ backend:
         'data:',
         'https://avatars.githubusercontent.com',
         'https://*.github.io',
+        'https://repository-images.githubusercontent.com',
       ]
   cors:
     origin: ${PORTAL_BASE_URL}

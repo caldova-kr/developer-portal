@@ -75,6 +75,7 @@ export const Diagram = ({
           width: '100%',
           minWidth: 760,
           maxWidth: 1200,
+          margin: '0 auto',
           fontFamily: 'inherit',
         }}
       >
