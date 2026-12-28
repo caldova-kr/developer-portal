@@ -54,3 +54,7 @@ e2e-test-report/
 
 # Cache
 .cache/
+
+# deployment settings and GitHub App credentials
+portal.env
+github-app.json

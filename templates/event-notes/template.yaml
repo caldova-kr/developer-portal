@@ -1,0 +1,103 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: event-notes
+  title: Microsoft 이벤트 노트 레포
+  description: Build · Ignite 세션 노트 레포와 사이트를 만듭니다. 세션 카탈로그 수집부터 GitHub Pages 게시까지 자동입니다.
+  tags: [build, ignite, mkdocs]
+  links:
+    - url: https://github.com/caldova-kr/event-notes-template
+      title: 템플릿 레포
+spec:
+  owner: caldova-kr
+  type: website
+  parameters:
+    - title: 이벤트
+      required: [series, year]
+      properties:
+        series:
+          title: 이벤트
+          type: string
+          enum: [Build, Ignite]
+          ui:widget: radio
+        year:
+          title: 연도
+          type: integer
+          minimum: 2026
+          maximum: 2099
+        location:
+          title: 장소
+          description: 예) San Francisco. 정해지지 않았으면 비워 둡니다.
+          type: string
+          maxLength: 60
+          pattern: "^[A-Za-z0-9 .,'()&-]*$"
+        start:
+          title: 시작일
+          description: 정해지지 않았으면 두 날짜를 모두 비워 둡니다.
+          type: string
+          format: date
+        end:
+          title: 종료일
+          type: string
+          format: date
+      dependencies:
+        start: [end]
+        end: [start]
+    - title: 레포
+      properties:
+        repoName:
+          title: 레포 이름
+          description: 비워 두면 microsoft-<이벤트>-<연도>. caldova-kr 에 공개 레포로 만들어집니다.
+          type: string
+          maxLength: 80
+          pattern: '^[a-z0-9][a-z0-9-]*$'
+
+  steps:
+    - id: fetch
+      name: 템플릿 가져오기
+      action: fetch:plain
+      input:
+        url: https://github.com/caldova-kr/event-notes-template/tree/main
+    # Only event.yml is filled in: the workflows in the template use the same ${{ }} syntax as this file.
+    - id: event
+      name: 이벤트 정보 채우기
+      action: fetch:template
+      input:
+        url: ./skeleton
+        replace: true
+        values:
+          series: ${{ parameters.series }}
+          year: ${{ parameters.year }}
+          start: ${{ parameters.start }}
+          end: ${{ parameters.end }}
+          location: ${{ parameters.location }}
+    - id: publish
+      name: 레포 만들기
+      action: publish:github
+      input:
+        repoUrl: github.com?owner=caldova-kr&repo=${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}
+        description: Microsoft ${{ parameters.series }} ${{ parameters.year }} — session catalog & source-grounded session notes
+        homepage: https://caldova-kr.github.io/${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}/
+        repoVisibility: public
+        defaultBranch: main
+        protectDefaultBranch: false
+        gitCommitMessage: 'chore: create from event-notes-template'
+        repoVariables:
+          AGENT_RELAY_URL: https://func-ignite-notes-relay-d7ccfc.azurewebsites.net/api/github
+    # The push started the repository's "Initialize event" workflow, which publishes the site in a minute or two.
+    - id: pages
+      name: GitHub Pages 켜기
+      action: github:pages:enable
+      input:
+        repoUrl: github.com?owner=caldova-kr&repo=${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}
+        buildType: workflow
+
+  output:
+    links:
+      - title: 레포 열기
+        icon: github
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: 초기화 진행 상황
+        url: ${{ steps.publish.output.remoteUrl | replace('.git', '') }}/actions
+      - title: 사이트 (2분쯤 뒤)
+        url: https://caldova-kr.github.io/${{ parameters.repoName or ('microsoft-' + (parameters.series | lower) + '-' + parameters.year) }}/

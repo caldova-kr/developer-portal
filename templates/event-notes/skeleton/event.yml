@@ -1,0 +1,7 @@
+# 이 레포가 다루는 이벤트. "Initialize event" 워크플로가 이 값으로 레포를 초기화합니다.
+series: ${{ values.series | dump }}
+year: ${{ values.year | dump }}
+start: ${{ values.start | dump if values.start else "" }}
+end: ${{ values.end | dump if values.end else "" }}
+location: ${{ values.location | dump if values.location else '""' }}
+repo: ""
