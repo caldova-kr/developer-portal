@@ -40,8 +40,25 @@ export interface Repo {
   owner: { login: string };
 }
 
+const homepageOf = (repo: Repo) =>
+  repo.homepage &&
+  /^https:\/\//.test(repo.homepage) &&
+  URL.canParse(repo.homepage)
+    ? repo.homepage
+    : undefined;
+
+/** GitHub Pages of another repository: a page about this one, such as the guide a sample belongs to. */
+function isElsewhere(homepage: string, repo: Repo): boolean {
+  const { hostname, pathname } = new URL(homepage);
+  if (!hostname.endsWith('.github.io')) return false;
+  if (hostname !== `${repo.owner.login.toLowerCase()}.github.io`) return true;
+  const name = repo.name.toLowerCase();
+  return name !== hostname && name !== pathname.split('/')[1].toLowerCase();
+}
+
 function siteOf(repo: Repo): string | undefined {
-  if (repo.homepage && /^https:\/\//.test(repo.homepage)) return repo.homepage;
+  const homepage = homepageOf(repo);
+  if (homepage && !isElsewhere(homepage, repo)) return homepage;
   return repo.has_pages
     ? `https://${repo.owner.login.toLowerCase()}.github.io/${repo.name}/`
     : undefined;
@@ -61,6 +78,7 @@ export function toComponent(
 ): Entity {
   const inOrg = repo.owner.login.toLowerCase() === org.toLowerCase();
   const site = siteOf(repo);
+  const homepage = homepageOf(repo);
   const name = (inOrg ? repo.name : `${repo.owner.login}.${repo.name}`)
     .replace(/^[^A-Za-z0-9]+/, '')
     .slice(0, 63)
@@ -92,6 +110,9 @@ export function toComponent(
       },
       links: [
         ...(site ? [{ url: site, title: '사이트', icon: 'web' }] : []),
+        ...(homepage && homepage !== site
+          ? [{ url: homepage, title: '관련 문서', icon: 'docs' }]
+          : []),
         { url: repo.html_url, title: 'GitHub 레포', icon: 'github' },
         { url: `${repo.html_url}/actions`, title: '배포 · 실행 기록' },
       ],

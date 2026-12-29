@@ -43,6 +43,32 @@ describe('repositories', () => {
     });
   });
 
+  it('does not take a page of another repository for its site', () => {
+    const kindOf = (homepage: string, name = 'sample') => {
+      const { spec, metadata } = toComponent(
+        repo('someone', name, { homepage }),
+        'caldova-kr',
+      );
+      return [spec?.type, metadata.links?.[0].title];
+    };
+    const guide = 'https://someone.github.io/guide/sample/';
+    expect(kindOf(guide)).toEqual(['repository', '관련 문서']);
+    expect(kindOf('https://other.github.io/sample/')).toEqual([
+      'repository',
+      '관련 문서',
+    ]);
+    expect(kindOf('https://someone.github.io/Sample/')).toEqual([
+      'website',
+      '사이트',
+    ]);
+    expect(kindOf('https://someone.github.io/', 'someone.github.io')).toEqual([
+      'website',
+      '사이트',
+    ]);
+    expect(kindOf('https://sample.example/')).toEqual(['website', '사이트']);
+    expect(kindOf('https://')).toEqual(['repository', 'GitHub 레포']);
+  });
+
   it('always produces names and tags the catalog accepts', () => {
     const validate = entityEnvelopeSchemaValidator();
     for (const r of [
