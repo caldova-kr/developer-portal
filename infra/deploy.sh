@@ -50,7 +50,7 @@ if [ -n "$image" ]; then
   if grep -qx assistant <<<"$repositories"; then
     tags=$(az acr repository show-tags -n "$registry" --subscription "$SUBSCRIPTION" --repository assistant -o tsv)
   fi
-  if grep -qx "${image#*:}" <<<"$tags"; then
+  if grep -qxF -- "${image#*:}" <<<"$tags"; then
     assistant="assistant:${image#*:}"
   else
     assistant_on=false

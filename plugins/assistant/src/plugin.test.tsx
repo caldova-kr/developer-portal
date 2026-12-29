@@ -94,11 +94,15 @@ describe('listenToFrame', () => {
     send(frame.contentWindow, late.p, 'portal-screen-line');
     await settle();
 
+    frame.focus();
     foreign.say('used');
     late.say('used');
     expect(line.recentlyUsed()).toBe(false);
     mine.say('used');
     expect(line.recentlyUsed()).toBe(true);
+    other.focus();
+    expect(line.recentlyUsed()).toBe(false);
+    frame.focus();
     time = 6000;
     expect(line.recentlyUsed()).toBe(false);
     mine.say('used');

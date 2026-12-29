@@ -47,7 +47,9 @@ export function listenToFrame(
   };
   window.addEventListener('message', onMessage);
   return {
-    recentlyUsed: () => now() - used < RECENT,
+    /** And still in it: once the user is elsewhere, what this screen does is no longer their doing. */
+    recentlyUsed: () =>
+      now() - used < RECENT && document.activeElement === frame,
     /** For what should happen once for a click. */
     spend: () => {
       used = -Infinity;
