@@ -118,6 +118,17 @@ export class OwnRepositories {
       .orderBy('created_at', 'desc');
   }
 
+  private async loginOf(userRef: string, credentials: BackstageCredentials) {
+    const user = await this.catalog.getEntityByRef(userRef, { credentials });
+    return user?.metadata.annotations?.['github.com/user-login'];
+  }
+
+  /** In the organization or their own account. One can be moved elsewhere after it was made. */
+  private within(fullName: string, login: string | undefined) {
+    const owner = fullName.split('/')[0];
+    return same(owner, this.org) || Boolean(login && same(owner, login));
+  }
+
   /** As they are now: people rename and delete repositories on GitHub as well, and the number stays the same. */
   async list(userRef: string, credentials: BackstageCredentials) {
     const rows = await this.created(userRef);
@@ -134,6 +145,7 @@ export class OwnRepositories {
     );
     const repos = found.flatMap(item => item ?? []);
     if (!repos.length) return [];
+    const login = await this.loginOf(userRef, credentials);
     const { items } = await this.catalog.getEntities(
       {
         filter: {
@@ -154,7 +166,7 @@ export class OwnRepositories {
         // A new one takes a minute to get there.
         entityRef: entity && `component:default/${entity.metadata.name}`,
         lastPush: repo.pushed_at,
-        canDelete: !isTemplate(repo),
+        canDelete: !isTemplate(repo) && this.within(repo.full_name, login),
       };
     });
   }
@@ -176,8 +188,7 @@ export class OwnRepositories {
     }
     if (!token) throw new AuthenticationError('GitHub 로그인이 필요합니다');
 
-    const user = await this.catalog.getEntityByRef(userRef, request);
-    const login = user?.metadata.annotations?.['github.com/user-login'];
+    const login = await this.loginOf(userRef, request.credentials);
     const me = await this.github('GET', '/user', { token });
     if (!login || me.status !== 200 || !same(String(me.body?.login), login)) {
       throw new NotAllowedError(
@@ -186,7 +197,7 @@ export class OwnRepositories {
     }
 
     const inOrg = same(fullName.split('/')[0], this.org);
-    if (!inOrg && !same(fullName.split('/')[0], login)) {
+    if (!this.within(fullName, login)) {
       throw new NotAllowedError('본인이 만든 리포지토리만 지울 수 있습니다');
     }
     const found = await this.github(

@@ -16,6 +16,7 @@ import {
   AssistantTool,
 } from '@internal/plugin-assistant-react';
 import { placeOf } from './place';
+import { onlyHere } from './screens';
 import { ASSISTANT_ROOT } from './tools';
 import './assistant.css';
 
@@ -88,6 +89,14 @@ export function Assistant({ tools }: { tools: AssistantTool[] }) {
     return () => classList.remove('portal-assistant-beside');
   }, [mode]);
 
+  // Before the next one, which can only give the focus back to a page that takes it again.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(
+    () =>
+      mode === 'full' && panel.current ? onlyHere(panel.current) : undefined,
+    [mode],
+  );
+
   // Into the panel when it opens, and back to where the user was when it closes.
   const heading = useRef<HTMLHeadingElement>(null);
   const before = useRef<Element | null>(null);
@@ -113,6 +122,7 @@ export function Assistant({ tools }: { tools: AssistantTool[] }) {
   if (!signedIn || !opened) return null;
   return (
     <aside
+      ref={panel}
       {...{ [ASSISTANT_ROOT]: '' }}
       className={`portal-assistant${palette.type === 'dark' ? ' dark' : ''}`}
       style={

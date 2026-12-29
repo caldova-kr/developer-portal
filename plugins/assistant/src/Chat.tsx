@@ -179,9 +179,34 @@ function Beginning(props: { place: Place | undefined; conversation: string }) {
   return null;
 }
 
+/** CopilotKit keeps failures to itself, and the chat would just go quiet. */
+function whatFailed(event: {
+  error: Error;
+  code: string;
+  context?: Record<string, any>;
+}): string | undefined {
+  if (event.context?.phase === 'replay') return undefined; // from an earlier time
+  if (event.code === 'runtime_info_fetch_failed') {
+    return '어시스턴트에 연결하지 못했습니다. 잠시 뒤 새로 고쳐 주세요.';
+  }
+  if (!/^agent_(run|thread|connect)_/.test(event.code)) return undefined;
+  return /\b429\b/.test(event.error.message)
+    ? '짧은 시간에 너무 많이 물었습니다. 몇 분 뒤에 다시 물어봐 주세요.'
+    : '답을 받지 못했습니다. 잠시 뒤 다시 물어봐 주세요.';
+}
+
 /** What the model is told and given besides the tools, and whether it is at work. */
-function Working({ place }: { place: Place | undefined }) {
+function Working(props: {
+  place: Place | undefined;
+  failure: string | undefined;
+  onRun: () => void;
+}) {
+  const { place, failure, onRun } = props;
   const { agent } = useAgent({ agentId: AGENT }); // the one the chat uses
+  useEffect(() => {
+    const { unsubscribe } = agent.subscribe({ onRunInitialized: onRun });
+    return unsubscribe;
+  }, [agent, onRun]);
   useAgentContext({
     description:
       'The page of the portal the user has open: its address and what it is about.',
@@ -199,9 +224,14 @@ function Working({ place }: { place: Place | undefined }) {
     render: () => <></>,
   });
   return (
-    <div role="status" className="portal-assistant-status">
-      {agent.isRunning ? '답하는 중…' : ''}
-    </div>
+    <>
+      <div role="status" className="portal-assistant-status">
+        {agent.isRunning ? '답하는 중…' : ''}
+      </div>
+      <div role="alert" className="portal-assistant-failure">
+        {failure}
+      </div>
+    </>
   );
 }
 
@@ -240,6 +270,14 @@ export function Chat(props: {
   const { confirm, declineAll, dialog } = useConfirm();
   const [baseUrl, setBaseUrl] = useState<string>();
   const [error, setError] = useState<Error>();
+  const [failure, setFailure] = useState<string>();
+  const onRun = useCallback(() => setFailure(undefined), []);
+  const onError = useCallback(
+    (event: Parameters<typeof whatFailed>[0]) =>
+      setFailure(before => whatFailed(event) ?? before),
+    [],
+  );
+  useEffect(onRun, [conversation, onRun]);
   const submit: Questions['submit'] = useRef();
   const questions = useMemo(
     () => ({ submit, prompt, onAsked }),
@@ -355,6 +393,7 @@ export function Chat(props: {
         renderActivityMessages={renderScreens as any}
         renderToolCalls={renderTools}
         openGenerativeUI={openGenerativeUI}
+        onError={onError}
         enableInspector={false}
         showIntelligenceIndicator={false}
       >
@@ -373,7 +412,11 @@ export function Chat(props: {
             chatView={ChatView}
           />
         </QuestionsContext.Provider>
-        <Working place={sharing ? place : undefined} />
+        <Working
+          place={sharing ? place : undefined}
+          failure={failure}
+          onRun={onRun}
+        />
         <div className="portal-assistant-place">
           <label>
             <input

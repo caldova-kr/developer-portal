@@ -45,7 +45,9 @@ assistant="" assistant_on=true
 if [ -n "$image" ]; then
   registry=$(az acr list -g "$RG" --subscription "$SUBSCRIPTION" --query "[0].name" -o tsv)
   tags=""
-  if az acr repository list -n "$registry" --subscription "$SUBSCRIPTION" -o tsv | grep -qx assistant; then
+  # On its own line, so that a failure stops here instead of passing for a registry without an assistant.
+  repositories=$(az acr repository list -n "$registry" --subscription "$SUBSCRIPTION" -o tsv)
+  if grep -qx assistant <<<"$repositories"; then
     tags=$(az acr repository show-tags -n "$registry" --subscription "$SUBSCRIPTION" --repository assistant -o tsv)
   fi
   if grep -qx "${image#*:}" <<<"$tags"; then

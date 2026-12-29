@@ -4,7 +4,7 @@ import { Theme, useTheme } from '@material-ui/core/styles';
 import { useSandboxFunctions } from '@copilotkit/react-core/v2';
 import { themeVariables } from './design';
 import { screenResults } from './screenResults';
-import { collapseScreens, listenToFrame, SCREEN } from './screens';
+import { collapseScreens, listenToFrame, onlyHere, SCREEN } from './screens';
 
 const MAX_HEIGHT = 1600;
 
@@ -217,6 +217,11 @@ export function GeneratedScreen(props: {
       window.removeEventListener('keydown', onKey);
     };
   }, []);
+
+  useEffect(
+    () => (large && box.current ? onlyHere(box.current) : undefined),
+    [large],
+  );
 
   const busy = generating !== false;
   const shown = height ?? content.initialHeight ?? 200;

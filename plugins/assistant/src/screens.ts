@@ -8,6 +8,20 @@ export function collapseScreens() {
   });
 }
 
+/** While something covers everything else, the keyboard and screen readers should not get to what is under it. */
+export function onlyHere(element: Element): () => void {
+  const covered: Element[] = [];
+  for (let at = element; at.parentElement; at = at.parentElement) {
+    if (at === document.body) break;
+    for (const other of at.parentElement.children) {
+      if (other === at || other.hasAttribute('inert')) continue;
+      other.setAttribute('inert', '');
+      covered.push(other);
+    }
+  }
+  return () => covered.forEach(other => other.removeAttribute('inert'));
+}
+
 const LINE = 'portal-screen-line';
 /** As long as the browser itself lets a click count. */
 const RECENT = 5000;

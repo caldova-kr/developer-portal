@@ -293,6 +293,14 @@ describe('ownRepositories', () => {
       mockCredentials.user('user:default/alice'),
     );
     expect(now.map(r => r.fullName)).toEqual(['caldova-kr/new-name']);
+
+    // Given to someone else
+    repos = { 'bob/notes': { id: 1, full_name: 'bob/notes' } };
+    const moved = await repositories.list(
+      'user:default/alice',
+      mockCredentials.user('user:default/alice'),
+    );
+    expect(moved.map(r => r.canDelete)).toEqual([false]);
     expect(
       await repositories.list('user:default/bob', mockCredentials.user()),
     ).toEqual([]);

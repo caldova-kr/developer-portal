@@ -48,6 +48,25 @@ describe('assistant plugin', () => {
     }
     expect(screen.getByRole('heading', { name: '어시스턴트' })).toHaveFocus();
   });
+
+  it('keeps the keyboard out of the page while it covers it', async () => {
+    renderTestApp({ features: [plugin] });
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const page = document.body.appendChild(document.createElement('button'));
+    page.focus();
+    fireEvent.keyDown(window, { key: 'i', ctrlKey: true });
+    const full = await screen.findByRole('button', { name: '전체 화면' });
+    expect(page).not.toHaveAttribute('inert');
+
+    fireEvent.click(full);
+    expect(page).toHaveAttribute('inert');
+    expect(full.closest('[inert]')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+    expect(page).not.toHaveAttribute('inert');
+    expect(page).toHaveFocus();
+    page.remove();
+  });
 });
 
 describe('listenToFrame', () => {
