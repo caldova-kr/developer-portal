@@ -1,0 +1,24 @@
+app:
+  baseUrl: ${PORTAL_BASE_URL}
+
+portal:
+  frontDoorId: ${FRONT_DOOR_ID}
+
+backend:
+  baseUrl: ${PORTAL_BASE_URL}
+  listen: ':7007'
+  trustProxy: true
+  cors:
+    origin: ${PORTAL_BASE_URL}
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+
+# The two backends reach each other the way everyone does, through Front Door: neither has a way in around it.
+discovery:
+  endpoints:
+    - target: ${PORTAL_BASE_URL}/api/{{pluginId}}
+      plugins:
+        [assistant, auth, catalog, permission, repositories, scaffolder, search]
+
+assistant:
+  identityClientId: ${ASSISTANT_IDENTITY_CLIENT_ID}

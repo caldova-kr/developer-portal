@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Create or update the portal in Azure. Safe to rerun: existing secrets are read back from the running app.
 #   infra/deploy.sh                       platform only (first run)
-#   infra/deploy.sh --build               build the image from this folder in the registry, then roll it out
+#   infra/deploy.sh --build               build both images from this folder in the registry, then roll them out
 #   infra/deploy.sh --image portal:TAG    roll out (or back to) an image already in the registry
 #   infra/deploy.sh --github-app FILE     also set the GitHub App credentials (JSON from infra/github-app.mjs)
 # Needs az (logged in, Owner on the subscription) and access to the DNS zone.
@@ -35,13 +35,32 @@ fi
 image=${pinned:-$image}
 if [ -n "$build" ]; then
   registry=$(az acr list -g "$RG" --subscription "$SUBSCRIPTION" --query "[0].name" -o tsv)
-  image="portal:$(date -u +%Y%m%d%H%M%S)"
-  az acr build -r "$registry" --subscription "$SUBSCRIPTION" -t "$image" -f "$here/../Dockerfile" "$here/.."
+  tag=$(date -u +%Y%m%d%H%M%S)
+  image="portal:$tag"
+  (cd "$here/.." && az acr run -r "$registry" --subscription "$SUBSCRIPTION" -f acr-build.yaml --set tag="$tag" --timeout 7200 .)
+fi
+# The assistant goes with the portal it was built with. A portal from before there was one runs without: the assistant's
+# app stays, so that its ingress is looked after like before, but Front Door no longer sends anything to it.
+assistant="" assistant_on=true
+if [ -n "$image" ]; then
+  registry=$(az acr list -g "$RG" --subscription "$SUBSCRIPTION" --query "[0].name" -o tsv)
+  tags=""
+  if az acr repository list -n "$registry" --subscription "$SUBSCRIPTION" -o tsv | grep -qx assistant; then
+    tags=$(az acr repository show-tags -n "$registry" --subscription "$SUBSCRIPTION" --repository assistant -o tsv)
+  fi
+  if grep -qx "${image#*:}" <<<"$tags"; then
+    assistant="assistant:${image#*:}"
+  else
+    assistant_on=false
+    apps=$(az containerapp list -g "$RG" --subscription "$SUBSCRIPTION" --query "[?name=='ca-portal-assistant'].properties.template.containers[0].image" -o tsv)
+    assistant=${apps#*/}
+    echo "no assistant image for ${image#*:}: the assistant is switched off"
+  fi
 fi
 
 az network list-service-tags --location "$LOCATION" --subscription "$SUBSCRIPTION" \
   --query "values[?name=='AzureFrontDoor.Backend'].properties.addressPrefixes[]" -o json > "$work/ranges.json"
-WORK="$work" APP_FILE="$app_file" PORTAL_HOST="$PORTAL_HOST" IMAGE="$image" RG="$RG" LOCATION="$LOCATION" python3 - <<'PY'
+WORK="$work" APP_FILE="$app_file" PORTAL_HOST="$PORTAL_HOST" IMAGE="$image" ASSISTANT_IMAGE="$assistant" ASSISTANT_ON="$assistant_on" RG="$RG" LOCATION="$LOCATION" python3 - <<'PY'
 import json, os, secrets
 w = os.environ["WORK"]
 have = {s["name"]: s.get("value") for s in json.load(open(f"{w}/secrets.json"))}
@@ -50,7 +69,7 @@ ranges = sorted(r for r in json.load(open(f"{w}/ranges.json")) if ":" not in r)
 assert len(ranges) >= 50, "unexpectedly short Front Door range list"
 values = {
     "location": os.environ["LOCATION"], "resourceGroupName": os.environ["RG"], "hostname": os.environ["PORTAL_HOST"],
-    "image": os.environ["IMAGE"], "frontDoorRanges": ranges,
+    "image": os.environ["IMAGE"], "assistantImage": os.environ["ASSISTANT_IMAGE"], "assistantOn": os.environ["ASSISTANT_ON"] == "true", "frontDoorRanges": ranges,
     "postgresPassword": have.get("postgres-password") or secrets.token_urlsafe(32) + "aA1!",
     "githubAppId": str(app.get("id") or have.get("github-app-id") or ""),
     "githubClientId": app.get("client_id") or have.get("github-client-id") or "",

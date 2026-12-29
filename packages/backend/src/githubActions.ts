@@ -14,6 +14,7 @@ import {
 import {
   createTemplateAction,
   scaffolderActionsExtensionPoint,
+  TemplateAction,
 } from '@backstage/plugin-scaffolder-node';
 
 /**
@@ -72,6 +73,64 @@ function createRepoVariableAction(
   });
 }
 
+const REPO_NAME = /^(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+
+/** owner/name of a repository on github.com, from the clone address GitHub gave for it. */
+export function toFullName(remoteUrl: unknown): string | undefined {
+  const match =
+    /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([^/?#%]+?)(\.git)?$/.exec(
+      String(remoteUrl),
+    );
+  return match && REPO_NAME.test(match[2])
+    ? `${match[1]}/${match[2]}`
+    : undefined;
+}
+
+/**
+ * Notes who a repository was made for. GitHub only knows that the portal's App made it, and deleting one later is up
+ * to that person (ownRepositories.ts). Without the note the repository is still fine, so a failure is only logged.
+ *
+ * What is noted is the repository GitHub says it made. The name in the input comes from whoever wrote the template,
+ * and GitHub changes names it does not like: noting that one could give someone a repository that is not theirs.
+ */
+export function notingCreator<T extends TemplateAction<any, any, any>>(
+  action: T,
+  note: (made: {
+    fullName: string;
+    createdBy: string;
+    since: number;
+  }) => Promise<void>,
+): T {
+  return {
+    ...action,
+    handler: async (ctx: Parameters<T['handler']>[0]) => {
+      const name = new URL(`https://${ctx.input.repoUrl}`).searchParams.get(
+        'repo',
+      );
+      if (!REPO_NAME.test(name ?? '')) {
+        throw new Error(`"${name}" is not a name for a repository`);
+      }
+      const since = Date.now();
+      let remoteUrl: unknown;
+      await action.handler({
+        ...ctx,
+        output: (key: any, value: any) => {
+          if (key === 'remoteUrl') remoteUrl = value;
+          ctx.output(key, value);
+        },
+      });
+      if (ctx.isDryRun || !ctx.user?.ref) return;
+      try {
+        const fullName = toFullName(remoteUrl);
+        if (!fullName) throw new Error('GitHub gave no address for it');
+        await note({ fullName, createdBy: ctx.user.ref, since });
+      } catch (error) {
+        ctx.logger.warn(`Could not note who made the repository: ${error}`);
+      }
+    },
+  };
+}
+
 export default createBackendModule({
   pluginId: 'scaffolder',
   moduleId: 'portal-github-actions',
@@ -79,27 +138,75 @@ export default createBackendModule({
     registerInit({
       deps: {
         actions: scaffolderActionsExtensionPoint,
+        auth: coreServices.auth,
         config: coreServices.rootConfig,
+        discovery: coreServices.discovery,
       },
-      async init({ actions, config }) {
+      async init({ actions, auth, config, discovery }) {
+        const org = config.getString('organization.name');
         const integrations = ScmIntegrations.fromConfig(config);
         const githubCredentialsProvider = ownerCredentials(
           DefaultGithubCredentialsProvider.fromIntegrations(integrations),
         );
+        const note = async (made: {
+          fullName: string;
+          createdBy: string;
+          since: number;
+        }) => {
+          const [owner] = made.fullName.split('/');
+          // In a personal account the owner is who made it.
+          if (owner.toLowerCase() !== org.toLowerCase()) return;
+          const { headers } = await githubCredentialsProvider.getCredentials({
+            url: `https://github.com/${org}`,
+          });
+          const found = await fetch(
+            `https://api.github.com/repos/${made.fullName}`,
+            { headers: { ...headers, accept: 'application/vnd.github+json' } },
+          );
+          if (!found.ok) throw new Error(`GitHub answered ${found.status}`);
+          const repo = await found.json();
+          // A minute for clocks that differ. One that was there before was not made just now.
+          if (
+            repo.full_name.toLowerCase() !== made.fullName.toLowerCase() ||
+            !(Date.parse(repo.created_at) >= made.since - 60_000)
+          ) {
+            throw new Error(`${made.fullName} was not made just now`);
+          }
+          const { token } = await auth.getPluginRequestToken({
+            onBehalfOf: await auth.getOwnServiceCredentials(),
+            targetPluginId: 'repositories',
+          });
+          const reply = await fetch(
+            `${await discovery.getBaseUrl('repositories')}/created`,
+            {
+              method: 'POST',
+              headers: {
+                authorization: `Bearer ${token}`,
+                'content-type': 'application/json',
+              },
+              body: JSON.stringify({
+                githubId: repo.id,
+                fullName: repo.full_name,
+                createdBy: made.createdBy,
+              }),
+            },
+          );
+          if (!reply.ok) throw new Error(`answered ${reply.status}`);
+        };
         actions.addActions(
-          createPublishGithubAction({
-            integrations,
-            config,
-            githubCredentialsProvider,
-          }),
+          notingCreator(
+            createPublishGithubAction({
+              integrations,
+              config,
+              githubCredentialsProvider,
+            }),
+            note,
+          ),
           createGithubPagesEnableAction({
             integrations,
             githubCredentialsProvider,
           }),
-          createRepoVariableAction(
-            config.getString('organization.name'),
-            githubCredentialsProvider,
-          ),
+          createRepoVariableAction(org, githubCredentialsProvider),
         );
       },
     });

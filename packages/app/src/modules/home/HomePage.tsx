@@ -9,6 +9,7 @@ import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
 import { CodeSnippet, Link, Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
+import { assistantApiRef } from '@internal/plugin-assistant-react';
 import { makeStyles, useTheme } from '@material-ui/core/styles';
 import DiagramsIcon from '@material-ui/icons/AccountTree';
 import ApisIcon from '@material-ui/icons/Extension';
@@ -109,6 +110,37 @@ const useStyles = makeStyles(theme => {
     },
     accent: { color: theme.palette.primary.main },
     lead: { margin: 0, fontSize: '1.05rem', lineHeight: 1.6 },
+    ask: {
+      display: 'flex',
+      gap: theme.spacing(1),
+      maxWidth: 560,
+      marginTop: theme.spacing(3),
+      padding: theme.spacing(0.75),
+      borderRadius: 999,
+      background: paper,
+      boxShadow: shadow,
+      '&:focus-within': { outline: `3px solid ${theme.palette.primary.main}` },
+      '& input': {
+        flex: 1,
+        minWidth: 0,
+        padding: theme.spacing(1, 2),
+        border: 0,
+        outline: 0,
+        background: 'none',
+        color: 'inherit',
+        font: 'inherit',
+      },
+      '& button': {
+        padding: theme.spacing(1, 2.5),
+        border: 0,
+        borderRadius: 999,
+        background: theme.palette.primary.main,
+        color: theme.palette.primary.contrastText,
+        font: 'inherit',
+        fontWeight: 600,
+        cursor: 'pointer',
+      },
+    },
     actions: {
       display: 'flex',
       flexWrap: 'wrap',
@@ -477,6 +509,32 @@ const Section = ({
   );
 };
 
+/** For those who do not know where to begin: straight to the assistant. */
+const AskBox = () => {
+  const classes = useStyles();
+  const assistant = useApi(assistantApiRef);
+  const [question, setQuestion] = useState('');
+  return (
+    <form
+      className={classes.ask}
+      onSubmit={event => {
+        event.preventDefault();
+        assistant.open(question.trim() || undefined);
+        setQuestion('');
+      }}
+    >
+      <input
+        aria-label="어시스턴트에게 묻기"
+        placeholder={HERO.ask}
+        value={question}
+        maxLength={2000}
+        onChange={event => setQuestion(event.target.value)}
+      />
+      <button type="submit">묻기</button>
+    </form>
+  );
+};
+
 export const HomePage = () => {
   const classes = useStyles();
   const tone = useTone();
@@ -551,6 +609,7 @@ export const HomePage = () => {
             {HERO.title} <span className={classes.accent}>{HERO.accent}</span>
           </h1>
           <p className={classes.lead}>{HERO.lead}</p>
+          <AskBox />
           <div className={classes.actions}>
             {HERO.links.map((link, n) => (
               <Link

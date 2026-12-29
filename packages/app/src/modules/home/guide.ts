@@ -2,6 +2,7 @@
 export const HERO = {
   title: '리포지토리 · 템플릿 · API를',
   accent: '한곳에서',
+  ask: '예) 이벤트 노트 사이트를 만들고 싶어',
   lead: 'caldova-kr의 리포지토리와 사이트를 찾고, 템플릿으로 새로 만들고, API를 확인하는 포털입니다.',
   links: [
     { to: '/create', title: '템플릿으로 새로 만들기' },

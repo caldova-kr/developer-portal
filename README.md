@@ -42,25 +42,51 @@
 - 한국어: `packages/app/src/modules/korean/messages.ts`. 없는 문구는 영어로 나옵니다. 문체는 `writing-korean-tech-decks` 스킬의 `korean-style.md` 를 따릅니다
 - 테크 레이더: `packages/app/src/modules/techRadar/radar.ts` 를 고치고 배포합니다. 단계를 바꿀 때는 `history` 맨 앞에 한 줄을 더합니다.
 
+## 어시스턴트
+
+왼쪽 메뉴의 **어시스턴트**나 `⌘I`(`Ctrl+I`), 홈의 입력창, 항목 화면의 **어시스턴트에게 묻기**로 엽니다. 카탈로그를 읽고, 화면을 옮기고, 템플릿을 실행하고, 결과를 그 자리에서 만든 화면으로 보여 줍니다. 설계와 이유는 [docs/design/2026-12-29-assistant.md](docs/design/2026-12-29-assistant.md)에 있습니다.
+
+할 수 있는 일은 프롬프트가 아니라 코드가 정합니다.
+
+- 서버에서 쓰는 도구는 읽기 전용 액션뿐입니다(`plugins/assistant-backend/src/tools.ts`).
+- 템플릿 실행과 리포지토리 삭제는 포털의 확인 창에서 승인해야 합니다. 삭제는 이름을 직접 입력합니다.
+- 리포지토리는 **포털에서 본인이 만든 것만** 지울 수 있습니다. 누가 만들었는지는 만들 때 기록하므로(`packages/backend/src/ownRepositories.ts`), 이 기능보다 먼저 조직에 만든 것은 지울 수 없습니다.
+- 템플릿은 누구도 포털에서 지울 수 없습니다(`packages/backend/src/permissionPolicy.ts`).
+- 생성된 화면은 네트워크가 막힌 샌드박스에서 돌고, 대화는 시작한 사람만 볼 수 있습니다. 대화는 메모리에만 있어 다시 배포하면 사라집니다.
+
+기능을 더하려면:
+
+- 읽는 도구: 백엔드 플러그인에서 `actionsRegistry` 에 `readOnly` 액션을 등록하고, `app-config.assistant.yaml` 의 `pluginSources` 에 플러그인을, `packages/backend/src/assistantAccess.ts` 의 목록에 액션을 적습니다. 포털은 이 목록에 있는 것만 어시스턴트에게 허용합니다.
+- 브라우저에서 하는 일: `@internal/plugin-assistant-react` 의 `AssistantToolBlueprint`. 예는 `packages/app/src/modules/assistantTools/`. `webmcp: true` 로 둔 도구는 WebMCP 를 지원하는 브라우저의 에이전트도 쓸 수 있습니다(어시스턴트를 한 번 연 뒤부터).
+- 여는 곳: `useApi(assistantApiRef).open('질문')`
+
+로컬에서는 포털과 따로 띄웁니다. 모델은 `az login` 한 계정이 쓸 수 있는 Azure OpenAI 입니다.
+
+```bash
+ASSISTANT_ENDPOINT=https://<리소스>.openai.azure.com/openai/v1 ASSISTANT_DEPLOYMENT=<배포 이름> yarn start:assistant
+```
+
 ## 구성
 
 ```
-브라우저 → Front Door Standard (WAF) → Container Apps (Backstage) → PostgreSQL (VNet 안)
-                                              └→ GitHub App → caldova-kr 리포지토리
+브라우저 → Front Door Standard (WAF) ─┬→ Container Apps (Backstage) → PostgreSQL (VNet 안)
+                                      │                          └→ GitHub App → caldova-kr 리포지토리
+                                      └ /api/assistant → Container Apps (어시스턴트) → Azure OpenAI
 ```
 
 ## 누가 무엇을 할 수 있나
 
 - 로그인은 GitHub App 인증이고, 카탈로그에 있는 `caldova-kr` 구성원만 됩니다. 구성원 목록은 30분마다 조직에서 가져옵니다.
 - 조직에서 GitHub App 은 `event-notes-template` 과 **포털이 만든 리포지토리**에만 쓸 수 있습니다. 다른 공개 리포지토리는 읽기만 합니다.
-- 포털에서 쓸 수 있는 GitHub 동작은 리포지토리 만들기, Pages 켜기, 리포지토리 변수 하나 넣기뿐입니다(`packages/backend/src/githubActions.ts`).
+- 포털에서 쓸 수 있는 GitHub 동작은 리포지토리 만들기, Pages 켜기, 리포지토리 변수 하나 넣기(`packages/backend/src/githubActions.ts`), 본인이 만든 리포지토리 지우기(`packages/backend/src/ownRepositories.ts`)뿐입니다.
+- 어시스턴트의 백엔드는 GitHub App 키와 데이터베이스 없이 따로 돕니다. 쓸 수 있는 것은 Azure OpenAI 모델과, 묻는 사람의 권한으로 읽는 것뿐입니다.
 
 ## Container Apps 의 공개 주소를 막는 방법
 
 Front Door Standard 는 Private Link 를 쓸 수 없어 Container Apps 에 공개 주소가 남습니다. 두 겹으로 막습니다.
 
 1. **IP 제한** — `AzureFrontDoor.Backend` 대역만 허용합니다. 대역이 바뀌므로 `job-portal-ranges` 가 매일 03:00(KST)에 맞춥니다. 이 작업이 멈추면 포털이 안 열릴 수는 있어도 더 열리지는 않습니다.
-2. **Front Door ID 확인** — 같은 대역을 다른 Azure 고객의 Front Door 도 쓰므로, 백엔드가 `X-Azure-FDID` 를 확인합니다(`packages/backend/src/frontDoor.ts`).
+2. **Front Door ID 확인** — 같은 대역을 다른 Azure 고객의 Front Door 도 쓰므로, 백엔드가 `X-Azure-FDID` 를 확인합니다(`packages/front-door/`).
 
 WAF 는 직접 만든 규칙(허용 메서드, 로그인 분당 60회, 전체 분당 1,000회)만 있습니다. Microsoft 관리형 규칙이 필요하면 Front Door 를 Premium 으로 올립니다.
 
@@ -97,5 +123,7 @@ set -a; . ./portal.env; set +a
 infra/deploy.sh --build               # 레지스트리에서 빌드 · 테스트 후 배포
 infra/deploy.sh --image portal:<태그>  # 이전 버전으로 되돌리기
 ```
+
+`--build` 는 포털과 어시스턴트의 이미지를 같은 태그로 만들고(`acr-build.yaml`), `--image` 는 둘을 함께 되돌립니다. 어시스턴트가 없던 때의 이미지로 되돌리면 Front Door 가 어시스턴트로 요청을 보내지 않습니다. 어시스턴트의 모델은 `infra/portal.bicep` 의 `assistantModel` 에 적습니다.
 
 비밀값은 Container Apps secret 에만 있고, 다시 배포할 때 그대로 이어집니다. GitHub App 키를 바꿀 때는 새 키를 JSON(`id` · `client_id` · `client_secret` · `pem`)으로 만들어 `--github-app` 으로 넘기고 파일을 지웁니다. 처음 만들 때는 `node infra/github-app.mjs OWNER PORTAL_HOST github-app.json` 을 씁니다.

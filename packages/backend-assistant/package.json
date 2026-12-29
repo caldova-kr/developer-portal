@@ -1,0 +1,29 @@
+{
+  "name": "backend-assistant",
+  "version": "0.0.0",
+  "main": "dist/index.cjs.js",
+  "types": "src/index.ts",
+  "private": true,
+  "backstage": {
+    "role": "backend"
+  },
+  "scripts": {
+    "start": "backstage-cli package start --config ../../app-config.assistant.yaml",
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean"
+  },
+  "dependencies": {
+    "@backstage/backend-defaults": "^0.20.0",
+    "@internal/front-door": "workspace:^",
+    "@internal/plugin-assistant-backend": "workspace:^",
+    "better-sqlite3": "^12.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.37.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

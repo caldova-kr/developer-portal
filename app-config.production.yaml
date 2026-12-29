@@ -2,7 +2,7 @@ app:
   baseUrl: ${PORTAL_BASE_URL}
 
 portal:
-  # Requests must carry this Front Door profile's id (packages/backend/src/frontDoor.ts).
+  # Requests must carry this Front Door profile's id (packages/front-door/src/frontDoor.ts).
   frontDoorId: ${FRONT_DOOR_ID}
 
 backend:
@@ -35,6 +35,12 @@ backend:
       password: ${POSTGRES_PASSWORD}
       ssl:
         rejectUnauthorized: true
+
+# Front Door sends /api/assistant to the assistant's backend. Its address is the public one from here too.
+discovery:
+  endpoints:
+    - target: ${PORTAL_BASE_URL}/api/assistant
+      plugins: [assistant]
 
 auth:
   environment: production

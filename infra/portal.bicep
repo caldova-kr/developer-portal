@@ -1,6 +1,10 @@
 param location string
 param hostname string
 param image string
+param assistantImage string
+param assistantOn bool
+@description('The model the assistant uses. It has to be available in the location.')
+param assistantModel object = { name: 'gpt-5.4', version: '2026-03-05', sku: 'GlobalStandard', capacity: 100 }
 param frontDoorRanges array
 @secure()
 param postgresPassword string
@@ -16,6 +20,7 @@ param githubPrivateKey string
 var suffix = take(uniqueString(resourceGroup().id), 6)
 var appName = 'ca-portal'
 var ready = !empty(image)
+var withAssistant = !empty(assistantImage)
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: 'log-portal-${suffix}'
@@ -202,6 +207,70 @@ resource frontDoor 'Microsoft.Cdn/profiles@2024-09-01' = {
       }
       dependsOn: [origins::app]
     }
+
+    // More specific than the one above, so it wins for these paths.
+    resource assistantRoute 'routes' = if (withAssistant) {
+      name: 'assistant'
+      properties: {
+        customDomains: [{ id: domain.id }]
+        originGroup: { id: assistantOrigins.id }
+        patternsToMatch: ['/api/assistant', '/api/assistant/*']
+        supportedProtocols: ['Http', 'Https']
+        httpsRedirect: 'Enabled'
+        forwardingProtocol: 'HttpsOnly'
+        linkToDefaultDomain: 'Disabled'
+        enabledState: assistantOn ? 'Enabled' : 'Disabled'
+        ruleSets: [{ id: assistantRules.id }]
+      }
+      dependsOn: [assistantOrigins::app, assistantRules::noPages]
+    }
+  }
+
+  // The assistant shares the portal's address, and a page from there could act as the person signed in. Whatever its
+  // backend answers, here it becomes a document without an origin, and it sets no cookies.
+  resource assistantRules 'ruleSets' = if (withAssistant) {
+    name: 'assistant'
+
+    resource noPages 'rules' = if (withAssistant) {
+      name: 'NoPages'
+      properties: {
+        order: 1
+        matchProcessingBehavior: 'Continue'
+        conditions: []
+        actions: [
+          {
+            name: 'ModifyResponseHeader'
+            parameters: {
+              typeName: 'DeliveryRuleHeaderActionParameters'
+              headerAction: 'Append' // the comma makes it a policy of its own, on top of the one that is there
+              headerName: 'Content-Security-Policy'
+              value: ', sandbox allow-scripts'
+            }
+          }
+          {
+            name: 'ModifyResponseHeader'
+            parameters: { typeName: 'DeliveryRuleHeaderActionParameters', headerAction: 'Delete', headerName: 'Set-Cookie' }
+          }
+        ]
+      }
+    }
+  }
+
+  resource assistantOrigins 'originGroups' = if (withAssistant) {
+    name: 'assistant'
+    properties: { loadBalancingSettings: { sampleSize: 4, successfulSamplesRequired: 3, additionalLatencyInMilliseconds: 50 } }
+
+    resource app 'origins' = if (withAssistant) {
+      name: 'aca'
+      properties: {
+        hostName: assistant!.properties.configuration.ingress.fqdn
+        originHostHeader: assistant!.properties.configuration.ingress.fqdn
+        httpsPort: 443
+        priority: 1
+        weight: 1000
+        enforceCertificateNameCheck: true
+      }
+    }
   }
 
   resource origins 'originGroups' = {
@@ -329,6 +398,95 @@ resource portal 'Microsoft.App/containerApps@2024-10-02-preview' = {
   dependsOn: [pull]
 }
 
+/* ── the assistant: a backend and an identity of its own, without the portal's secrets ── */
+
+resource assistantIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: 'id-portal-assistant'
+  location: location
+}
+
+resource assistantPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: acr
+  name: guid(acr.id, assistantIdentity.id, 'pull')
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')
+    principalId: assistantIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// No keys: only the identity above may ask.
+resource openai 'Microsoft.CognitiveServices/accounts@2024-10-01' = if (withAssistant) {
+  name: 'oai-portal-${suffix}'
+  location: location
+  kind: 'OpenAI'
+  sku: { name: 'S0' }
+  properties: { customSubDomainName: 'oai-portal-${suffix}', disableLocalAuth: true, publicNetworkAccess: 'Enabled' }
+
+  resource model 'deployments' = if (withAssistant) {
+    name: assistantModel.name
+    sku: { name: assistantModel.sku, capacity: assistantModel.capacity }
+    properties: { model: { format: 'OpenAI', name: assistantModel.name, version: assistantModel.version } }
+  }
+}
+
+resource useModel 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (withAssistant) {
+  scope: openai
+  name: guid(openai.id, assistantIdentity.id, 'openai-user')
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd') // Cognitive Services OpenAI User
+    principalId: assistantIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource assistant 'Microsoft.App/containerApps@2024-10-02-preview' = if (withAssistant) {
+  name: 'ca-portal-assistant'
+  location: location
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${assistantIdentity.id}': {} } }
+  properties: {
+    environmentId: env.id
+    workloadProfileName: 'Consumption'
+    configuration: {
+      activeRevisionsMode: 'Single'
+      registries: [{ server: acr.properties.loginServer, identity: assistantIdentity.id }]
+      ingress: {
+        external: true
+        targetPort: 7007
+        transport: 'auto'
+        allowInsecure: false
+        // The same two checks as for the portal
+        ipSecurityRestrictions: [
+          for (range, i) in frontDoorRanges: { name: 'afd-${i}', action: 'Allow', ipAddressRange: range }
+        ]
+      }
+    }
+    template: {
+      scale: { minReplicas: 1, maxReplicas: 1 } // conversations are in its memory
+      containers: [
+        {
+          name: 'assistant'
+          image: '${acr.properties.loginServer}/${assistantImage}'
+          resources: { cpu: json('0.5'), memory: '1Gi' }
+          env: [
+            { name: 'PORTAL_BASE_URL', value: 'https://${hostname}' }
+            { name: 'FRONT_DOOR_ID', value: frontDoor.properties.frontDoorId }
+            { name: 'ASSISTANT_ENDPOINT', value: 'https://oai-portal-${suffix}.openai.azure.com/openai/v1' }
+            { name: 'ASSISTANT_DEPLOYMENT', value: assistantModel.name }
+            { name: 'ASSISTANT_IDENTITY_CLIENT_ID', value: assistantIdentity.properties.clientId }
+          ]
+          probes: [
+            { type: 'Startup', httpGet: { path: '/.backstage/health/v1/readiness', port: 7007 }, periodSeconds: 5, failureThreshold: 30 }
+            { type: 'Readiness', httpGet: { path: '/.backstage/health/v1/readiness', port: 7007 }, periodSeconds: 10 }
+            { type: 'Liveness', httpGet: { path: '/.backstage/health/v1/liveness', port: 7007 }, periodSeconds: 30 }
+          ]
+        }
+      ]
+    }
+  }
+  dependsOn: [assistantPull, useModel]
+}
+
 /* ── keeps the allowed ranges current ── */
 
 resource rangeWriter 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
@@ -385,7 +543,7 @@ resource updater 'Microsoft.App/jobs@2024-10-02-preview' = {
             { name: 'CLIENT_ID', value: updaterIdentity.properties.clientId }
             { name: 'SUBSCRIPTION', value: subscription().subscriptionId }
             { name: 'LOCATION', value: location }
-            { name: 'APP_ID', value: portal.id }
+            { name: 'APP_IDS', value: withAssistant ? '${portal.id} ${assistant.id}' : portal.id }
           ]
         }
       ]
