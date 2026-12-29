@@ -177,7 +177,7 @@ export const StructureMap = ({
                     y={TOP + r * STEP}
                     width={COLUMN - 1}
                     height={ROW}
-                    rx={8}
+                    rx={14}
                     fill={color.paper}
                     stroke={color.rule}
                   />

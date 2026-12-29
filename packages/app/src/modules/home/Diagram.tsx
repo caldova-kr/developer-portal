@@ -42,7 +42,7 @@ export function useDiagramColors() {
     page: palette.background.default,
     ink: palette.text.primary,
     muted: palette.text.secondary,
-    rule: palette.type === 'dark' ? '#3a4a60' : '#c3cedb',
+    rule: palette.type === 'dark' ? '#3b4243' : '#d3dad7',
     accent: palette.primary.main,
   };
 }

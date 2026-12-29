@@ -14,9 +14,9 @@ const useStyles = makeStyles(theme => ({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(1),
-    padding: theme.spacing(1, 2, 1, 1),
-    border: `1px solid ${theme.palette.border}`,
-    borderRadius: 10,
+    padding: theme.spacing(0.75, 2, 0.75, 0.75),
+    border: '1px solid transparent',
+    borderRadius: 999,
     background: theme.palette.background.paper,
     color: theme.palette.text.primary,
     font: 'inherit',
@@ -28,13 +28,12 @@ const useStyles = makeStyles(theme => ({
       placeItems: 'center',
       width: 28,
       height: 28,
-      borderRadius: 7,
+      borderRadius: '50%',
       background: '#fff',
     },
     '&[aria-selected=true]': {
       borderColor: 'var(--view)',
-      background: 'var(--view)',
-      color: '#fff',
+      background: `color-mix(in srgb, var(--view) 16%, ${theme.palette.background.paper})`,
     },
     '&:focus-visible': {
       outline: `2px solid ${theme.palette.primary.main}`,
@@ -43,10 +42,8 @@ const useStyles = makeStyles(theme => ({
   },
   panel: {
     marginTop: theme.spacing(1.5),
-    padding: theme.spacing(2.5),
-    border: `1px solid ${theme.palette.border}`,
-    borderTop: '4px solid var(--view)',
-    borderRadius: 12,
+    padding: theme.spacing(3),
+    borderRadius: 24,
     background: theme.palette.background.paper,
   },
   title: { margin: 0, fontSize: '1.05rem', fontWeight: 700 },
@@ -80,10 +77,10 @@ const useStyles = makeStyles(theme => ({
     alignContent: 'start',
     width: '100%',
     height: '100%',
-    padding: theme.spacing(1.5),
-    border: `1px solid ${theme.palette.border}`,
-    borderRadius: 10,
-    background: 'transparent',
+    padding: theme.spacing(2),
+    border: '1px solid transparent',
+    borderRadius: 16,
+    background: theme.palette.background.default,
     color: theme.palette.text.primary,
     font: 'inherit',
     textAlign: 'left',
@@ -190,7 +187,7 @@ const Figure = ({
           y={n.y}
           width={n.w}
           height={h}
-          rx={8}
+          rx={12}
           fill={color.paper}
           stroke={lit?.has(n.id) ? view.color : color.rule}
           strokeWidth={lit?.has(n.id) ? 2 : 1}
@@ -275,19 +272,18 @@ const Figure = ({
             y={z.y}
             width={z.w}
             height={z.h}
-            rx={10}
+            rx={16}
             fill={z.color}
-            fillOpacity={dark ? 0.2 : 0.07}
-            stroke={z.color}
-            strokeOpacity={0.55}
+            fillOpacity={dark ? 0.16 : 0.06}
           />
           <path
-            d={`M ${z.x} ${z.y + HEADER} V ${z.y + 10} Q ${z.x} ${z.y} ${
-              z.x + 10
-            } ${z.y} H ${z.x + z.w - 10} Q ${z.x + z.w} ${z.y} ${z.x + z.w} ${
-              z.y + 10
+            d={`M ${z.x} ${z.y + HEADER} V ${z.y + 16} Q ${z.x} ${z.y} ${
+              z.x + 16
+            } ${z.y} H ${z.x + z.w - 16} Q ${z.x + z.w} ${z.y} ${z.x + z.w} ${
+              z.y + 16
             } V ${z.y + HEADER} Z`}
             fill={z.color}
+            fillOpacity={dark ? 0.4 : 0.14}
           />
           {z.icon && (
             <>
@@ -307,7 +303,7 @@ const Figure = ({
             y={z.y + 19}
             fontSize={13}
             fontWeight={700}
-            fill="#fff"
+            fill={color.ink}
           >
             {z.name}
           </text>

@@ -7,7 +7,7 @@ import { makeStyles } from '@material-ui/core';
 import { LogoFull } from './LogoFull';
 import { LogoIcon } from './LogoIcon';
 
-const useSidebarLogoStyles = makeStyles({
+const useSidebarLogoStyles = makeStyles(theme => ({
   root: {
     width: sidebarConfig.drawerWidthClosed,
     height: 3 * sidebarConfig.logoHeight,
@@ -18,9 +18,11 @@ const useSidebarLogoStyles = makeStyles({
   },
   link: {
     width: sidebarConfig.drawerWidthClosed,
-    marginLeft: 24,
+    marginLeft: 22,
+    color: theme.palette.text.primary,
+    '&:hover': { color: theme.palette.text.primary },
   },
-});
+}));
 
 export const SidebarLogo = () => {
   const classes = useSidebarLogoStyles();

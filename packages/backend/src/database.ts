@@ -104,12 +104,13 @@ const PAGE = `<!doctype html>
 <meta http-equiv="refresh" content="5">
 <title>포털 준비 중</title>
 <style>
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b1f3a; color: #fff; font: 16px/1.6 'Segoe UI', 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; }
+:root { color-scheme: light dark; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: light-dark(#f6f8f7, #101213); color: light-dark(#17191c, #f3f5f4); font: 16px/1.6 'Segoe UI', 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; }
 main { max-width: 340px; padding: 32px; text-align: center; }
-i { display: block; width: 44px; height: 44px; margin: 0 auto 24px; border: 5px solid #48e6c0; border-right-color: transparent; border-radius: 50%; animation: turn 1.25s linear infinite; }
+i { display: block; width: 44px; height: 44px; margin: 0 auto 24px; border: 5px solid #1fc997; border-right-color: transparent; border-radius: 50%; animation: turn 1.25s linear infinite; }
 h1 { margin: 0 0 12px; font-size: 21px; }
-p { margin: 0 0 12px; color: #c3d3e6; }
-small { color: #92a6bf; }
+p { margin: 0 0 12px; }
+small { color: light-dark(#5a6269, #a9b1af); }
 @keyframes turn { to { transform: rotate(1turn); } }
 </style>
 </head>

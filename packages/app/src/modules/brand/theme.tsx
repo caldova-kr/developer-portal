@@ -8,76 +8,128 @@ import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { ThemeBlueprint } from '@backstage/plugin-app-react';
 import LightIcon from '@material-ui/icons/WbSunny';
 import DarkIcon from '@material-ui/icons/Brightness2';
+import './pretendard/pretendard.css';
 import './brand.css';
 
 const fontFamily =
-  '"Segoe UI Variable Text", "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif';
+  '"Pretendard Variable", "Segoe UI", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif';
 
-const navigation = {
-  background: '#0b1f3a',
-  indicator: '#48e6c0',
-  color: '#a9bdd6',
-  selectedColor: '#ffffff',
-  navItem: { hoverBackground: '#16375c' },
-  submenu: { background: '#12304f' },
+/** Neutral surfaces with the mint of the logo as the one accent. */
+const COLORS = {
+  light: {
+    page: '#f6f8f7',
+    surface: '#ffffff',
+    hover: '#eff3f1',
+    border: '#e3e8e6',
+    text: '#17191c',
+    muted: '#5a6269',
+    accent: '#0a7559',
+    accentHover: '#075a44',
+    accentText: '#ffffff',
+    selected: '#d9f8ec',
+  },
+  dark: {
+    page: '#101213',
+    surface: '#1a1d1e',
+    hover: '#25292a',
+    border: '#2d3233',
+    text: '#f3f5f4',
+    muted: '#a9b1af',
+    accent: '#4ff0c4',
+    accentHover: '#92f7dc',
+    accentText: '#06281f',
+    selected: '#17392f',
+  },
 };
 
-// The navy of the logo and the preview images, whatever kind of page it is.
-const header = genPageTheme({
-  colors: ['#0b1f3a', '#12385d'],
-  shape: 'linear-gradient(120deg, transparent 55%, rgb(48 168 255 / 18%))',
-});
-const pageTheme = Object.fromEntries(
-  [
-    'home',
-    'documentation',
-    'tool',
-    'service',
-    'website',
-    'library',
-    'other',
-    'app',
-    'apis',
-    'card',
-  ].map(name => [name, header]),
-);
+const PAGES = [
+  'home',
+  'documentation',
+  'tool',
+  'service',
+  'website',
+  'library',
+  'other',
+  'app',
+  'apis',
+  'card',
+];
 
-// Surfaces, text and links follow the organization's sites (Azure Engineering Notes).
-const light = createUnifiedTheme({
-  palette: {
-    ...palettes.light,
-    primary: { main: '#1759c0' },
-    secondary: { main: '#087568' },
-    background: { default: '#f8fafc', paper: '#ffffff' },
-    text: { primary: '#182230', secondary: '#566578' },
-    border: '#dbe2eb',
-    link: '#1759c0',
-    linkHover: '#0f3f8c',
-    tabbar: { indicator: '#1759c0' },
-    navigation,
-  },
-  fontFamily,
-  defaultPageTheme: 'home',
-  pageTheme,
-});
+function makeTheme(mode: 'light' | 'dark') {
+  const c = COLORS[mode];
+  // Page headers are part of the page, not a coloured band
+  const header = genPageTheme({
+    colors: [c.page],
+    shape: 'linear-gradient(transparent, transparent)',
+    options: { fontColor: c.text },
+  });
+  return createUnifiedTheme({
+    palette: {
+      ...palettes[mode],
+      primary: { main: c.accent, contrastText: c.accentText },
+      secondary: { main: c.accent, contrastText: c.accentText },
+      background: { default: c.page, paper: c.surface },
+      text: { primary: c.text, secondary: c.muted },
+      border: c.border,
+      link: c.accent,
+      linkHover: c.accentHover,
+      tabbar: { indicator: c.accent },
+      navigation: {
+        background: c.surface,
+        indicator: c.accent,
+        color: c.muted,
+        selectedColor: c.text,
+        navItem: { hoverBackground: c.hover },
+        submenu: { background: c.surface },
+      },
+    },
+    fontFamily,
+    defaultPageTheme: 'home',
+    pageTheme: Object.fromEntries(PAGES.map(name => [name, header])),
+    components: {
+      MuiPaper: {
+        styleOverrides: {
+          root: { backgroundImage: 'unset' },
+          rounded: { borderRadius: 16 },
+        },
+      },
+      MuiButton: {
+        styleOverrides: {
+          root: { borderRadius: 999, textTransform: 'none' },
+          text: { padding: undefined },
+        },
+      },
+      MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 12 } } },
+      BackstageHeader: { styleOverrides: { header: { boxShadow: 'none' } } },
+      BackstageSidebar: {
+        styleOverrides: {
+          drawer: { borderRight: `1px solid ${c.border}` },
+        },
+      },
+      // A rounded row inside the menu instead of a full-width bar. The icons stay where they are when it folds.
+      BackstageSidebarItem: {
+        styleOverrides: {
+          root: { height: 42, margin: '2px 12px', borderRadius: 12 },
+          buttonItem: { minWidth: 0, margin: '2px 12px' },
+          open: {
+            '@media (min-width:600px)': { width: 'calc(100% - 24px)' },
+          },
+          closed: { width: 48 },
+          iconContainer: { width: 48, marginRight: -6 },
+          label: { fontWeight: 600 },
+          selected: {
+            '&$root': { borderLeft: 'none', background: c.selected },
+            '&$closed': { width: 48 },
+            '& $closedItemIcon': { paddingRight: 0 },
+            '& $iconContainer': { marginLeft: 0, color: c.accent },
+          },
+        },
+      },
+    } as any, // Backstage's own components are not in the type
+  });
+}
 
-const dark = createUnifiedTheme({
-  palette: {
-    ...palettes.dark,
-    primary: { main: '#9bbcff', contrastText: '#101b2c' },
-    secondary: { main: '#7dd6c3', contrastText: '#101b2c' },
-    background: { default: '#111720', paper: '#18212d' },
-    text: { primary: '#e7edf5', secondary: '#a4b2c6' },
-    border: '#2c394b',
-    link: '#9bbcff',
-    linkHover: '#c5d8ff',
-    tabbar: { indicator: '#9bbcff' },
-    navigation,
-  },
-  fontFamily,
-  defaultPageTheme: 'home',
-  pageTheme,
-});
+const themes = { light: makeTheme('light'), dark: makeTheme('dark') };
 
 // Same names as the built-in themes, so these replace them.
 export const themeModule = createFrontendModule({
@@ -92,7 +144,7 @@ export const themeModule = createFrontendModule({
           variant: 'light',
           icon: <LightIcon />,
           Provider: ({ children }) => (
-            <UnifiedThemeProvider theme={light}>
+            <UnifiedThemeProvider theme={themes.light}>
               {children}
             </UnifiedThemeProvider>
           ),
@@ -108,7 +160,9 @@ export const themeModule = createFrontendModule({
           variant: 'dark',
           icon: <DarkIcon />,
           Provider: ({ children }) => (
-            <UnifiedThemeProvider theme={dark}>{children}</UnifiedThemeProvider>
+            <UnifiedThemeProvider theme={themes.dark}>
+              {children}
+            </UnifiedThemeProvider>
           ),
         },
       },

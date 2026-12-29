@@ -1,39 +1,54 @@
 /* Backstage UI components take their colours from these variables rather than from the theme in theme.tsx. */
 [data-theme-mode='light'] {
-  --bui-bg-app: #f8fafc;
+  --bui-bg-app: #f6f8f7;
   --bui-bg-neutral-1: #ffffff;
-  --bui-bg-neutral-2: #eef2f7;
-  --bui-bg-solid: #1759c0;
-  --bui-bg-solid-hover: #0f3f8c;
-  --bui-bg-solid-pressed: #0b2f69;
-  --bui-accent-bg: #1759c0;
-  --bui-accent-bg-hover: #0f3f8c;
-  --bui-fg-primary: #182230;
-  --bui-fg-secondary: #566578;
-  --bui-border-1: #dbe2eb;
-  --bui-border-2: #c3cedb;
-  --bui-border: #c3cedb;
+  --bui-bg-neutral-2: #eff3f1;
+  --bui-bg-solid: #0a7559;
+  --bui-bg-solid-hover: #075a44;
+  --bui-bg-solid-pressed: #054433;
+  --bui-accent-bg: #0a7559;
+  --bui-accent-bg-hover: #075a44;
+  --bui-fg-primary: #17191c;
+  --bui-fg-secondary: #5a6269;
+  --bui-border-1: #e3e8e6;
+  --bui-border-2: #cfd6d3;
+  --bui-border: #cfd6d3;
 }
 
 [data-theme-mode='dark'] {
-  --bui-bg-app: #111720;
-  --bui-bg-neutral-1: #18212d;
-  --bui-bg-neutral-2: #1e2a39;
-  --bui-bg-neutral-3: #263447;
-  --bui-bg-neutral-4: #2f3f55;
-  --bui-bg-solid: #9bbcff;
-  --bui-bg-solid-hover: #c5d8ff;
-  --bui-bg-solid-pressed: #c5d8ff;
-  --bui-accent-bg: #9bbcff;
-  --bui-accent-bg-hover: #c5d8ff;
-  --bui-fg-primary: #e7edf5;
-  --bui-fg-secondary: #a4b2c6;
-  --bui-border-1: #2c394b;
-  --bui-border-2: #3a4a60;
-  --bui-border: #3a4a60;
+  --bui-bg-app: #101213;
+  --bui-bg-neutral-1: #1a1d1e;
+  --bui-bg-neutral-2: #25292a;
+  --bui-bg-neutral-3: #303536;
+  --bui-bg-neutral-4: #3b4142;
+  --bui-bg-solid: #4ff0c4;
+  --bui-bg-solid-hover: #92f7dc;
+  --bui-bg-solid-pressed: #92f7dc;
+  --bui-fg-solid: #06281f;
+  --bui-accent-bg: #4ff0c4;
+  --bui-accent-bg-hover: #92f7dc;
+  --bui-accent-fg: #06281f;
+  --bui-fg-primary: #f3f5f4;
+  --bui-fg-secondary: #a9b1af;
+  --bui-border-1: #2d3233;
+  --bui-border-2: #434a4b;
+  --bui-border: #434a4b;
 }
 
 :root {
-  --bui-font-regular: 'Segoe UI Variable Text', 'Segoe UI', 'Noto Sans KR',
-    'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, sans-serif;
+  --bui-font-regular: 'Pretendard Variable', 'Segoe UI', 'Apple SD Gothic Neo',
+    -apple-system, BlinkMacSystemFont, sans-serif;
+  --bui-radius-2: 0.5rem;
+  --bui-radius-3: 0.75rem;
+  --bui-radius-4: 1rem;
+  --bui-radius-5: 1.25rem;
+  --bui-radius-6: 1.5rem;
+}
+
+/* The menu's dividers lose all their style when the theme overrides any of it. */
+nav[aria-label='sidebar nav'] hr {
+  align-self: stretch;
+  width: auto;
+  margin: 10px 16px;
+  background: var(--bui-border-1);
 }

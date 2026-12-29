@@ -1,9 +1,20 @@
-import { ReactNode, useEffect, useState } from 'react';
+import {
+  ComponentType,
+  CSSProperties,
+  ReactNode,
+  useEffect,
+  useState,
+} from 'react';
 import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
 import { CodeSnippet, Link, Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
-import { makeStyles } from '@material-ui/core/styles';
+import { makeStyles, useTheme } from '@material-ui/core/styles';
+import DiagramsIcon from '@material-ui/icons/AccountTree';
+import ApisIcon from '@material-ui/icons/Extension';
+import TemplatesIcon from '@material-ui/icons/FileCopy';
+import RegisterIcon from '@material-ui/icons/PlaylistAdd';
+import ReposIcon from '@material-ui/icons/Storage';
 import backstage from './icons/backstage.svg';
 import { LogoMark, Wordmark } from '../brand/Logo';
 import {
@@ -27,223 +38,307 @@ const IMAGE = 'portal.caldova-kr/image';
 /** The template that makes templates: listed after the others, and not counted. */
 const STARTER = 'new-template';
 
-const useStyles = makeStyles(theme => ({
-  page: {
-    gridArea: 'pageContent',
-    overflowY: 'auto',
-    height: '100vh',
-    '@media (prefers-reduced-motion: no-preference)': {
-      scrollBehavior: 'smooth',
+const ICONS: Record<SectionId, ComponentType<{ fontSize?: 'small' }>> = {
+  repos: ReposIcon,
+  templates: TemplatesIcon,
+  apis: ApisIcon,
+  register: RegisterIcon,
+  diagrams: DiagramsIcon,
+};
+
+/** Soft light in the colours of the logo, and lilac. */
+const GLOW = {
+  light:
+    'radial-gradient(55% 110% at 88% 0%, #b5f5dc, transparent 72%), radial-gradient(50% 100% at 62% 115%, #cbe0ff, transparent 72%), radial-gradient(45% 100% at 105% 105%, #e6d9ff, transparent 72%), #ecf8f3',
+  dark: 'radial-gradient(55% 110% at 88% 0%, #12604b, transparent 72%), radial-gradient(50% 100% at 62% 115%, #1f3f7d, transparent 72%), radial-gradient(45% 100% at 105% 105%, #46307c, transparent 72%), #1a2321',
+};
+
+const useStyles = makeStyles(theme => {
+  const dark = theme.palette.type === 'dark';
+  const { paper } = theme.palette.background;
+  const shadow = dark
+    ? 'none'
+    : '0 1px 2px rgb(20 40 34 / 5%), 0 8px 24px rgb(20 40 34 / 6%)';
+  const gutter = {
+    marginLeft: theme.spacing(5),
+    marginRight: theme.spacing(5),
+    [theme.breakpoints.down('xs')]: {
+      marginLeft: theme.spacing(2),
+      marginRight: theme.spacing(2),
     },
-    wordBreak: 'keep-all',
-    overflowWrap: 'anywhere',
-  },
-  hero: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing(4),
-    padding: theme.spacing(4, 5),
-    color: '#fff',
-    background:
-      'radial-gradient(60% 120% at 88% 40%, rgb(48 168 255 / 28%), transparent 70%), linear-gradient(120deg, #0b1f3a 30%, #12385d)',
-  },
-  title: {
-    margin: theme.spacing(1.5, 0, 1),
-    fontSize: 'clamp(1.7rem, 3vw, 2.4rem)',
-    fontWeight: 700,
-    letterSpacing: '-0.035em',
-    lineHeight: 1.15,
-  },
-  accent: {
-    background: 'linear-gradient(90deg, #48e6c0, #30a8ff)',
-    backgroundClip: 'text',
-    WebkitBackgroundClip: 'text',
-    color: 'transparent',
-  },
-  lead: { margin: 0, color: '#c3d3e6', fontSize: '1rem', lineHeight: 1.6 },
-  powered: {
+  };
+  const pill = {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: theme.spacing(1),
-    padding: theme.spacing(0.5, 1.5, 0.5, 0.5),
-    border: '1px solid rgb(255 255 255 / 30%)',
     borderRadius: 999,
-    color: '#fff',
-    fontSize: '0.85rem',
-    '& span': {
-      display: 'grid',
-      placeItems: 'center',
-      width: 26,
-      height: 26,
-      borderRadius: '50%',
-      background: '#fff',
+    '&:hover': { textDecoration: 'none' },
+  };
+  const surface = {
+    borderRadius: 20,
+    background: paper,
+    boxShadow: shadow,
+  };
+  const list = { margin: 0, padding: 0, listStyle: 'none' };
+  return {
+    page: {
+      gridArea: 'pageContent',
+      overflowY: 'auto',
+      height: '100vh',
+      '@media (prefers-reduced-motion: no-preference)': {
+        scrollBehavior: 'smooth',
+      },
+      wordBreak: 'keep-all',
+      overflowWrap: 'anywhere',
     },
-    '&:hover': {
-      background: 'rgb(255 255 255 / 10%)',
-      color: '#fff',
-      textDecoration: 'none',
-    },
-  },
-  actions: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: theme.spacing(1.5),
-    marginTop: theme.spacing(2.5),
-  },
-  primary: {
-    padding: theme.spacing(1.25, 2.5),
-    borderRadius: 8,
-    background: '#48e6c0',
-    color: '#0b1f3a',
-    fontWeight: 700,
-    '&:hover': {
-      background: '#7df0d5',
-      color: '#0b1f3a',
-      textDecoration: 'none',
-    },
-  },
-  secondary: {
-    padding: theme.spacing(1.25, 2.5),
-    borderRadius: 8,
-    border: '1px solid rgb(255 255 255 / 35%)',
-    color: '#fff',
-    '&:hover': {
-      background: 'rgb(255 255 255 / 10%)',
-      color: '#fff',
-      textDecoration: 'none',
-    },
-  },
-  mark: { [theme.breakpoints.down('sm')]: { display: 'none' } },
-  jump: {
-    position: 'sticky',
-    top: 0,
-    zIndex: 1,
-    display: 'flex',
-    gap: theme.spacing(3),
-    overflowX: 'auto',
-    padding: theme.spacing(0, 5),
-    borderBottom: `1px solid ${theme.palette.border}`,
-    background: theme.palette.background.paper,
-    '& a': {
-      padding: theme.spacing(1.5, 0),
+    hero: {
+      ...gutter,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: theme.spacing(4),
+      marginTop: theme.spacing(3),
+      padding: theme.spacing(5.5, 6),
+      borderRadius: 28,
       color: theme.palette.text.primary,
-      fontSize: '0.9rem',
-      fontWeight: 600,
-      whiteSpace: 'nowrap',
-      textDecoration: 'none',
-      '&:hover, &:focus-visible': {
-        color: theme.palette.primary.main,
-        textDecoration: 'underline',
-        textUnderlineOffset: '6px',
+      background: GLOW[theme.palette.type],
+      [theme.breakpoints.down('xs')]: {
+        margin: theme.spacing(2, 2, 0),
+        padding: theme.spacing(4, 3),
       },
     },
-    '& span': {
-      marginLeft: theme.spacing(0.75),
-      color: theme.palette.text.secondary,
-      fontWeight: 400,
+    title: {
+      margin: theme.spacing(2, 0, 1.5),
+      fontSize: 'clamp(1.8rem, 3.3vw, 2.75rem)',
+      fontWeight: 700,
+      letterSpacing: '-0.035em',
+      lineHeight: 1.2,
     },
-  },
-  // The heading stops below the links that stay at the top
-  section: { padding: theme.spacing(4, 5, 1), scrollMarginTop: '32px' },
-  steps: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(205px, 1fr))',
-    gap: theme.spacing(2),
-    margin: 0,
-    padding: 0,
-    listStyle: 'none',
-  },
-  step: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    padding: theme.spacing(2.5),
-    border: `1px solid ${theme.palette.border}`,
-    borderRadius: 12,
-    background: theme.palette.background.paper,
-    '& p': { flex: 1, marginBottom: theme.spacing(1.5) },
-    '& a': { fontSize: '0.85rem', fontWeight: 600 },
-  },
-  details: {
-    marginTop: theme.spacing(2),
-    '& summary': { cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 },
-  },
-  references: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: theme.spacing(1, 3),
-    margin: theme.spacing(1.5, 0, 5),
-    padding: 0,
-    listStyle: 'none',
-    fontSize: '0.9rem',
-    fontWeight: 600,
-  },
-  count: {
-    marginLeft: 'auto',
-    color: theme.palette.text.secondary,
-    fontWeight: 400,
-  },
-  heading: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: theme.spacing(2),
-    '& h2': { margin: 0, fontSize: '1.25rem', fontWeight: 700 },
-    '& a': { fontSize: '0.85rem', fontWeight: 600 },
-  },
-  sectionLead: {
-    margin: theme.spacing(0.5, 0, 2),
-    color: theme.palette.text.secondary,
-    fontSize: '0.9rem',
-    lineHeight: 1.6,
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
-    gap: theme.spacing(2.5),
-    margin: 0,
-    padding: 0,
-    listStyle: 'none',
-  },
-  card: {
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    border: `1px solid ${theme.palette.border}`,
-    borderRadius: 12,
-    background: theme.palette.background.paper,
-  },
-  cover: {
-    display: 'grid',
-    placeItems: 'center',
-    aspectRatio: '2 / 1',
-    overflow: 'hidden',
-    background: 'linear-gradient(120deg, #0b1f3a, #12385d)',
-    '& img': { width: '100%', height: '100%', objectFit: 'cover' },
-  },
-  starter: { borderStyle: 'dashed', background: 'transparent' },
-  body: { flex: 1, padding: theme.spacing(2, 2, 1) },
-  name: {
-    margin: 0,
-    fontSize: '1rem',
-    fontWeight: 700,
-    wordBreak: 'break-word',
-  },
-  text: {
-    margin: theme.spacing(0.75, 0, 0),
-    color: theme.palette.text.secondary,
-    fontSize: '0.85rem',
-    lineHeight: 1.5,
-  },
-  links: {
-    display: 'flex',
-    gap: theme.spacing(2),
-    padding: theme.spacing(1, 2, 2),
-    fontSize: '0.85rem',
-    fontWeight: 600,
-  },
-}));
+    accent: { color: theme.palette.primary.main },
+    lead: { margin: 0, fontSize: '1.05rem', lineHeight: 1.6 },
+    actions: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: theme.spacing(1.25),
+      marginTop: theme.spacing(3.5),
+    },
+    primary: {
+      ...pill,
+      padding: theme.spacing(1.5, 3),
+      background: '#2fe3b2',
+      color: '#06281f',
+      fontWeight: 700,
+      '&:hover': {
+        background: '#5cf0c8',
+        color: '#06281f',
+        textDecoration: 'none',
+      },
+    },
+    secondary: {
+      ...pill,
+      padding: theme.spacing(1.5, 3),
+      background: dark ? 'rgb(255 255 255 / 12%)' : '#fff',
+      color: theme.palette.text.primary,
+      fontWeight: 600,
+      '&:hover': {
+        background: dark ? 'rgb(255 255 255 / 20%)' : 'rgb(255 255 255 / 65%)',
+        color: theme.palette.text.primary,
+        textDecoration: 'none',
+      },
+    },
+    powered: {
+      ...pill,
+      gap: theme.spacing(1),
+      padding: theme.spacing(0.75, 1.5, 0.75, 0.75),
+      color: theme.palette.text.primary,
+      fontSize: '0.9rem',
+      '& span': {
+        display: 'grid',
+        placeItems: 'center',
+        width: 28,
+        height: 28,
+        borderRadius: '50%',
+        background: '#fff',
+      },
+      '&:hover': {
+        color: theme.palette.text.primary,
+        textDecoration: 'underline',
+      },
+    },
+    mark: { [theme.breakpoints.down('sm')]: { display: 'none' } },
+    jump: {
+      ...gutter,
+      position: 'sticky',
+      top: 12,
+      zIndex: 1,
+      display: 'flex',
+      width: 'fit-content',
+      maxWidth: 'calc(100% - 32px)',
+      gap: theme.spacing(0.5),
+      overflowX: 'auto',
+      scrollbarWidth: 'none',
+      marginTop: theme.spacing(2),
+      padding: theme.spacing(0.75),
+      borderRadius: 999,
+      background: paper,
+      boxShadow: dark
+        ? `0 0 0 1px ${theme.palette.border}, 0 8px 24px rgb(0 0 0 / 45%)`
+        : '0 1px 2px rgb(20 40 34 / 8%), 0 8px 24px rgb(20 40 34 / 10%)',
+      '& a': {
+        padding: theme.spacing(1, 2),
+        borderRadius: 999,
+        color: theme.palette.text.primary,
+        fontSize: '0.9rem',
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+        textDecoration: 'none',
+        '&:hover, &:focus-visible': {
+          background: 'color-mix(in srgb, var(--tone) 14%, transparent)',
+        },
+      },
+      '& span': {
+        marginLeft: theme.spacing(0.75),
+        color: 'var(--tone)',
+      },
+    },
+    // The heading stops below the links that stay at the top
+    section: {
+      ...gutter,
+      paddingTop: theme.spacing(6),
+      scrollMarginTop: '40px',
+    },
+    heading: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: theme.spacing(1.5),
+      '& h2': {
+        margin: 0,
+        fontSize: '1.5rem',
+        fontWeight: 700,
+        letterSpacing: '-0.025em',
+      },
+      '& a': { fontSize: '0.9rem', fontWeight: 600 },
+    },
+    icon: {
+      display: 'grid',
+      placeItems: 'center',
+      width: 40,
+      height: 40,
+      borderRadius: 14,
+      background: 'color-mix(in srgb, var(--tone) 16%, transparent)',
+      color: 'var(--tone)',
+    },
+    sectionLead: {
+      margin: theme.spacing(1.25, 0, 2.5),
+      color: theme.palette.text.secondary,
+      fontSize: '0.95rem',
+      lineHeight: 1.6,
+    },
+    grid: {
+      ...list,
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
+      gap: theme.spacing(2.5),
+    },
+    steps: {
+      ...list,
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+      gap: theme.spacing(2.5),
+    },
+    step: {
+      ...surface,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+      padding: theme.spacing(3),
+      '& p': { flex: 1, marginBottom: theme.spacing(2) },
+      '& a': { fontSize: '0.88rem', fontWeight: 600 },
+    },
+    details: {
+      marginTop: theme.spacing(2),
+      '& summary': { cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 },
+    },
+    references: {
+      ...list,
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: theme.spacing(1, 3),
+      margin: theme.spacing(1.5, 0, 6),
+      fontSize: '0.9rem',
+      fontWeight: 600,
+    },
+    card: {
+      ...surface,
+      display: 'flex',
+      flexDirection: 'column',
+      '@media (prefers-reduced-motion: no-preference)': {
+        transition: 'transform 160ms',
+        '&:hover': { transform: 'translateY(-3px)' },
+      },
+    },
+    starter: {
+      border: '2px dashed color-mix(in srgb, var(--tone) 45%, transparent)',
+      background: 'transparent',
+      boxShadow: 'none',
+    },
+    cover: {
+      display: 'grid',
+      placeItems: 'center',
+      aspectRatio: '2 / 1',
+      overflow: 'hidden',
+      margin: theme.spacing(1.25, 1.25, 0),
+      borderRadius: 14,
+      background: GLOW[theme.palette.type],
+      '& img': { width: '100%', height: '100%', objectFit: 'cover' },
+    },
+    body: { flex: 1, padding: theme.spacing(2.5, 2.5, 1) },
+    name: {
+      margin: 0,
+      fontSize: '1.08rem',
+      fontWeight: 700,
+      letterSpacing: '-0.015em',
+      wordBreak: 'break-word',
+      '& a': { color: theme.palette.text.primary },
+    },
+    text: {
+      margin: theme.spacing(0.75, 0, 0),
+      color: theme.palette.text.secondary,
+      fontSize: '0.9rem',
+      lineHeight: 1.6,
+    },
+    links: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: theme.spacing(1),
+      padding: theme.spacing(1, 2.5, 2.5),
+      fontSize: '0.84rem',
+      '& > a': {
+        ...pill,
+        padding: theme.spacing(0.5, 1.5),
+        background: 'color-mix(in srgb, var(--tone) 11%, transparent)',
+        color: 'var(--tone)',
+        fontWeight: 600,
+        '&:hover': {
+          background: 'color-mix(in srgb, var(--tone) 20%, transparent)',
+          color: 'var(--tone)',
+          textDecoration: 'none',
+        },
+      },
+    },
+    count: { marginLeft: 'auto', color: theme.palette.text.secondary },
+    // Keeps the diagram panel in step with the cards
+    panel: { '& > [role=tabpanel]': { boxShadow: shadow } },
+  };
+});
+
+/** The colour of a section, for everything in it. */
+function useTone() {
+  const mode = useTheme().palette.type;
+  return (id: SectionId) =>
+    ({ '--tone': SECTIONS[id].tone[mode] } as CSSProperties);
+}
 
 /** The social preview set on GitHub, or else the site's own, or else the logo. */
 const Cover = ({ image, site }: { image?: string; site?: string }) => {
@@ -365,14 +460,20 @@ const Section = ({
   children: ReactNode;
 }) => {
   const classes = useStyles();
+  const tone = useTone();
   const { title, lead } = SECTIONS[id];
+  const Icon = ICONS[id];
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
       className={classes.section}
+      style={tone(id)}
     >
       <div className={classes.heading}>
+        <span className={classes.icon} aria-hidden="true">
+          <Icon fontSize="small" />
+        </span>
         <h2 id={`${id}-title`}>{title}</h2>
         {all && <Link to={all}>전체 보기</Link>}
       </div>
@@ -384,6 +485,7 @@ const Section = ({
 
 export const HomePage = () => {
   const classes = useStyles();
+  const tone = useTone();
   const catalog = useApi(catalogApiRef);
   const [items, setItems] = useState<Entity[] | Error>();
 
@@ -479,12 +581,12 @@ export const HomePage = () => {
           </div>
         </div>
         <div className={classes.mark}>
-          <LogoMark size={128} />
+          <LogoMark size={148} />
         </div>
       </header>
       <nav className={classes.jump} aria-label="이 페이지의 내용">
         {(Object.keys(SECTIONS) as SectionId[]).map(id => (
-          <a key={id} href={`#${id}`}>
+          <a key={id} href={`#${id}`} style={tone(id)}>
             {SECTIONS[id].title}
             {totals[id] !== undefined && <span>{totals[id]}</span>}
           </a>
@@ -529,12 +631,14 @@ export const HomePage = () => {
         </details>
       </Section>
       <Section id="diagrams">
-        <PortalDiagrams>
-          {status}
-          {loaded && (
-            <StructureMap templates={templates} repos={repos} apis={apis} />
-          )}
-        </PortalDiagrams>
+        <div className={classes.panel}>
+          <PortalDiagrams>
+            {status}
+            {loaded && (
+              <StructureMap templates={templates} repos={repos} apis={apis} />
+            )}
+          </PortalDiagrams>
+        </div>
       </Section>
       <section className={classes.section}>
         <div className={classes.heading}>

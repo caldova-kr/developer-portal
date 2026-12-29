@@ -35,16 +35,15 @@ export const LogoMark = ({ size = 28 }: { size?: number }) => {
         strokeWidth="50"
         strokeLinecap="round"
       />
-      <circle cx="338" cy="230" r="23.5" fill="#fff" />
+      <circle cx="338" cy="230" r="23.5" fill="currentColor" />
     </svg>
   );
 };
 
-/** The name in the style of the sites' preview images. For dark backgrounds. */
+/** The name in the style of the sites' preview images, in the colour of the text around it. */
 export const Wordmark = ({ fontSize = 21 }: { fontSize?: number }) => (
   <span
     style={{
-      color: '#fff',
       fontSize,
       fontWeight: 700,
       letterSpacing: '-0.03em',
@@ -53,6 +52,6 @@ export const Wordmark = ({ fontSize = 21 }: { fontSize?: number }) => (
     }}
   >
     {SITE_NAME}
-    <span style={{ color: '#48e6c0' }}>.</span>
+    <span style={{ color: '#12b886' }}>.</span>
   </span>
 );
