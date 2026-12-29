@@ -102,5 +102,13 @@ export function useConfirm() {
       </DialogActions>
     </Dialog>
   );
-  return { confirm, dialog };
+  /** Answers everything that is waiting with no. */
+  const declineAll = useCallback(() => {
+    setTyped('');
+    setQueue(waiting => {
+      waiting.forEach(({ answer }) => answer({ confirmed: false, typed: '' }));
+      return [];
+    });
+  }, []);
+  return { confirm, declineAll, dialog };
 }

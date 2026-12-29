@@ -53,6 +53,11 @@ describe('screen tools', () => {
     expect(page.text).toContain('제목');
     expect(page.text).not.toMatch(/대화|code|typed/);
     expect(page.links).toEqual([{ path: '/catalog', label: '카탈로그' }]);
+
+    // A page without a main part is read as a whole, and the assistant is in it.
+    document.body.innerHTML =
+      '<h1>제목</h1><div data-portal-assistant><p>대화</p><a href="/settings">설정</a></div>';
+    expect(readPage(document)).toMatchObject({ text: '제목', links: [] });
   });
 
   it('answers wrong arguments and failures instead of throwing', async () => {
@@ -76,9 +81,11 @@ describe('screen tools', () => {
 describe('confirm dialog', () => {
   it('approves only once the name is typed, and asks one thing at a time', async () => {
     let confirm!: ReturnType<typeof useConfirm>['confirm'];
+    let declineAll!: () => void;
     const Host = () => {
       const c = useConfirm();
       confirm = c.confirm;
+      declineAll = c.declineAll;
       return c.dialog;
     };
     render(<Host />);
@@ -103,5 +110,15 @@ describe('confirm dialog', () => {
     await screen.findByText('다음 질문');
     await userEvent.click(screen.getByRole('button', { name: '취소' }));
     expect((await second).confirmed).toBe(false);
+
+    let waiting!: Promise<any>[];
+    act(() => {
+      waiting = ['a', 'b'].map(title => confirm({ title, confirmLabel: '예' }));
+    });
+    act(() => declineAll());
+    expect((await Promise.all(waiting)).map(r => r.confirmed)).toEqual([
+      false,
+      false,
+    ]);
   });
 });

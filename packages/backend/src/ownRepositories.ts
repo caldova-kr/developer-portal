@@ -265,12 +265,13 @@ function slugOf(entity: Entity): string {
 export function toActivity(repo: any, fullName: string, since: string) {
   const history = repo.defaultBranchRef?.target?.history;
   const commits: any[] = history?.nodes ?? [];
+  // Author names can be anything, "constructor" too.
   const count = (key: (commit: any) => string) => {
-    const totals: Record<string, number> = {};
+    const totals = new Map<string, number>();
     for (const commit of commits) {
-      totals[key(commit)] = (totals[key(commit)] ?? 0) + 1;
+      totals.set(key(commit), (totals.get(key(commit)) ?? 0) + 1);
     }
-    return totals;
+    return Object.fromEntries(totals);
   };
   return {
     fullName,

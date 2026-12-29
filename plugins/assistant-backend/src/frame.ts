@@ -31,33 +31,44 @@ export function framePolicy(baseUrl: string, appOrigin: string): string {
 
 /**
  * connect-src says nothing about WebRTC, and browsers do not know the webrtc directive. So its constructors go before
- * anything generated runs, and so does each way to a fresh window that would still have them.
+ * anything generated runs, and so does each way to a fresh window that would still have them. This is a list of known
+ * ways, not a wall: what a screen can read is kept small as well (Chat.tsx).
  */
 export const CLOSE = `(() => {
   const gone = (target, name) => Object.defineProperty(target, name, { value: undefined, writable: false, configurable: false });
   for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection', 'RTCDataChannel', 'RTCIceTransport', 'WebTransport']) gone(window, name);
   for (const name of ['attachShadow', 'setHTMLUnsafe', 'setHTML']) gone(Element.prototype, name);
   gone(Document, 'parseHTMLUnsafe');
+  // They start the document over, without what watches it below.
+  for (const name of ['open', 'write', 'writeln']) gone(Document.prototype, name);
   // Kept from here on, in case generated code replaces them.
   const { apply } = Reflect;
   const { matches, querySelectorAll, remove } = Element.prototype;
   const getter = (type, name) => Object.getOwnPropertyDescriptor(type.prototype, name).get;
   const addedNodes = getter(MutationRecord, 'addedNodes');
   const lengthOf = getter(NodeList, 'length');
-  const isElement = node => node instanceof Element;
+  const typeOf = getter(Node, 'nodeType');
   const windows = 'iframe,frame,object,embed,fencedframe,portal,link,meta,base';
   new MutationObserver(changes => {
     for (let i = 0; i < changes.length; i++) {
       const nodes = apply(addedNodes, changes[i], []);
       for (let n = 0; n < apply(lengthOf, nodes, []); n++) {
         const node = nodes[n];
-        if (!isElement(node)) continue;
+        if (apply(typeOf, node, []) !== 1) continue;
         if (apply(matches, node, [windows])) { apply(remove, node, []); continue; }
         const found = apply(querySelectorAll, node, [windows]);
         for (let f = 0; f < apply(lengthOf, found, []); f++) apply(remove, found[f], []);
       }
     }
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  }).observe(document, { childList: true, subtree: true });
+
+  // Tells the portal of real clicks and keys in this very frame, on a line that generated code does not get to see.
+  const { port1, port2 } = new MessageChannel();
+  const tell = port1.postMessage.bind(port1);
+  const trusted = event => event.isTrusted; // on the event itself, where it cannot be replaced
+  addEventListener('pointerdown', event => trusted(event) && tell('used'), true);
+  addEventListener('keydown', event => trusted(event) && tell(event.key === 'Escape' ? 'escape' : 'used'), true);
+  parent.postMessage('portal-screen-line', '*', [port2]);
 })()`;
 
 export function createFrameRouter(options: {

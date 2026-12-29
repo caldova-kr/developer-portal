@@ -4,7 +4,7 @@ import { Theme, useTheme } from '@material-ui/core/styles';
 import { useSandboxFunctions } from '@copilotkit/react-core/v2';
 import { themeVariables } from './design';
 import { screenResults } from './screenResults';
-import { collapseScreens, SCREEN } from './screens';
+import { collapseScreens, listenToFrame, SCREEN } from './screens';
 
 const MAX_HEIGHT = 1600;
 
@@ -94,6 +94,7 @@ export function GeneratedScreen(props: {
     if (!frame.current) return undefined;
     done.current = { page: '', functions: false, expressions: 0 };
     let resizes = 0;
+    const user: { line?: ReturnType<typeof listenToFrame> } = {};
     const api: Record<string, (args: any) => unknown> = {
       reportError: (message: string) => {
         const text = String(message).slice(0, 300);
@@ -108,7 +109,16 @@ export function GeneratedScreen(props: {
         if (++resizes < 200) setHeight(Math.min(Number(value), MAX_HEIGHT));
       },
     };
-    for (const { name, handler } of functions) api[name] = handler;
+    // Only for someone who is using this screen: not by itself, and not when they click elsewhere.
+    for (const { name, handler } of functions) {
+      api[name] = async args => {
+        if (!user.line?.recentlyUsed()) {
+          return { error: 'Only right after a click in this screen' };
+        }
+        if (name === 'askAssistant') user.line.spend();
+        return handler(args);
+      };
+    }
     const Sandbox: typeof Websandbox =
       (Websandbox as any).default ?? Websandbox;
     const sandbox = Sandbox.create(api, {
@@ -116,6 +126,7 @@ export function GeneratedScreen(props: {
       frameSrc: frameUrl,
       allowAdditionalAttributes: '',
     });
+    user.line = listenToFrame(sandbox.iframe, collapseScreens);
     sandbox.iframe.title = '어시스턴트가 만든 화면';
     Object.assign(sandbox.iframe.style, {
       width: '100%',
@@ -139,6 +150,7 @@ export function GeneratedScreen(props: {
     return () => {
       alive = false;
       setRun(undefined);
+      user.line?.stop();
       sandbox.destroy();
     };
   }, [frameUrl, functions, live, toolCallId]);

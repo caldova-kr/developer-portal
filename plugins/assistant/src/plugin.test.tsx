@@ -7,7 +7,7 @@ import {
 } from '@internal/plugin-assistant-react';
 import { z } from 'zod';
 import plugin from './index';
-import { SCREEN, usedScreen } from './screens';
+import { listenToFrame } from './screens';
 
 jest.mock('./Chat', () => ({
   Chat: ({ tools }: { tools: Array<{ name: string }> }) => (
@@ -50,22 +50,43 @@ describe('assistant plugin', () => {
   });
 });
 
-describe('usedScreen', () => {
-  it('takes a click only when it was in a generated screen', () => {
-    const active = (isActive: boolean | undefined) =>
-      Object.defineProperty(navigator, 'userActivation', {
-        configurable: true,
-        value: isActive === undefined ? undefined : { isActive },
-      });
-    document.body.innerHTML = `<button></button><div ${SCREEN}><iframe tabindex="0"></iframe></div>`;
-    active(true);
-    document.querySelector('button')!.focus();
-    expect(usedScreen()).toBe(false);
-    document.querySelector('iframe')!.focus();
-    expect(usedScreen()).toBe(true);
-    active(false);
-    expect(usedScreen()).toBe(false);
-    active(undefined);
-    expect(usedScreen()).toBe(false);
+describe('listenToFrame', () => {
+  const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+
+  it('counts what was done in this frame, for a while', async () => {
+    document.body.innerHTML = '<iframe></iframe><iframe></iframe>';
+    const [frame, other] = Array.from(document.querySelectorAll('iframe'));
+    let time = 0;
+    const onEscape = jest.fn();
+    const line = listenToFrame(frame, onEscape, () => time);
+    const port = () => {
+      const p = { onmessage: undefined as any, close: jest.fn() };
+      return { p, say: (data: string) => p.onmessage?.({ data }) };
+    };
+    const send = (source: Window | null, p: object, data: string) => {
+      const event = new MessageEvent('message', { data, source });
+      Object.defineProperty(event, 'ports', { value: [p] });
+      window.dispatchEvent(event);
+    };
+    const [foreign, mine, late] = [port(), port(), port()];
+    send(other.contentWindow, foreign.p, 'portal-screen-line');
+    send(frame.contentWindow, mine.p, 'portal-screen-line');
+    // Generated code can send one as well, but comes second.
+    send(frame.contentWindow, late.p, 'portal-screen-line');
+    await settle();
+
+    foreign.say('used');
+    late.say('used');
+    expect(line.recentlyUsed()).toBe(false);
+    mine.say('used');
+    expect(line.recentlyUsed()).toBe(true);
+    time = 6000;
+    expect(line.recentlyUsed()).toBe(false);
+    mine.say('used');
+    line.spend();
+    expect(line.recentlyUsed()).toBe(false);
+    mine.say('escape');
+    expect(onEscape).toHaveBeenCalledTimes(1);
+    line.stop();
   });
 });

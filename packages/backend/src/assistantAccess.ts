@@ -1,5 +1,6 @@
 import type { LoggerService } from '@backstage/backend-plugin-api';
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
+import { decodeJwt, decodeProtectedHeader } from 'jose';
 
 /** The actions the assistant may use, all of them read-only. The model gets no others either (assistant-backend). */
 const ACTIONS = new Set([
@@ -17,16 +18,35 @@ const ACTIONS = new Set([
 const PATH =
   /^\/api\/[a-z-]+\/\.backstage\/actions\/v1\/actions(?:\/([^/]+)\/invoke)?$/;
 
-function subjectOf(authorization: string | undefined): unknown {
-  const token = /^Bearer\s+(\S+)$/i.exec(authorization ?? '')?.[1];
+/**
+ * Whether Backstage would take this token as one of the assistant's. Read with the library Backstage reads it with, so
+ * that there is no way to write one that means something else here than there. What cannot be read counts as one.
+ */
+export function isAssistants(token: string): boolean {
   try {
-    const [header, payload] = (token ?? '')
-      .split('.', 2) // not the signature, which is no JSON
-      .map(part => JSON.parse(Buffer.from(part, 'base64url').toString()));
-    return header.typ === 'vnd.backstage.plugin' ? payload.sub : undefined;
+    if (decodeProtectedHeader(token).typ !== 'vnd.backstage.plugin') {
+      return false;
+    }
   } catch {
-    return undefined;
+    return false; // Backstage does not take it as a plugin's either
   }
+  try {
+    const { sub } = decodeJwt(token) as { sub?: unknown };
+    return typeof sub !== 'string' || sub === 'assistant';
+  } catch {
+    return true;
+  }
+}
+
+/** Backstage looks in the header, and on some routes in a cookie. */
+function tokensOf(req: Request): string[] {
+  const header = /^Bearer +(\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
+  const cookies = [
+    ...(req.headers.cookie ?? '').matchAll(
+      /backstage-auth\s*=\s*"?([^;"\s]+)/g,
+    ),
+  ].map(([, value]) => value);
+  return [...(header ? [header] : []), ...cookies];
 }
 
 /**
@@ -38,7 +58,7 @@ export function limitAssistant(
   logger: Pick<LoggerService, 'warn'>,
 ): RequestHandler {
   return (req, res, next) => {
-    if (subjectOf(req.headers.authorization) !== 'assistant') {
+    if (!tokensOf(req).some(isAssistants)) {
       next();
       return;
     }

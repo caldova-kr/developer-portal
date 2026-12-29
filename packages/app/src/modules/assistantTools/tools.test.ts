@@ -9,7 +9,21 @@ import { deleteRepository, runTemplate } from './tools';
 const template = {
   title: '이벤트 노트',
   steps: [
-    { title: '1', schema: { properties: { year: { title: '연도' } } } },
+    {
+      title: '1',
+      schema: {
+        properties: { year: { title: '연도' } },
+        dependencies: {
+          month: ['year'],
+          year: {
+            oneOf: [
+              { properties: { year: { const: 1 } } },
+              { properties: { place: { title: '장소', default: '서울' } } },
+            ],
+          },
+        },
+      },
+    },
     {
       title: '2',
       schema: {
@@ -100,6 +114,16 @@ describe('assistant tools of this portal', () => {
     expect(JSON.stringify([answer, ctx.confirm.mock.calls])).not.toContain(
       'gh-token',
     );
+  });
+
+  it('knows values behind a condition, and leaves their defaults alone', async () => {
+    const { ctx, scaffold } = setup(true);
+    await run({ year: 2027 }, ctx);
+    await run({ year: 2027, place: '부산' }, ctx);
+    expect(scaffold.mock.calls.map(([call]) => call.values)).toEqual([
+      { year: 2027, owner: 'org' },
+      { year: 2027, place: '부산', owner: 'org' },
+    ]);
   });
 
   it('passes the organization on as it is written in the template', async () => {

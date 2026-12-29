@@ -1,6 +1,7 @@
 import {
   createContext,
   MutableRefObject,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -38,8 +39,8 @@ import { DESIGN, SCREEN_TOOL } from './design';
 import { GeneratedScreen, ScreenContext } from './GeneratedScreen';
 import { Place, suggestionsFor } from './place';
 import { screenResults } from './screenResults';
-import { collapseScreens, usedScreen } from './screens';
-import { queryCatalog } from './tools';
+import { collapseScreens } from './screens';
+import { queryCatalog, readScreen } from './tools';
 
 const AGENT = 'portal';
 
@@ -181,10 +182,10 @@ function Beginning(props: { place: Place | undefined; conversation: string }) {
 /** What the model is told and given besides the tools, and whether it is at work. */
 function Working({ place }: { place: Place | undefined }) {
   const { agent } = useAgent({ agentId: AGENT }); // the one the chat uses
-  const failures = useRef(0);
+  const failures = useRef({ question: '', count: 0 });
   useAgentContext({
     description:
-      'The page of the portal the user has open. Only its address and what it is about; read_screen reads it.',
+      'The page of the portal the user has open: its address and what it is about.',
     value: place
       ? { path: place.path, entityRef: place.entityRef ?? null }
       : 'The user chose not to share it.',
@@ -203,12 +204,13 @@ function Working({ place }: { place: Place | undefined }) {
       if (result === 'unknown') {
         return 'The screen could not be checked. Do not claim that it works; say what it should show.';
       }
-      if (!result.length) {
-        failures.current = 0;
-        return 'The screen is shown and ran without errors.';
-      }
-      failures.current += 1;
-      return failures.current > 2
+      if (!result.length) return 'The screen is shown and ran without errors.';
+      const question =
+        [...agent.messages].reverse().find(m => m.role === 'user')?.id ?? '';
+      const before = failures.current;
+      const count = before.question === question ? before.count + 1 : 1;
+      failures.current = { question, count };
+      return count > 2
         ? { error: result, next: 'Stop trying. Answer in text instead.' }
         : {
             error: result,
@@ -256,7 +258,7 @@ export function Chat(props: {
   const apis = useApiHolder();
   const discovery = useApi(discoveryApiRef);
   const identity = useApi(identityApiRef);
-  const { confirm, dialog } = useConfirm();
+  const { confirm, declineAll, dialog } = useConfirm();
   const [baseUrl, setBaseUrl] = useState<string>();
   const [error, setError] = useState<Error>();
   const submit: Questions['submit'] = useRef();
@@ -271,58 +273,77 @@ export function Chat(props: {
 
   const navigate = useRef(props.navigate);
   navigate.current = props.navigate;
+  const shared = useRef(sharing);
+  shared.current = sharing;
+  const current = useRef(conversation);
+  current.current = conversation;
+  useEffect(() => declineAll, [conversation, declineAll]);
 
-  const { frontendTools, sandboxFunctions } = useMemo(() => {
-    const context: AssistantToolContext = {
+  // A tool still at work when the user begins a new conversation has nobody to ask any more, and nothing to show.
+  const contextNow = useCallback((): AssistantToolContext => {
+    const began = current.current;
+    const stale = () => current.current !== began;
+    return {
       apis,
-      confirm,
+      confirm: async request =>
+        stale() ? { confirmed: false, typed: '' } : confirm(request),
       navigate: path => {
+        if (stale()) return;
         collapseScreens();
         navigate.current(path);
       },
     };
-    const askAssistant = {
-      name: 'askAssistant',
-      description:
-        'Continue the conversation with this text as if the user had typed it. Only right after the user clicked something.',
-      parameters: z.object({ text: z.string().min(1).max(4000) }),
-      handler: async (args: unknown) => {
-        const text = (args as { text?: unknown })?.text;
-        if (typeof text !== 'string' || !text.trim() || text.length > 4000) {
-          return { error: 'text is missing or too long' };
-        }
-        if (!usedScreen()) {
-          return { error: 'Only right after a click in the screen' };
-        }
-        collapseScreens();
-        if (!submit.current) return { error: '아직 준비되지 않았습니다' };
-        submit.current(text);
-        return { asked: true };
-      },
-    };
-    return {
-      frontendTools: tools.map(
-        (tool): ReactFrontendTool<any> => ({
-          name: tool.name,
-          description: tool.description,
-          parameters: tool.parameters as any,
-          webmcp: tool.webmcp ?? false,
-          handler: async (args: unknown) => callTool(tool, args, context),
-        }),
-      ),
-      sandboxFunctions: [
-        askAssistant,
-        ...[...tools, queryCatalog]
-          .filter(tool => tool.inGeneratedUi)
-          .map(tool => ({
-            name: toCamelCase(tool.name),
+  }, [apis, confirm]);
+
+  const frontendTools = useMemo(
+    () =>
+      tools
+        .filter(tool => sharing || tool !== readScreen)
+        .map(
+          (tool): ReactFrontendTool<any> => ({
+            name: tool.name,
             description: tool.description,
             parameters: tool.parameters as any,
-            handler: (args: unknown) => callTool(tool, args, context),
-          })),
-      ],
-    };
-  }, [apis, confirm, tools]);
+            webmcp: tool.webmcp ?? false,
+            handler: async (args: unknown) =>
+              tool === readScreen && !shared.current
+                ? { error: 'The user chose not to share the screen' }
+                : callTool(tool, args, contextNow()),
+          }),
+        ),
+    [contextNow, sharing, tools],
+  );
+
+  // Screens start over when these change, so on nothing the user switches.
+  const sandboxFunctions = useMemo(
+    () => [
+      {
+        name: 'askAssistant',
+        description:
+          'Continue the conversation with this text as if the user had typed it.',
+        parameters: z.object({ text: z.string().min(1).max(4000) }),
+        handler: async (args: unknown) => {
+          const text = (args as { text?: unknown })?.text;
+          if (typeof text !== 'string' || !text.trim() || text.length > 4000) {
+            return { error: 'text is missing or too long' };
+          }
+          if (!submit.current) return { error: '아직 준비되지 않았습니다' };
+          collapseScreens();
+          submit.current(text);
+          return { asked: true };
+        },
+      },
+      ...[...tools, queryCatalog]
+        .filter(tool => tool.inGeneratedUi)
+        .map(tool => ({
+          name: toCamelCase(tool.name),
+          description: tool.description,
+          parameters: tool.parameters as any,
+          handler: (args: unknown) => callTool(tool, args, contextNow()),
+        })),
+    ],
+    [contextNow, tools],
+  );
 
   const openGenerativeUI = useMemo(
     () => ({ sandboxFunctions, designSkill: DESIGN }),

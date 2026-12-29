@@ -312,7 +312,10 @@ describe('ownRepositories', () => {
             target: {
               history: {
                 totalCount: 250,
-                nodes: [commit('2026-12-01', 'a'), commit('2026-12-01', 'b')],
+                nodes: [
+                  commit('2026-12-01', 'a'),
+                  commit('2026-12-01', 'constructor'),
+                ],
               },
             },
           },
@@ -325,7 +328,7 @@ describe('ownRepositories', () => {
       totalCommits: 250,
       countedCommits: 2,
       commitsByDay: { '2026-12-01': 2 },
-      commitsByAuthor: { a: 1, b: 1 },
+      commitsByAuthor: { a: 1, constructor: 1 },
       languages: [],
     });
     expect(toActivity({ defaultBranchRef: null }, 'o/r', '')).toMatchObject({

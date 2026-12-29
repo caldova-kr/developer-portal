@@ -14,6 +14,28 @@ const same = (a: unknown, b: unknown) =>
 const show = (value: unknown) =>
   typeof value === 'string' ? value : JSON.stringify(value);
 
+/** The values a template may ask for, those behind a condition too. Whether they fit together the portal checks. */
+function fieldsOf(schema: any): Array<[string, any]> {
+  if (!schema || typeof schema !== 'object') return [];
+  const parts = [
+    ...['allOf', 'anyOf', 'oneOf'].flatMap(key => schema[key] ?? []),
+    ...['then', 'else'].map(key => schema[key]),
+    ...['dependencies', 'dependentSchemas'].flatMap(key =>
+      Object.values(schema[key] ?? {}).filter(part => !Array.isArray(part)),
+    ),
+  ];
+  return [
+    ...Object.entries<any>(schema.properties ?? {}),
+    // A default behind a condition is not one before the condition holds.
+    ...parts
+      .flatMap(fieldsOf)
+      .map(([name, field]): [string, any] => [
+        name,
+        { ...field, default: undefined },
+      ]),
+  ];
+}
+
 export const runTemplate = defineAssistantTool({
   name: 'run_template',
   description:
@@ -25,9 +47,12 @@ export const runTemplate = defineAssistantTool({
   handler: async ({ templateRef, values: given }, { apis, confirm }) => {
     const scaffolder = apis.get(scaffolderApiRef)!;
     const template = await scaffolder.getTemplateParameterSchema(templateRef);
-    const fields: Array<[string, any]> = template.steps.flatMap(step =>
-      Object.entries((step.schema.properties ?? {}) as Record<string, any>),
-    );
+    // The first mention of a name is the one that describes it.
+    const fields = [
+      ...new Map(
+        template.steps.flatMap(step => fieldsOf(step.schema)).reverse(),
+      ),
+    ].reverse();
     const values: Record<string, any> = {};
     for (const [name, field] of fields) {
       const value = given[name] ?? field.default;
