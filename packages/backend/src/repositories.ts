@@ -51,6 +51,7 @@ const homepageOf = (repo: Repo) =>
 function isElsewhere(homepage: string, repo: Repo): boolean {
   const { hostname, pathname } = new URL(homepage);
   if (!hostname.endsWith('.github.io')) return false;
+  if (hostname !== `${repo.owner.login.toLowerCase()}.github.io`) return true;
   const name = repo.name.toLowerCase();
   return name !== hostname && name !== pathname.split('/')[1].toLowerCase();
 }

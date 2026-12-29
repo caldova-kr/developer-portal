@@ -53,6 +53,10 @@ describe('repositories', () => {
     };
     const guide = 'https://someone.github.io/guide/sample/';
     expect(kindOf(guide)).toEqual(['repository', '관련 문서']);
+    expect(kindOf('https://other.github.io/sample/')).toEqual([
+      'repository',
+      '관련 문서',
+    ]);
     expect(kindOf('https://someone.github.io/Sample/')).toEqual([
       'website',
       '사이트',
