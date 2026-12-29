@@ -30,7 +30,7 @@ discovery:
     - target: http://localhost:7008/api/assistant
       plugins: [assistant]
     - target: http://localhost:7007/api/{{pluginId}}
-      plugins: [auth, catalog, permission, repositories, scaffolder, search]
+      plugins: ['*']
 
 permission:
   enabled: true

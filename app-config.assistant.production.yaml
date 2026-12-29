@@ -17,8 +17,7 @@ backend:
 discovery:
   endpoints:
     - target: ${PORTAL_BASE_URL}/api/{{pluginId}}
-      plugins:
-        [assistant, auth, catalog, permission, repositories, scaffolder, search]
+      plugins: ['*']
 
 assistant:
   identityClientId: ${ASSISTANT_IDENTITY_CLIENT_ID}

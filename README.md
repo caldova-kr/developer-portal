@@ -56,7 +56,7 @@
 
 기능을 더하려면:
 
-- 읽는 도구: 백엔드 플러그인에서 `actionsRegistry` 에 `readOnly` 액션을 등록하고, `app-config.assistant.yaml` 의 `pluginSources` 에 플러그인을, `packages/backend/src/assistantAccess.ts` 의 목록에 액션을 적습니다. 포털은 이 목록에 있는 것만 어시스턴트에게 허용합니다.
+- 읽는 도구: 백엔드 플러그인에서 `actionsRegistry` 에 액션을 `readOnly: true, destructive: false` 로 등록하고(둘 다 적어야 합니다), `app-config.assistant.yaml` 의 `pluginSources` 에 플러그인을, `packages/backend/src/assistantAccess.ts` 의 목록에 액션을 적습니다. 포털은 이 목록에 있는 것만 어시스턴트에게 허용합니다.
 - 브라우저에서 하는 일: `@internal/plugin-assistant-react` 의 `AssistantToolBlueprint`. 예는 `packages/app/src/modules/assistantTools/`. `webmcp: true` 로 둔 도구는 WebMCP 를 지원하는 브라우저의 에이전트도 쓸 수 있습니다(어시스턴트를 한 번 연 뒤부터).
 - 여는 곳: `useApi(assistantApiRef).open('질문')`
 
