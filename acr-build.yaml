@@ -1,0 +1,11 @@
+# Both images from one build: the second reuses the layers of the first.
+#   az acr run -r REGISTRY -f acr-build.yaml --set tag=TAG .
+version: v1.1.0
+steps:
+  - build: -t {{.Run.Registry}}/portal:{{.Values.tag}} .
+    timeout: 3600
+  - build: -t {{.Run.Registry}}/assistant:{{.Values.tag}} --target assistant .
+    timeout: 3600
+  - push:
+      - {{.Run.Registry}}/portal:{{.Values.tag}}
+      - {{.Run.Registry}}/assistant:{{.Values.tag}}

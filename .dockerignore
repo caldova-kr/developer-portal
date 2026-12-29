@@ -5,6 +5,8 @@
 node_modules
 packages/*/node_modules
 packages/*/dist
+plugins/*/node_modules
+plugins/*/dist
 dist-types
 infra
 *.local.yaml

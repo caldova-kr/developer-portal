@@ -1,0 +1,267 @@
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import Websandbox from '@jetbrains/websandbox';
+import { Theme, useTheme } from '@material-ui/core/styles';
+import { useSandboxFunctions } from '@copilotkit/react-core/v2';
+import { themeVariables } from './design';
+import { screenResults } from './screenResults';
+import { collapseScreens, listenToFrame, onlyHere, SCREEN } from './screens';
+
+const MAX_HEIGHT = 1600;
+
+/** What the model has written of a screen so far. */
+export interface ScreenContent {
+  initialHeight?: number;
+  generating?: boolean;
+  css?: string;
+  cssComplete?: boolean;
+  html?: string[];
+  htmlComplete?: boolean;
+  jsFunctions?: string;
+  jsFunctionsComplete?: boolean;
+  jsExpressions?: string[];
+}
+
+export const ScreenContext = createContext<{
+  frameUrl: string;
+  ask: (text: string) => unknown;
+}>({ frameUrl: '', ask: () => undefined });
+
+const js = JSON.stringify;
+
+/** Runs in the frame, before anything generated does. */
+const PREPARE = `(() => {
+  const remote = Websandbox.default?.connection.remote ?? Websandbox.connection.remote;
+  window.Websandbox = Websandbox.default ?? Websandbox;
+  const tell = message => remote.reportError(String(message).slice(0, 300));
+  addEventListener('error', e => tell(e.message));
+  addEventListener('unhandledrejection', e => tell(e.reason?.message ?? e.reason));
+  addEventListener('securitypolicyviolation', e => tell('Blocked by the sandbox: ' + e.effectiveDirective + ' ' + e.blockedURI));
+  for (const id of ['theme', 'given', 'page']) {
+    const style = document.createElement('style');
+    style.id = 'portal-' + id;
+    document.head.append(style);
+  }
+  document.getElementById('portal-page').textContent = 'html,body{height:auto!important;min-height:0!important;color:var(--text)}html{background:var(--bg)!important}body{background:transparent!important}';
+  let last = 0;
+  new ResizeObserver(() => {
+    const height = Math.ceil(document.body.getBoundingClientRect().height);
+    if (Math.abs(height - last) > 2) remote.reportHeight(last = height);
+  }).observe(document.body);
+})()`;
+
+const setTheme = (palette: Theme['palette']) =>
+  `document.getElementById('portal-theme').textContent = ${js(
+    `:root{${themeVariables(palette)}}`,
+  )}`;
+
+const setPage = (html: string, css: string, final: boolean) => `(() => {
+  const page = new DOMParser().parseFromString(${js(html)}, 'text/html');
+  document.getElementById('portal-given').textContent =
+    ${js(
+      css,
+    )} + [...page.querySelectorAll('style')].map(s => s.textContent).join('\\n');
+  page.querySelectorAll('style').forEach(s => s.remove());
+  document.body.innerHTML = page.body.innerHTML;
+  if (${final}) document.body.querySelectorAll('script').forEach(old => {
+    const script = document.createElement('script');
+    script.textContent = old.textContent;
+    old.replaceWith(script);
+  });
+})()`;
+
+/**
+ * A screen the model wrote, running in the frame that assistant-backend serves. CopilotKit's own renderer puts the
+ * code into the portal's page policy, which refuses inline scripts, so this one takes its place.
+ */
+export function GeneratedScreen(props: {
+  content: ScreenContent;
+  toolCallId: string;
+}) {
+  const { content, toolCallId } = props;
+  const { frameUrl, ask } = useContext(ScreenContext);
+  const { palette } = useTheme();
+  const functions = useSandboxFunctions();
+  const box = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const [live] = useState(content.generating !== false); // not one from earlier, shown again
+  const [run, setRun] = useState<(code: string) => void>();
+  const [height, setHeight] = useState<number>();
+  const [error, setError] = useState<string>();
+  const [large, setLarge] = useState(false);
+  const done = useRef({ page: '', functions: false, expressions: 0 });
+
+  useEffect(() => {
+    if (!frame.current) return undefined;
+    done.current = { page: '', functions: false, expressions: 0 };
+    let resizes = 0;
+    const user: { line?: ReturnType<typeof listenToFrame> } = {};
+    const api: Record<string, (args: any) => unknown> = {
+      reportError: (message: string) => {
+        const text = String(message).slice(0, 300);
+        setError(text);
+        if (live) screenResults.fail(toolCallId, text);
+      },
+      reportSettled: () => {
+        if (live) screenResults.settle(toolCallId);
+      },
+      // A layout that depends on the frame's own height would grow for ever.
+      reportHeight: (value: number) => {
+        if (++resizes < 200) setHeight(Math.min(Number(value), MAX_HEIGHT));
+      },
+    };
+    // Only for someone who is using this screen: not by itself, and not when they click elsewhere.
+    for (const { name, handler } of functions) {
+      api[name] = async args => {
+        if (!user.line?.recentlyUsed()) {
+          return { error: 'Only right after a click in this screen' };
+        }
+        if (name === 'askAssistant') user.line.spend();
+        return handler(args);
+      };
+    }
+    const Sandbox: typeof Websandbox =
+      (Websandbox as any).default ?? Websandbox;
+    const sandbox = Sandbox.create(api, {
+      frameContainer: frame.current,
+      frameSrc: frameUrl,
+      allowAdditionalAttributes: '',
+    });
+    user.line = listenToFrame(sandbox.iframe, collapseScreens);
+    sandbox.iframe.title = '어시스턴트가 만든 화면';
+    Object.assign(sandbox.iframe.style, {
+      width: '100%',
+      height: '100%',
+      border: '0',
+      display: 'block',
+    });
+    let alive = true;
+    // One after another: each piece of code may need what the one before it made.
+    let queue: Promise<unknown> = sandbox.promise.then(() =>
+      sandbox.run(PREPARE),
+    );
+    queue.then(() => {
+      if (!alive) return;
+      setRun(() => (code: string) => {
+        queue = queue
+          .then(() => sandbox.run(code))
+          .catch(reason => api.reportError(reason?.message ?? reason));
+      });
+    });
+    return () => {
+      alive = false;
+      setRun(undefined);
+      user.line?.stop();
+      sandbox.destroy();
+    };
+  }, [frameUrl, functions, live, toolCallId]);
+
+  useEffect(() => run?.(setTheme(palette)), [run, palette]);
+
+  const html = content.html?.join('') ?? '';
+  const css = content.cssComplete ? content.css ?? '' : '';
+  const final = Boolean(content.htmlComplete);
+  useEffect(() => {
+    if (!run || !html || (!final && !css)) return undefined;
+    const show = () => {
+      const key = `${final}:${html.length}:${css.length}`;
+      if (done.current.page === key) return;
+      done.current.page = key;
+      run(setPage(html, css, final));
+    };
+    if (final) {
+      show();
+      return undefined;
+    }
+    const timer = setTimeout(show, 300);
+    return () => clearTimeout(timer);
+  }, [run, html, css, final]);
+
+  const { jsFunctions, jsExpressions, generating } = content;
+  const functionsReady =
+    content.jsFunctionsComplete ||
+    Boolean(jsExpressions?.length) ||
+    generating === false;
+  useEffect(() => {
+    if (!run || !final) return;
+    if (jsFunctions && functionsReady && !done.current.functions) {
+      done.current.functions = true;
+      run(jsFunctions);
+    }
+    const next = (jsExpressions ?? []).slice(done.current.expressions);
+    done.current.expressions += next.length;
+    next.forEach(run);
+    if (generating === false) {
+      // After everything above, and a moment for what it started.
+      run(
+        `setTimeout(() => Websandbox.connection.remote.reportSettled(), 700)`,
+      );
+    }
+  }, [run, final, jsFunctions, functionsReady, jsExpressions, generating]);
+
+  const enlarge = () => {
+    if (large) box.current?.hidePopover();
+    else box.current?.showPopover();
+  };
+  useEffect(() => {
+    const element = box.current;
+    // The top layer, because moving the frame elsewhere in the page would load it again.
+    element?.setAttribute('popover', 'manual');
+    const onToggle = (event: Event) =>
+      setLarge((event as ToggleEvent).newState === 'open');
+    const onKey = (event: KeyboardEvent) =>
+      event.key === 'Escape' && collapseScreens();
+    element?.addEventListener('toggle', onToggle);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      element?.removeEventListener('toggle', onToggle);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  useEffect(
+    () => (large && box.current ? onlyHere(box.current) : undefined),
+    [large],
+  );
+
+  const busy = generating !== false;
+  const shown = height ?? content.initialHeight ?? 200;
+  return (
+    <div style={{ minHeight: large ? shown : undefined }}>
+      <div
+        ref={box}
+        role="group"
+        aria-label="어시스턴트가 만든 화면"
+        className="portal-assistant-screen"
+        {...{ [SCREEN]: '' }}
+      >
+        <div className="portal-assistant-screen-bar">
+          <span role="status">{busy ? '화면을 만드는 중…' : ''}</span>
+          <button type="button" onClick={enlarge}>
+            {large ? '대화로 돌아가기' : '크게 보기'}
+          </button>
+        </div>
+        <div
+          ref={frame}
+          className="portal-assistant-screen-frame"
+          style={large ? undefined : { height: shown }}
+        />
+        {error && !busy && (
+          <div className="portal-assistant-screen-bar" role="alert">
+            <span title={error}>이 화면의 일부가 동작하지 않습니다.</span>
+            <button
+              type="button"
+              onClick={() => {
+                collapseScreens();
+                ask(
+                  `방금 만든 화면에서 오류가 났어. 고쳐서 다시 만들어 줘: ${error}`,
+                );
+              }}
+            >
+              고쳐 달라고 하기
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

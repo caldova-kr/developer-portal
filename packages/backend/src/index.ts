@@ -1,7 +1,8 @@
 import { createBackend } from '@backstage/backend-defaults';
 import { rootHttpRouterServiceFactory } from '@backstage/backend-defaults/rootHttpRouter';
+import { requireFrontDoor } from '@internal/front-door';
+import { limitAssistant } from './assistantAccess';
 import { databaseFromEnv, waitForDatabase, wakeOnSignIn } from './database';
-import { requireFrontDoor } from './frontDoor';
 
 const backend = createBackend();
 const database = databaseFromEnv();
@@ -15,6 +16,7 @@ backend.add(
           logger,
         ),
       );
+      app.use(limitAssistant(logger));
       if (database) app.use(wakeOnSignIn(database, logger));
       applyDefaults();
     },
@@ -44,11 +46,11 @@ backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
 backend.add(import('@backstage/plugin-scaffolder-backend'));
 // Only the GitHub actions the templates use, instead of the whole GitHub module.
 backend.add(import('./githubActions'));
+// Who made which repository, and deleting one's own.
+backend.add(import('./ownRepositories'));
 
 backend.add(import('@backstage/plugin-permission-backend'));
-backend.add(
-  import('@backstage/plugin-permission-backend-module-allow-all-policy'),
-);
+backend.add(import('./permissionPolicy'));
 
 backend.add(import('@backstage/plugin-search-backend'));
 backend.add(import('@backstage/plugin-search-backend-module-pg'));

@@ -80,6 +80,12 @@ backend:
   database:
     client: embedded-postgres
 
+# The assistant runs in a backend of its own: yarn workspace backend-assistant start
+discovery:
+  endpoints:
+    - target: http://localhost:7008/api/assistant
+      plugins: [assistant]
+
 integrations:
   github:
     - host: github.com

@@ -6,6 +6,10 @@ param resourceGroupName string = 'rg-caldova-kr-portal'
 param hostname string
 @description('Image in the registry, e.g. portal:abc123. Empty while only the platform is being set up.')
 param image string = ''
+@description('The assistant\'s image, e.g. assistant:abc123. Empty: no assistant.')
+param assistantImage string = ''
+@description('Whether Front Door sends requests to the assistant.')
+param assistantOn bool = true
 @description('IPv4 ranges of the AzureFrontDoor.Backend service tag.')
 param frontDoorRanges array
 
@@ -45,6 +49,8 @@ module portal 'portal.bicep' = {
     location: location
     hostname: hostname
     image: image
+    assistantImage: assistantImage
+    assistantOn: assistantOn
     frontDoorRanges: frontDoorRanges
     postgresPassword: postgresPassword
     githubAppId: githubAppId

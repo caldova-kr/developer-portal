@@ -1,0 +1,41 @@
+# Settings of the assistant's backend (packages/backend-assistant). It does not read app-config.yaml: what is there, such
+# as the GitHub App's key, is not for it.
+app:
+  baseUrl: http://localhost:3000
+
+organization:
+  name: caldova-kr
+
+backend:
+  baseUrl: http://localhost:7008
+  listen:
+    port: 7008
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  # Only for the keys it signs its requests with. New ones after a restart are fine.
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+  # The plugins whose read-only actions the assistant may use; tools.ts leaves out the rest of their actions.
+  actions:
+    pluginSources: [catalog, search, scaffolder, repositories]
+    filter:
+      include:
+        - attributes: { readOnly: true, destructive: false }
+
+discovery:
+  endpoints:
+    - target: http://localhost:7008/api/assistant
+      plugins: [assistant]
+    - target: http://localhost:7007/api/{{pluginId}}
+      plugins: ['*']
+
+permission:
+  enabled: true
+
+assistant:
+  # For local use: an Azure OpenAI resource you may use (az login). Empty: the assistant answers that it has no model.
+  endpoint: ${ASSISTANT_ENDPOINT}
+  deployment: ${ASSISTANT_DEPLOYMENT}

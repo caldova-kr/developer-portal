@@ -6,14 +6,29 @@ import {
   SidebarScrollWrapper,
   SidebarSpace,
 } from '@backstage/core-components';
+import { useApi } from '@backstage/frontend-plugin-api';
+import { assistantApiRef } from '@internal/plugin-assistant-react';
 import { NavContentBlueprint } from '@backstage/plugin-app-react';
 import { CollapseButton } from './CollapseButton';
 import { SidebarLogo } from './SidebarLogo';
+import ForumIcon from '@material-ui/icons/ForumOutlined';
 import HomeIcon from '@material-ui/icons/Home';
 import MenuIcon from '@material-ui/icons/Menu';
 import SearchIcon from '@material-ui/icons/Search';
 import { SidebarSearchModal } from '@backstage/plugin-search';
 import { UserSettingsSignInAvatar } from '@backstage/plugin-user-settings';
+
+/** Always in the same place. ⌘I or Ctrl+I does the same. */
+const AssistantItem = () => {
+  const assistant = useApi(assistantApiRef);
+  return (
+    <SidebarItem
+      icon={ForumIcon}
+      text="어시스턴트"
+      onClick={() => assistant.toggle()}
+    />
+  );
+};
 
 export const SidebarContent = NavContentBlueprint.make({
   params: {
@@ -32,6 +47,7 @@ export const SidebarContent = NavContentBlueprint.make({
           <SidebarGroup label="검색" icon={<SearchIcon />} to="/search">
             <SidebarSearchModal />
           </SidebarGroup>
+          <AssistantItem />
           <SidebarDivider />
           <SidebarGroup label="메뉴" icon={<MenuIcon />}>
             <SidebarItem icon={HomeIcon} to="/" text="홈" />
