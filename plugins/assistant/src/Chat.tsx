@@ -38,7 +38,7 @@ import { useConfirm } from './ConfirmDialog';
 import { DESIGN, SCREEN_TOOL } from './design';
 import { GeneratedScreen, ScreenContext } from './GeneratedScreen';
 import { Place, suggestionsFor } from './place';
-import { screenResults } from './screenResults';
+import { checkScreen } from './screenResults';
 import { collapseScreens } from './screens';
 import { queryCatalog, readScreen } from './tools';
 
@@ -182,7 +182,6 @@ function Beginning(props: { place: Place | undefined; conversation: string }) {
 /** What the model is told and given besides the tools, and whether it is at work. */
 function Working({ place }: { place: Place | undefined }) {
   const { agent } = useAgent({ agentId: AGENT }); // the one the chat uses
-  const failures = useRef({ question: '', count: 0 });
   useAgentContext({
     description:
       'The page of the portal the user has open: its address and what it is about.',
@@ -196,27 +195,7 @@ function Working({ place }: { place: Place | undefined }) {
     description: SCREEN_TOOL,
     parameters: screenParameters as any,
     webmcp: false,
-    handler: async (
-      _args: unknown,
-      { toolCall }: { toolCall: { id: string } },
-    ) => {
-      const result = await screenResults.wait(toolCall.id);
-      if (result === 'unknown') {
-        return 'The screen could not be checked. Do not claim that it works; say what it should show.';
-      }
-      if (!result.length) return 'The screen is shown and ran without errors.';
-      const question =
-        [...agent.messages].reverse().find(m => m.role === 'user')?.id ?? '';
-      const before = failures.current;
-      const count = before.question === question ? before.count + 1 : 1;
-      failures.current = { question, count };
-      return count > 2
-        ? { error: result, next: 'Stop trying. Answer in text instead.' }
-        : {
-            error: result,
-            next: 'Correct this and generate the screen again.',
-          };
-    },
+    handler: checkScreen,
     render: () => <></>,
   });
   return (

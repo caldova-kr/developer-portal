@@ -29,3 +29,33 @@ export const screenResults = {
     return screen.settled || screen.errors.length ? screen.errors : 'unknown';
   },
 };
+
+let failures = { question: '', count: 0 };
+
+/** What the model hears of the screen it made. It may correct one twice for each question, then has to use words. */
+export async function checkScreen(
+  _args: unknown,
+  // The agent of this call. The one a component sees when it registers the tool is a stand-in without messages.
+  context: {
+    toolCall: { id: string };
+    agent?: { messages: { id: string; role: string }[] };
+  },
+) {
+  const errors = await screenResults.wait(context.toolCall.id);
+  if (errors === 'unknown') {
+    return 'The screen could not be checked. Do not claim that it works; say what it should show.';
+  }
+  if (!errors.length) return 'The screen is shown and ran without errors.';
+  const question =
+    [...(context.agent?.messages ?? [])].reverse().find(m => m.role === 'user')
+      ?.id ?? '';
+  const count = failures.question === question ? failures.count + 1 : 1;
+  failures = { question, count };
+  return {
+    error: errors,
+    next:
+      count > 2
+        ? 'Stop trying. Answer in text instead.'
+        : 'Correct this and generate the screen again.',
+  };
+}
