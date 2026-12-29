@@ -4,7 +4,7 @@ param image string
 param assistantImage string
 param assistantOn bool
 @description('The model the assistant uses. It has to be available in the location.')
-param assistantModel object = { name: 'gpt-5.4', version: '2026-03-05', sku: 'GlobalStandard', capacity: 100 }
+param assistantModel object = { name: 'gpt-6.2-sol', version: '2026-11-17', sku: 'GlobalStandard', capacity: 100 }
 param frontDoorRanges array
 @secure()
 param postgresPassword string
