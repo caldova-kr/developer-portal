@@ -102,6 +102,15 @@ describe('assistant tools of this portal', () => {
     );
   });
 
+  it('passes the organization on as it is written in the template', async () => {
+    const { ctx, scaffold } = setup(true);
+    await run({ year: 2027, owner: 'ORG' }, ctx);
+    expect(scaffold.mock.calls[0][0]).toMatchObject({
+      values: { owner: 'org' },
+      secrets: undefined,
+    });
+  });
+
   it('refuses someone else’s account and values the template does not have', async () => {
     const { ctx, scaffold } = setup(true);
     expect(await run({ owner: 'other' }, ctx)).toHaveProperty('error');

@@ -24,7 +24,7 @@ import {
 import express from 'express';
 import Router from 'express-promise-router';
 import { z } from 'zod';
-import { PORTAL_TOPIC, TEMPLATE_TOPIC } from './repositories';
+import { TEMPLATE_TOPIC } from './repositories';
 
 const TABLE = 'created_repositories';
 const SLUG = 'github.com/project-slug';
@@ -70,7 +70,7 @@ const isTemplate = (repo: { is_template?: boolean; topics?: string[] }) =>
  * Which repositories a person made through the portal, and deleting those.
  *
  * On GitHub the portal's App is the creator of every repository in the organization, so who asked for one is written
- * down here when it is made. The numeric id is what counts: a name can be given to another repository later.
+ * down here when it is made. The same goes for personal accounts, which have repositories from elsewhere too. The numeric id is what counts: a name can be given to another repository later.
  */
 export class OwnRepositories {
   constructor(
@@ -118,58 +118,43 @@ export class OwnRepositories {
       .orderBy('created_at', 'desc');
   }
 
+  /** As they are now: people rename and delete repositories on GitHub as well, and the number stays the same. */
   async list(userRef: string, credentials: BackstageCredentials) {
     const rows = await this.created(userRef);
+    const found = await Promise.all(
+      rows.map(async row => {
+        const { status, body } = await this.github(
+          'GET',
+          `/repositories/${row.github_id}`,
+        );
+        if (status === 404) return undefined;
+        if (status !== 200) throw new Error(`GitHub answered ${status}`);
+        return { row, repo: body };
+      }),
+    );
+    const repos = found.flatMap(item => item ?? []);
+    if (!repos.length) return [];
     const { items } = await this.catalog.getEntities(
       {
-        filter: [
-          { kind: 'Component', 'spec.owner': userRef },
-          ...(rows.length
-            ? [
-                {
-                  kind: 'Component',
-                  [`metadata.annotations.${SLUG}`]: rows.map(r => r.full_name),
-                },
-              ]
-            : []),
-        ],
+        filter: {
+          kind: 'Component',
+          [`metadata.annotations.${SLUG}`]: repos.map(r => r.repo.full_name),
+        },
       },
       { credentials },
     );
-    const known = new Map(
-      items.map(e => [slugOf(e).toLocaleLowerCase('en-US'), e]),
-    );
-    const inOrg = rows.map(row => ({
-      fullName: row.full_name,
-      createdAt: row.created_at,
-      entity: known.get(row.full_name.toLocaleLowerCase('en-US')),
-    }));
-    const personal = items
-      .filter(e => !same(slugOf(e).split('/')[0], this.org))
-      .map(entity => ({
-        fullName: slugOf(entity),
-        createdAt:
-          entity.metadata.annotations?.['portal.caldova-kr/created-at'] ?? '',
-        entity: entity as Entity | undefined,
-      }));
-    return [...inOrg, ...personal].map(({ fullName, createdAt, entity }) => {
-      const tags = entity?.metadata.tags ?? [];
-      const template =
-        tags.includes(TEMPLATE_TOPIC) ||
-        entity?.spec?.type === 'template-repository';
-      const fromPortal =
-        same(fullName.split('/')[0], this.org) || tags.includes(PORTAL_TOPIC);
+    return repos.map(({ row, repo }) => {
+      const entity = items.find(e => same(slugOf(e), repo.full_name));
       return {
-        fullName,
-        createdAt,
-        url: `https://github.com/${fullName}`,
-        title: entity?.metadata.title ?? fullName,
-        description: entity?.metadata.description ?? '',
-        entityRef: entity
-          ? `component:default/${entity.metadata.name}`
-          : undefined,
-        lastPush: entity?.metadata.annotations?.['portal.caldova-kr/pushed-at'],
-        canDelete: fromPortal && !template,
+        fullName: repo.full_name as string,
+        createdAt: row.created_at,
+        url: `https://github.com/${repo.full_name}`,
+        title: entity?.metadata.title ?? repo.full_name,
+        description: repo.description ?? '',
+        // A new one takes a minute to get there.
+        entityRef: entity && `component:default/${entity.metadata.name}`,
+        lastPush: repo.pushed_at,
+        canDelete: !isTemplate(repo),
       };
     });
   }
@@ -222,9 +207,10 @@ export class OwnRepositories {
         '템플릿 리포지토리는 포털에서 지울 수 없습니다',
       );
     }
-    const mine = inOrg
-      ? (await this.created(userRef)).some(r => r.github_id === String(repo.id))
-      : Boolean(repo.topics?.includes(PORTAL_TOPIC));
+    // In a personal account too: that it is theirs does not say that the portal made it.
+    const mine = (await this.created(userRef)).some(
+      row => row.github_id === String(repo.id),
+    );
     if (!mine) {
       throw new NotAllowedError(
         '포털에서 본인이 만든 기록이 있는 리포지토리만 지울 수 있습니다',

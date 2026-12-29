@@ -41,7 +41,7 @@ const PREPARE = `(() => {
     style.id = 'portal-' + id;
     document.head.append(style);
   }
-  document.getElementById('portal-page').textContent = 'html,body{height:auto!important;min-height:0!important;background:transparent;color:var(--text)}';
+  document.getElementById('portal-page').textContent = 'html,body{height:auto!important;min-height:0!important;color:var(--text)}html{background:var(--bg)!important}body{background:transparent!important}';
   let last = 0;
   new ResizeObserver(() => {
     const height = Math.ceil(document.body.getBoundingClientRect().height);
@@ -131,7 +131,9 @@ export function GeneratedScreen(props: {
     queue.then(() => {
       if (!alive) return;
       setRun(() => (code: string) => {
-        queue = queue.then(() => sandbox.run(code)).catch(() => {});
+        queue = queue
+          .then(() => sandbox.run(code))
+          .catch(reason => api.reportError(reason?.message ?? reason));
       });
     });
     return () => {

@@ -49,7 +49,9 @@ export const runTemplate = defineAssistantTool({
     if (owner) {
       const [name, field] = owner;
       const org = field['ui:options']?.org;
-      if (!same(values[name], org)) {
+      if (same(values[name], org)) {
+        values[name] = org; // templates compare it letter by letter
+      } else {
         const token = await apis.get(githubAuthApiRef)!.getAccessToken();
         const { login, installed } = await checkPersonalAccount(token);
         if (!same(values[name], login)) {

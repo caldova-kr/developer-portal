@@ -23,7 +23,6 @@ export function framePolicy(baseUrl: string, appOrigin: string): string {
     "style-src 'unsafe-inline'",
     'img-src data: https://avatars.githubusercontent.com https://repository-images.githubusercontent.com',
     "connect-src 'none'",
-    "webrtc 'block'",
     "form-action 'none'",
     "base-uri 'none'",
     `frame-ancestors ${appOrigin}`,
@@ -31,8 +30,8 @@ export function framePolicy(baseUrl: string, appOrigin: string): string {
 }
 
 /**
- * connect-src says nothing about WebRTC, and not every browser knows the webrtc directive. So its constructors go
- * before anything generated runs, and so does each way to a fresh window that would still have them.
+ * connect-src says nothing about WebRTC, and browsers do not know the webrtc directive. So its constructors go before
+ * anything generated runs, and so does each way to a fresh window that would still have them.
  */
 export const CLOSE = `(() => {
   const gone = (target, name) => Object.defineProperty(target, name, { value: undefined, writable: false, configurable: false });
@@ -76,10 +75,10 @@ export function createFrameRouter(options: {
     `<script src="${baseUrl}/lib/${name}"></script>`;
   const page = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<style>:root{color-scheme:light dark}body{margin:0;padding:4px;font:14px/1.5 -apple-system,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}*{box-sizing:border-box}</style>
-${script('d3.js')}${script('chart.js')}</head><body></body>${script(
-    'frame.js',
-  )}</html>`;
+<style>:root{color-scheme:light dark}body{margin:0;padding:4px;font:14px/1.5 -apple-system,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}*{box-sizing:border-box}button,input,select,textarea{font:inherit;color:inherit}</style>
+<script>${CLOSE}</script>${script('d3.js')}${script(
+    'chart.js',
+  )}</head><body></body>${script('frame.js')}</html>`;
 
   const router = Router();
   router.get('/frame', (_req, res) => {

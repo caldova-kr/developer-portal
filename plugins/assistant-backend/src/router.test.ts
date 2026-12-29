@@ -9,7 +9,7 @@ import compression from 'compression';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { createFrameRouter } from './frame';
+import { CLOSE, createFrameRouter } from './frame';
 import { createLimiter, createRouter } from './router';
 
 const action = (
@@ -280,6 +280,9 @@ describe('assistant router', () => {
     expect(policy).toContain("connect-src 'none'");
     expect(policy).toContain('frame-ancestors https://p.example');
     const page = await frame.text();
+    // Before the first library, so before anything generated
+    expect(page.indexOf(CLOSE)).toBeGreaterThan(0);
+    expect(page.indexOf(CLOSE)).toBeLessThan(page.indexOf('/lib/'));
     for (const [, name] of page.matchAll(/\/lib\/([a-z0-9.]+)"/g)) {
       expect((await fetch(`${base}/lib/${name}`)).status).toBe(200);
     }

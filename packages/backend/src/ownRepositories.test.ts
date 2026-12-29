@@ -49,6 +49,11 @@ describe('ownRepositories', () => {
         ? { status: 200, body: { login } }
         : { status: 401, body: {} };
     }
+    const id = /^\/repositories\/(\d+)$/.exec(path)?.[1];
+    if (id) {
+      const repo = Object.values(repos).find(r => String(r.id) === id);
+      return repo ? { status: 200, body: repo } : { status: 404, body: {} };
+    }
     const name = path.replace('/repos/', '').toLowerCase();
     if (method === 'DELETE') {
       deleted.push({ path, token });
@@ -90,7 +95,11 @@ describe('ownRepositories', () => {
         full_name: 'Alice/mine',
         topics: ['caldova-portal'],
       },
-      'alice/private-work': { id: 6, full_name: 'Alice/private-work' },
+      'alice/older': {
+        id: 6,
+        full_name: 'Alice/older',
+        topics: ['caldova-portal'], // added by hand, to have it in the catalog
+      },
     };
     const knex = await databases.init('SQLITE_3');
     repositories = await OwnRepositories.create(
@@ -119,6 +128,11 @@ describe('ownRepositories', () => {
     await repositories.record({
       githubId: 3,
       fullName: 'caldova-kr/x-template',
+      createdBy: 'user:default/alice',
+    });
+    await repositories.record({
+      githubId: 5,
+      fullName: 'Alice/mine',
       createdBy: 'user:default/alice',
     });
     app = express();
@@ -181,7 +195,7 @@ describe('ownRepositories', () => {
     ['another person’s account', 'Alice/mine', 'bob', 'gh-bob', undefined, 403],
     [
       'a personal one the portal did not make',
-      'Alice/private-work',
+      'Alice/older',
       'alice',
       'gh-alice',
       undefined,
@@ -266,6 +280,19 @@ describe('ownRepositories', () => {
       'caldova-kr/x-template': false,
       'Alice/mine': true,
     });
+    expect(mine.find(r => r.fullName === 'Alice/mine')?.entityRef).toBe(
+      'component:default/alice.mine',
+    );
+
+    // Renamed and deleted on GitHub itself
+    repos = {
+      'caldova-kr/new-name': { id: 1, full_name: 'caldova-kr/new-name' },
+    };
+    const now = await repositories.list(
+      'user:default/alice',
+      mockCredentials.user('user:default/alice'),
+    );
+    expect(now.map(r => r.fullName)).toEqual(['caldova-kr/new-name']);
     expect(
       await repositories.list('user:default/bob', mockCredentials.user()),
     ).toEqual([]);

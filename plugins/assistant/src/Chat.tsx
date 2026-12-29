@@ -38,7 +38,7 @@ import { DESIGN, SCREEN_TOOL } from './design';
 import { GeneratedScreen, ScreenContext } from './GeneratedScreen';
 import { Place, suggestionsFor } from './place';
 import { screenResults } from './screenResults';
-import { collapseScreens } from './screens';
+import { collapseScreens, usedScreen } from './screens';
 import { queryCatalog } from './tools';
 
 const AGENT = 'portal';
@@ -131,9 +131,13 @@ function ChatView(props: CopilotChatViewProps) {
     };
   }, [onSubmitMessage, submit]);
   useEffect(() => {
-    if (!prompt || !onSubmitMessage) return;
-    onAsked();
-    onSubmitMessage(prompt);
+    if (!prompt || !onSubmitMessage) return undefined;
+    // Not at once: the chat around this has yet to choose its thread, and drops what was sent before.
+    const timer = setTimeout(() => {
+      onAsked();
+      onSubmitMessage(prompt);
+    });
+    return () => clearTimeout(timer);
   }, [onAsked, onSubmitMessage, prompt]);
   return <CopilotChatView {...props} />;
 }
@@ -287,9 +291,8 @@ export function Chat(props: {
         if (typeof text !== 'string' || !text.trim() || text.length > 4000) {
           return { error: 'text is missing or too long' };
         }
-        // A click in the frame counts for the page around it. A script that runs by itself has none.
-        if (navigator.userActivation?.isActive === false) {
-          return { error: 'Only right after a click' };
+        if (!usedScreen()) {
+          return { error: 'Only right after a click in the screen' };
         }
         collapseScreens();
         if (!submit.current) return { error: '아직 준비되지 않았습니다' };

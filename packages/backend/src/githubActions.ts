@@ -153,15 +153,15 @@ export default createBackendModule({
           createdBy: string;
           since: number;
         }) => {
-          const [owner] = made.fullName.split('/');
-          // In a personal account the owner is who made it.
-          if (owner.toLowerCase() !== org.toLowerCase()) return;
           const { headers } = await githubCredentialsProvider.getCredentials({
             url: `https://github.com/${org}`,
           });
           const found = await fetch(
             `https://api.github.com/repos/${made.fullName}`,
-            { headers: { ...headers, accept: 'application/vnd.github+json' } },
+            {
+              headers: { ...headers, accept: 'application/vnd.github+json' },
+              signal: AbortSignal.timeout(20_000),
+            },
           );
           if (!found.ok) throw new Error(`GitHub answered ${found.status}`);
           const repo = await found.json();
@@ -180,6 +180,7 @@ export default createBackendModule({
             `${await discovery.getBaseUrl('repositories')}/created`,
             {
               method: 'POST',
+              signal: AbortSignal.timeout(20_000),
               headers: {
                 authorization: `Bearer ${token}`,
                 'content-type': 'application/json',

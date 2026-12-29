@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -87,6 +88,18 @@ export function Assistant({ tools }: { tools: AssistantTool[] }) {
     return () => classList.remove('portal-assistant-beside');
   }, [mode]);
 
+  // Into the panel when it opens, and back to where the user was when it closes.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const before = useRef<Element | null>(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    before.current = document.activeElement;
+    heading.current?.focus();
+    return () => {
+      if (before.current instanceof HTMLElement) before.current.focus();
+    };
+  }, [open, signedIn]);
+
   const onAsked = useCallback(() => setPrompt(undefined), []);
   // A page the assistant opens should be seen.
   const show = useCallback(
@@ -116,7 +129,9 @@ export function Assistant({ tools }: { tools: AssistantTool[] }) {
       hidden={!open}
     >
       <header className="portal-assistant-header">
-        <h2>어시스턴트</h2>
+        <h2 ref={heading} tabIndex={-1}>
+          어시스턴트
+        </h2>
         <button
           type="button"
           onClick={() => setConversation(crypto.randomUUID())}

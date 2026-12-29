@@ -16,7 +16,7 @@
 .portal-assistant[hidden] {
   display: none;
 }
-.portal-assistant.portal-assistant-header {
+.portal-assistant-header {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -28,6 +28,9 @@
   margin: 0;
   font-size: 15px;
   font-weight: 600;
+}
+.portal-assistant-header h2:focus {
+  outline: 0;
 }
 .portal-assistant-header button {
   padding: 6px 10px;
