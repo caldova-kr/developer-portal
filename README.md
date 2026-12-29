@@ -35,7 +35,7 @@
 
 - 이름: `packages/app/src/modules/brand/Logo.tsx` 의 `SITE_NAME`, `app-config.yaml` 의 `app.title`, `packages/app/public/manifest.json`
 - 로고 · 색: `packages/app/src/modules/brand/`
-- 홈: `packages/app/src/modules/home/`. 안내 문구는 `guide.ts`, 구성도의 내용(영역 · 노드 · 연결 · 설명)은 `views.ts`, 그리는 방법은 `PortalDiagrams.tsx`, 카탈로그 데이터로 그리는 연결 관계는 `StructureMap.tsx`. 이 코드는 로그인 없이도 내려받을 수 있으므로 리소스 이름이나 주소를 넣지 않습니다
+- 홈: `packages/app/src/modules/home/`. 안내 문구와 구역 순서(찾기 → 새로 만들기 → API → 등록 → 구성도)는 `guide.ts`, 구성도의 내용(영역 · 노드 · 연결 · 설명)은 `views.ts`, 그리는 방법은 `PortalDiagrams.tsx`, 카탈로그 데이터로 그리는 연결 관계는 `StructureMap.tsx`. 이 코드는 로그인 없이도 내려받을 수 있으므로 리소스 이름이나 주소를 넣지 않습니다
 - 구성도 아이콘: `packages/app/src/modules/home/icons/`. `azure-*` 는 [Azure 아키텍처 아이콘](https://learn.microsoft.com/azure/architecture/icons/)(다이어그램 · 문서 용도로만 사용, 모양 변경 금지), 제품 로고는 [devicon](https://github.com/devicons/devicon)(MIT)과 [simple-icons](https://github.com/simple-icons/simple-icons)(CC0), 나머지는 Material Icons(Apache 2.0)
 - 카드 이미지: GitHub 의 **Settings → General → Social preview** 에 올린 이미지를 씁니다. 없으면 사이트의 `assets/social-preview.png`, 그것도 없으면 로고가 나옵니다. 이 포털의 이미지는 `packages/app/public/assets/social-preview.png` 이며, 포털 링크를 Teams 등에 붙였을 때도 이 이미지가 나옵니다(`packages/app/public/index.html` 의 `og:image`)
 - 한국어: `packages/app/src/modules/korean/messages.ts`. 없는 문구는 영어로 나옵니다. 문체는 `writing-korean-tech-decks` 스킬의 `korean-style.md` 를 따릅니다

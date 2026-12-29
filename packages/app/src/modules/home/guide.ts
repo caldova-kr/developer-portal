@@ -2,60 +2,43 @@
 export const HERO = {
   title: '리포지토리 · 템플릿 · API를',
   accent: '한곳에서',
-  lead: 'caldova-kr의 리포지토리를 관리하고, 템플릿으로 재사용하고, API를 모아 보는 전용 포털입니다.',
+  lead: 'caldova-kr의 리포지토리와 사이트를 찾고, 템플릿으로 새로 만들고, API를 확인하는 포털입니다.',
   links: [
-    { to: '/catalog', title: '카탈로그' },
     { to: '/create', title: '템플릿으로 새로 만들기' },
-    { to: '/api-docs', title: 'API' },
+    { to: '/catalog', title: '카탈로그에서 찾기' },
   ],
 };
 
-export const PILLARS = {
+/** The sections in the order visitors need them: find, make, use, register, then how the portal itself works. */
+export const SECTIONS = {
   repos: {
-    title: '리포지토리 관리',
-    text: '운영 중인 리포지토리와 사이트의 소유자, README, 배포 상태, 이슈를 항목 화면 하나에서 확인합니다.',
-    to: '/catalog',
-    link: '카탈로그',
+    title: '리포지토리와 사이트',
+    lead: '최근에 바뀐 순서입니다. 이름을 선택하면 README, 배포 상태, 이슈를 한 화면에서 확인합니다.',
   },
   templates: {
-    title: '템플릿 재사용',
-    text: '반복해서 만드는 구성을 템플릿으로 등록합니다. 값만 입력하면 같은 구조의 리포지토리와 배포가 준비됩니다.',
-    to: '/create',
-    link: '템플릿으로 새로 만들기',
+    title: '템플릿',
+    lead: '템플릿을 고르고 값을 입력하면 리포지토리와 배포가 함께 준비됩니다. 결과는 위 목록에 나타나고, 진행 상태는 항목 화면의 GitHub Actions 탭에서 확인합니다.',
   },
   apis: {
-    title: 'API 모음',
-    text: '조직이 제공하는 API의 정의(OpenAPI)와 제공하는 리포지토리를 함께 봅니다.',
-    to: '/api-docs',
-    link: 'API',
+    title: 'API',
+    lead: '조직이 제공하는 API의 정의(OpenAPI)와 제공하는 리포지토리입니다.',
+  },
+  register: {
+    title: '등록 방법',
+    lead: '이미 있는 리포지토리, 템플릿, 사이트를 포털에 나타나게 하는 방법입니다.',
+  },
+  diagrams: {
+    title: '구성도',
+    lead: '포털이 동작하는 방식과 등록된 항목의 연결 관계입니다.',
   },
 };
 
-export const STEPS = [
-  {
-    title: '템플릿 만들기',
-    text: '이름과 설명을 입력하면 예제가 든 템플릿 리포지토리가 조직에 만들어집니다. 예제 파일을 실제로 쓰는 파일로 바꾸면 됩니다.',
-    to: '/create/templates/default/new-template',
-    link: '템플릿 만들기',
-  },
-  {
-    title: '템플릿 등록',
-    text: '위에서 만든 템플릿은 몇 분 안에 자동으로 등록됩니다. 이미 있는 조직 리포지토리는 template.yaml을 추가하고 backstage-template 토픽을 붙이면 등록됩니다.',
-    to: 'https://backstage.io/docs/features/software-templates/writing-templates',
-    link: 'template.yaml 작성 문서',
-  },
-  {
-    title: '템플릿 재사용',
-    text: '템플릿을 고르고 값을 입력하면 새 리포지토리가 만들어집니다. 결과는 카탈로그에 나타나고, 배포 상태는 항목 화면의 GitHub Actions 탭에서 확인합니다.',
-    to: '/create',
-    link: '템플릿 고르기',
-  },
-];
+export type SectionId = keyof typeof SECTIONS;
 
 export const REGISTER = [
   {
     title: '조직 리포지토리',
-    text: 'caldova-kr의 공개 리포지토리는 1분 안에 자동으로 등록됩니다. GitHub 리포지토리의 About에 Website를 적으면 사이트 링크도 함께 나옵니다.',
+    text: 'caldova-kr의 공개 리포지토리는 1분 안에 자동으로 등록됩니다. GitHub 리포지토리의 About에 설명과 Website를 적으면 카드에 함께 나옵니다.',
     to: '/catalog',
     link: '카탈로그',
   },
@@ -64,6 +47,12 @@ export const REGISTER = [
     text: '구성원 개인 계정의 공개 리포지토리는 About에서 caldova-portal 토픽을 추가하면 1분 안에 등록됩니다.',
     to: 'https://docs.github.com/ko/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics',
     link: '토픽 추가 방법',
+  },
+  {
+    title: '템플릿',
+    text: '조직 리포지토리에 template.yaml을 추가하고 backstage-template 토픽을 붙이면 몇 분 안에 등록됩니다. 포털의 템플릿 만들기로 만들었다면 자동으로 등록됩니다.',
+    to: 'https://backstage.io/docs/features/software-templates/writing-templates',
+    link: 'template.yaml 작성 문서',
   },
   {
     title: '그 밖의 사이트와 API',

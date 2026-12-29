@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
 import { CodeSnippet, Link, Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
@@ -9,10 +9,10 @@ import { LogoMark, Wordmark } from '../brand/Logo';
 import {
   CATALOG_INFO,
   HERO,
-  PILLARS,
   REFERENCES,
   REGISTER,
-  STEPS,
+  SectionId,
+  SECTIONS,
 } from './guide';
 import { PortalDiagrams } from './PortalDiagrams';
 import { edgesOf, StructureMap } from './StructureMap';
@@ -24,7 +24,7 @@ const OPEN = 'portal.caldova-kr/open-issues';
 const SITE = 'portal.caldova-kr/site';
 const IMAGE = 'portal.caldova-kr/image';
 
-/** The template that makes templates: the guide leads there, so it is not listed with the others. */
+/** The template that makes templates: listed after the others, and not counted. */
 const STARTER = 'new-template';
 
 const useStyles = makeStyles(theme => ({
@@ -32,6 +32,9 @@ const useStyles = makeStyles(theme => ({
     gridArea: 'pageContent',
     overflowY: 'auto',
     height: '100vh',
+    '@media (prefers-reduced-motion: no-preference)': {
+      scrollBehavior: 'smooth',
+    },
     wordBreak: 'keep-all',
     overflowWrap: 'anywhere',
   },
@@ -40,14 +43,14 @@ const useStyles = makeStyles(theme => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: theme.spacing(4),
-    padding: theme.spacing(6, 5),
+    padding: theme.spacing(4, 5),
     color: '#fff',
     background:
       'radial-gradient(60% 120% at 88% 40%, rgb(48 168 255 / 28%), transparent 70%), linear-gradient(120deg, #0b1f3a 30%, #12385d)',
   },
   title: {
-    margin: theme.spacing(2, 0, 1),
-    fontSize: 'clamp(1.8rem, 3.4vw, 2.7rem)',
+    margin: theme.spacing(1.5, 0, 1),
+    fontSize: 'clamp(1.7rem, 3vw, 2.4rem)',
     fontWeight: 700,
     letterSpacing: '-0.035em',
     lineHeight: 1.15,
@@ -63,7 +66,6 @@ const useStyles = makeStyles(theme => ({
     display: 'inline-flex',
     alignItems: 'center',
     gap: theme.spacing(1),
-    marginTop: theme.spacing(2),
     padding: theme.spacing(0.5, 1.5, 0.5, 0.5),
     border: '1px solid rgb(255 255 255 / 30%)',
     borderRadius: 999,
@@ -86,8 +88,9 @@ const useStyles = makeStyles(theme => ({
   actions: {
     display: 'flex',
     flexWrap: 'wrap',
+    alignItems: 'center',
     gap: theme.spacing(1.5),
-    marginTop: theme.spacing(3),
+    marginTop: theme.spacing(2.5),
   },
   primary: {
     padding: theme.spacing(1.25, 2.5),
@@ -113,7 +116,37 @@ const useStyles = makeStyles(theme => ({
     },
   },
   mark: { [theme.breakpoints.down('sm')]: { display: 'none' } },
-  section: { padding: theme.spacing(4, 5, 1) },
+  jump: {
+    position: 'sticky',
+    top: 0,
+    zIndex: 1,
+    display: 'flex',
+    gap: theme.spacing(3),
+    overflowX: 'auto',
+    padding: theme.spacing(0, 5),
+    borderBottom: `1px solid ${theme.palette.border}`,
+    background: theme.palette.background.paper,
+    '& a': {
+      padding: theme.spacing(1.5, 0),
+      color: theme.palette.text.primary,
+      fontSize: '0.9rem',
+      fontWeight: 600,
+      whiteSpace: 'nowrap',
+      textDecoration: 'none',
+      '&:hover, &:focus-visible': {
+        color: theme.palette.primary.main,
+        textDecoration: 'underline',
+        textUnderlineOffset: '6px',
+      },
+    },
+    '& span': {
+      marginLeft: theme.spacing(0.75),
+      color: theme.palette.text.secondary,
+      fontWeight: 400,
+    },
+  },
+  // The heading stops below the links that stay at the top
+  section: { padding: theme.spacing(4, 5, 1), scrollMarginTop: '32px' },
   steps: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(205px, 1fr))',
@@ -132,25 +165,6 @@ const useStyles = makeStyles(theme => ({
     background: theme.palette.background.paper,
     '& p': { flex: 1, marginBottom: theme.spacing(1.5) },
     '& a': { fontSize: '0.85rem', fontWeight: 600 },
-  },
-  number: {
-    display: 'grid',
-    placeItems: 'center',
-    width: 28,
-    height: 28,
-    marginBottom: theme.spacing(1.25),
-    borderRadius: '50%',
-    background: '#0b1f3a',
-    color: '#48e6c0',
-    fontSize: '0.85rem',
-    fontWeight: 700,
-  },
-  total: {
-    marginBottom: theme.spacing(1),
-    fontSize: '2.1rem',
-    fontWeight: 700,
-    letterSpacing: '-0.03em',
-    lineHeight: 1.1,
   },
   details: {
     marginTop: theme.spacing(2),
@@ -172,9 +186,17 @@ const useStyles = makeStyles(theme => ({
     fontWeight: 400,
   },
   heading: {
-    margin: theme.spacing(0, 0, 2),
-    fontSize: '1.15rem',
-    fontWeight: 700,
+    display: 'flex',
+    alignItems: 'baseline',
+    gap: theme.spacing(2),
+    '& h2': { margin: 0, fontSize: '1.25rem', fontWeight: 700 },
+    '& a': { fontSize: '0.85rem', fontWeight: 600 },
+  },
+  sectionLead: {
+    margin: theme.spacing(0.5, 0, 2),
+    color: theme.palette.text.secondary,
+    fontSize: '0.9rem',
+    lineHeight: 1.6,
   },
   grid: {
     display: 'grid',
@@ -200,6 +222,7 @@ const useStyles = makeStyles(theme => ({
     background: 'linear-gradient(120deg, #0b1f3a, #12385d)',
     '& img': { width: '100%', height: '100%', objectFit: 'cover' },
   },
+  starter: { borderStyle: 'dashed', background: 'transparent' },
   body: { flex: 1, padding: theme.spacing(2, 2, 1) },
   name: {
     margin: 0,
@@ -283,11 +306,15 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
   );
 };
 
-const TemplateCard = ({ entity, used }: { entity: Entity; used: number }) => {
+const TemplateCard = ({ entity, used }: { entity: Entity; used?: number }) => {
   const classes = useStyles();
   const { name, title, description } = entity.metadata;
   return (
-    <li className={classes.card}>
+    <li
+      className={
+        used === undefined ? `${classes.card} ${classes.starter}` : classes.card
+      }
+    >
       <div className={classes.body}>
         <h3 className={classes.name}>{title ?? name}</h3>
         <p className={classes.text}>{description}</p>
@@ -295,7 +322,9 @@ const TemplateCard = ({ entity, used }: { entity: Entity; used: number }) => {
       <div className={classes.links}>
         <Link to={`/create/templates/default/${name}`}>새로 만들기</Link>
         <Link to={`/catalog/default/template/${name}`}>상세 정보</Link>
-        <span className={classes.count}>재사용 {used}회</span>
+        {used !== undefined && (
+          <span className={classes.count}>재사용 {used}회</span>
+        )}
       </div>
     </li>
   );
@@ -325,41 +354,31 @@ const ApiCard = ({ entity, by }: { entity: Entity; by?: Entity }) => {
   );
 };
 
-interface GuideItem {
-  total?: number;
-  title: string;
-  text: string;
-  to: string;
-  link: string;
-}
-
-const Guide = ({
-  items,
-  numbered,
+const Section = ({
+  id,
+  all,
+  children,
 }: {
-  items: GuideItem[];
-  numbered?: boolean;
+  id: SectionId;
+  /** The page with the full list. */
+  all?: string;
+  children: ReactNode;
 }) => {
   const classes = useStyles();
-  const List = numbered ? 'ol' : 'ul';
+  const { title, lead } = SECTIONS[id];
   return (
-    <List className={classes.steps}>
-      {items.map((item, i) => (
-        <li key={item.title} className={classes.step}>
-          {numbered && (
-            <span className={classes.number} aria-hidden="true">
-              {i + 1}
-            </span>
-          )}
-          {item.total !== undefined && (
-            <div className={classes.total}>{item.total}</div>
-          )}
-          <h3 className={classes.name}>{item.title}</h3>
-          <p className={classes.text}>{item.text}</p>
-          <Link to={item.to}>{item.link}</Link>
-        </li>
-      ))}
-    </List>
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className={classes.section}
+    >
+      <div className={classes.heading}>
+        <h2 id={`${id}-title`}>{title}</h2>
+        {all && <Link to={all}>전체 보기</Link>}
+      </div>
+      <p className={classes.sectionLead}>{lead}</p>
+      {children}
+    </section>
   );
 };
 
@@ -400,6 +419,9 @@ export const HomePage = () => {
   const templates = all.filter(
     e => e.kind === 'Template' && e.metadata.name !== STARTER,
   );
+  const starter = all.find(
+    e => e.kind === 'Template' && e.metadata.name === STARTER,
+  );
   const repos = all.filter(
     e => e.kind === 'Component' && e.metadata.annotations?.[CREATED],
   );
@@ -412,6 +434,9 @@ export const HomePage = () => {
     return repos.find(e => e.metadata.name === edge?.from);
   };
   const loaded = Array.isArray(items);
+  const totals: Partial<Record<SectionId, number>> = loaded
+    ? { repos: repos.length, templates: templates.length, apis: apis.length }
+    : {};
   const status = (
     <>
       {!items && <Progress />}
@@ -430,16 +455,6 @@ export const HomePage = () => {
             {HERO.title} <span className={classes.accent}>{HERO.accent}</span>
           </h1>
           <p className={classes.lead}>{HERO.lead}</p>
-          <Link
-            to="https://backstage.io"
-            className={classes.powered}
-            underline="none"
-          >
-            <span>
-              <img src={backstage} alt="" width={16} height={16} />
-            </span>
-            Powered by&nbsp;Backstage
-          </Link>
           <div className={classes.actions}>
             {HERO.links.map((link, n) => (
               <Link
@@ -451,72 +466,80 @@ export const HomePage = () => {
                 {link.title}
               </Link>
             ))}
+            <Link
+              to="https://backstage.io"
+              className={classes.powered}
+              underline="none"
+            >
+              <span>
+                <img src={backstage} alt="" width={16} height={16} />
+              </span>
+              Powered by&nbsp;Backstage
+            </Link>
           </div>
         </div>
         <div className={classes.mark}>
-          <LogoMark size={190} />
+          <LogoMark size={128} />
         </div>
       </header>
-      <section className={classes.section}>
-        <Guide
-          items={[
-            { ...PILLARS.repos, total: loaded ? repos.length : undefined },
-            {
-              ...PILLARS.templates,
-              total: loaded ? templates.length : undefined,
-            },
-            { ...PILLARS.apis, total: loaded ? apis.length : undefined },
-          ]}
-        />
-      </section>
-      <section className={classes.section}>
-        <h2 className={classes.heading}>구성도</h2>
-        <PortalDiagrams>
-          {status}
-          {loaded && (
-            <StructureMap templates={templates} repos={repos} apis={apis} />
-          )}
-        </PortalDiagrams>
-      </section>
-      <section className={classes.section}>
-        <h2 className={classes.heading}>운영 중인 리포지토리와 사이트</h2>
+      <nav className={classes.jump} aria-label="이 페이지의 내용">
+        {(Object.keys(SECTIONS) as SectionId[]).map(id => (
+          <a key={id} href={`#${id}`}>
+            {SECTIONS[id].title}
+            {totals[id] !== undefined && <span>{totals[id]}</span>}
+          </a>
+        ))}
+      </nav>
+      <Section id="repos" all="/catalog">
         {status}
         <ul className={classes.grid}>
           {repos.map(e => (
             <RepoCard key={e.metadata.name} entity={e} />
           ))}
         </ul>
-      </section>
-      <section className={classes.section}>
-        <h2 className={classes.heading}>등록된 템플릿</h2>
+      </Section>
+      <Section id="templates" all="/create">
         <ul className={classes.grid}>
           {templates.map(e => (
             <TemplateCard key={e.metadata.name} entity={e} used={used(e)} />
           ))}
+          {starter && <TemplateCard entity={starter} />}
         </ul>
-      </section>
-      <section className={classes.section}>
-        <h2 className={classes.heading}>등록된 API</h2>
+      </Section>
+      <Section id="apis" all="/api-docs">
         <ul className={classes.grid}>
           {apis.map(e => (
             <ApiCard key={e.metadata.name} entity={e} by={providerOf(e)} />
           ))}
         </ul>
-      </section>
-      <section className={classes.section}>
-        <h2 className={classes.heading}>템플릿 사용 방법</h2>
-        <Guide items={STEPS} numbered />
-      </section>
-      <section className={classes.section}>
-        <h2 className={classes.heading}>기존 리포지토리 · 사이트 · API 등록</h2>
-        <Guide items={REGISTER} />
+      </Section>
+      <Section id="register">
+        <ul className={classes.steps}>
+          {REGISTER.map(item => (
+            <li key={item.title} className={classes.step}>
+              <h3 className={classes.name}>{item.title}</h3>
+              <p className={classes.text}>{item.text}</p>
+              <Link to={item.to}>{item.link}</Link>
+            </li>
+          ))}
+        </ul>
         <details className={classes.details}>
           <summary>catalog-info.yaml 예시</summary>
           <CodeSnippet text={CATALOG_INFO} language="yaml" showCopyCodeButton />
         </details>
-      </section>
+      </Section>
+      <Section id="diagrams">
+        <PortalDiagrams>
+          {status}
+          {loaded && (
+            <StructureMap templates={templates} repos={repos} apis={apis} />
+          )}
+        </PortalDiagrams>
+      </Section>
       <section className={classes.section}>
-        <h2 className={classes.heading}>Backstage 참고 자료</h2>
+        <div className={classes.heading}>
+          <h2>Backstage 참고 자료</h2>
+        </div>
         <p className={classes.text}>
           이 포털은 오픈 소스 개발자 포털인 Backstage로 만들었습니다. 템플릿과
           카탈로그 파일은 Backstage 형식을 그대로 씁니다.
