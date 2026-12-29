@@ -171,4 +171,20 @@ describe('assistant tools of this portal', () => {
       { error: '본인 것만' },
     );
   });
+
+  it('asks about a deletion only once it could go ahead at once', async () => {
+    const { ctx, fetch } = setup(true);
+    let signIn = (_: string) => {};
+    ctx.apis.set(githubAuthApiRef, {
+      getAccessToken: () => new Promise(resolve => (signIn = resolve)),
+    });
+    const deleting = deleteRepository.handler({ repository: 'org/notes' }, ctx);
+    await new Promise(resolve => setTimeout(resolve));
+    expect(ctx.confirm).not.toHaveBeenCalled();
+
+    signIn('gh-token');
+    await deleting;
+    expect(ctx.confirm).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
 });

@@ -172,6 +172,10 @@ export const deleteRepository = defineAssistantTool({
       .describe('owner/name'),
   }),
   handler: async ({ repository }, { apis, confirm }) => {
+    // Before asking, so that nothing is left to wait for between the user's yes and the deletion.
+    // It goes straight to the portal: the assistant's backend never has this token, so it could not do this on its own.
+    const token = await apis.get(githubAuthApiRef)!.getAccessToken();
+    const base = await apis.get(discoveryApiRef)!.getBaseUrl('repositories');
     const { confirmed, typed } = await confirm({
       title: '리포지토리 삭제',
       message:
@@ -182,9 +186,6 @@ export const deleteRepository = defineAssistantTool({
       typeToConfirm: repository,
     });
     if (!confirmed) return { declined: true };
-    // Straight to the portal. The assistant's backend never has this token, so it could not do this on its own.
-    const token = await apis.get(githubAuthApiRef)!.getAccessToken();
-    const base = await apis.get(discoveryApiRef)!.getBaseUrl('repositories');
     const reply = await apis.get(fetchApiRef)!.fetch(`${base}/${repository}`, {
       method: 'DELETE',
       headers: {
