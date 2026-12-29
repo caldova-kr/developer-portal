@@ -27,6 +27,7 @@ const COLORS = {
     accentHover: '#075a44',
     accentText: '#ffffff',
     selected: '#d9f8ec',
+    shadow: '0 1px 2px rgb(20 40 34 / 5%), 0 8px 24px rgb(20 40 34 / 6%)',
   },
   dark: {
     page: '#101213',
@@ -39,6 +40,7 @@ const COLORS = {
     accentHover: '#92f7dc',
     accentText: '#06281f',
     selected: '#17392f',
+    shadow: 'none',
   },
 };
 
@@ -91,6 +93,7 @@ function makeTheme(mode: 'light' | 'dark') {
         styleOverrides: {
           root: { backgroundImage: 'unset' },
           rounded: { borderRadius: 16 },
+          elevation1: { boxShadow: c.shadow },
         },
       },
       MuiButton: {
@@ -100,6 +103,29 @@ function makeTheme(mode: 'light' | 'dark') {
         },
       },
       MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 12 } } },
+      MuiListItem: {
+        styleOverrides: {
+          root: {
+            '&$selected, &$selected:hover': { backgroundColor: c.selected },
+          },
+        },
+      },
+      BackstageSelectInputBase: {
+        styleOverrides: {
+          input: {
+            borderRadius: 12,
+            borderColor: c.border,
+            '&:focus': { borderRadius: 12 },
+          },
+        },
+      },
+      // The label has no width of its own, so Korean broke after every letter
+      BackstageAutocomplete: {
+        styleOverrides: { label: { '& > span': { whiteSpace: 'nowrap' } } },
+      },
+      CatalogReactUserListPicker: {
+        styleOverrides: { root: { backgroundColor: 'transparent' } },
+      },
       BackstageHeader: { styleOverrides: { header: { boxShadow: 'none' } } },
       BackstageSidebar: {
         styleOverrides: {

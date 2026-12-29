@@ -35,7 +35,9 @@
   --bui-border: #434a4b;
 }
 
-:root {
+:root,
+[data-theme-mode='light'],
+[data-theme-mode='dark'] {
   --bui-font-regular: 'Pretendard Variable', 'Segoe UI', 'Apple SD Gothic Neo',
     -apple-system, BlinkMacSystemFont, sans-serif;
   --bui-radius-2: 0.5rem;
@@ -51,4 +53,9 @@ nav[aria-label='sidebar nav'] hr {
   width: auto;
   margin: 10px 16px;
   background: var(--bui-border-1);
+}
+
+/* Korean breaks between words, not between letters. */
+body {
+  word-break: keep-all;
 }

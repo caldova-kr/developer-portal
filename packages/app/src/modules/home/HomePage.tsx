@@ -16,6 +16,7 @@ import TemplatesIcon from '@material-ui/icons/FileCopy';
 import RegisterIcon from '@material-ui/icons/PlaylistAdd';
 import ReposIcon from '@material-ui/icons/Storage';
 import backstage from './icons/backstage.svg';
+import { GLOW } from '../brand/glow';
 import { LogoMark, Wordmark } from '../brand/Logo';
 import {
   CATALOG_INFO,
@@ -44,13 +45,6 @@ const ICONS: Record<SectionId, ComponentType<{ fontSize?: 'small' }>> = {
   apis: ApisIcon,
   register: RegisterIcon,
   diagrams: DiagramsIcon,
-};
-
-/** Soft light in the colours of the logo, and lilac. */
-const GLOW = {
-  light:
-    'radial-gradient(55% 110% at 88% 0%, #b5f5dc, transparent 72%), radial-gradient(50% 100% at 62% 115%, #cbe0ff, transparent 72%), radial-gradient(45% 100% at 105% 105%, #e6d9ff, transparent 72%), #ecf8f3',
-  dark: 'radial-gradient(55% 110% at 88% 0%, #12604b, transparent 72%), radial-gradient(50% 100% at 62% 115%, #1f3f7d, transparent 72%), radial-gradient(45% 100% at 105% 105%, #46307c, transparent 72%), #1a2321',
 };
 
 const useStyles = makeStyles(theme => {
