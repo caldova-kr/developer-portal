@@ -5,7 +5,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
+import type { Entity } from '@backstage/catalog-model';
 import { CodeSnippet, Link, Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
@@ -17,9 +17,11 @@ import TemplatesIcon from '@material-ui/icons/FileCopy';
 import RegisterIcon from '@material-ui/icons/PlaylistAdd';
 import ReposIcon from '@material-ui/icons/Storage';
 import backstage from './icons/backstage.svg';
-import { GLOW } from '../brand/glow';
-import { LogoMark, Wordmark } from '../brand/Logo';
+import { Wordmark } from '../brand/Logo';
+import { PANEL } from '../brand/panel';
+import { PortalBlocks } from '../cover/Drawing';
 import { Cover, useCover } from '../cover/Cover';
+import { githubOf, pathOf, siteOf } from '../entityPage/links';
 import {
   CATALOG_INFO,
   HERO,
@@ -29,13 +31,11 @@ import {
   SECTIONS,
 } from './guide';
 import { PortalDiagrams } from './PortalDiagrams';
-import { edgesOf, StructureMap } from './StructureMap';
+import { edgesOf, refOf, StructureMap } from './StructureMap';
 import { ago } from './ago';
+import { PUSHED, readAll } from './readAll';
 
-const CREATED = 'portal.caldova-kr/created-at';
-const PUSHED = 'portal.caldova-kr/pushed-at';
 const OPEN = 'portal.caldova-kr/open-issues';
-const SITE = 'portal.caldova-kr/site';
 
 /** The template that makes templates: listed after the others, and not counted. */
 const STARTER = 'new-template';
@@ -53,7 +53,7 @@ const useStyles = makeStyles(theme => {
   const { paper } = theme.palette.background;
   const shadow = dark
     ? 'none'
-    : '0 1px 2px rgb(20 40 34 / 5%), 0 8px 24px rgb(20 40 34 / 6%)';
+    : '0 1px 2px rgb(24 48 110 / 5%), 0 8px 24px rgb(24 48 110 / 6%)';
   const gutter = {
     marginLeft: theme.spacing(5),
     marginRight: theme.spacing(5),
@@ -92,10 +92,10 @@ const useStyles = makeStyles(theme => {
       justifyContent: 'space-between',
       gap: theme.spacing(4),
       marginTop: theme.spacing(3),
-      padding: theme.spacing(5.5, 6),
+      padding: theme.spacing(4.5, 6),
       borderRadius: 28,
       color: theme.palette.text.primary,
-      background: GLOW[theme.palette.type],
+      background: PANEL[theme.palette.type],
       [theme.breakpoints.down('xs')]: {
         margin: theme.spacing(2, 2, 0),
         padding: theme.spacing(4, 3),
@@ -151,12 +151,12 @@ const useStyles = makeStyles(theme => {
     primary: {
       ...pill,
       padding: theme.spacing(1.5, 3),
-      background: '#2fe3b2',
-      color: '#06281f',
+      background: theme.palette.primary.main,
+      color: theme.palette.primary.contrastText,
       fontWeight: 700,
       '&:hover': {
-        background: '#5cf0c8',
-        color: '#06281f',
+        background: theme.palette.linkHover,
+        color: theme.palette.primary.contrastText,
         textDecoration: 'none',
       },
     },
@@ -191,7 +191,12 @@ const useStyles = makeStyles(theme => {
         textDecoration: 'underline',
       },
     },
-    mark: { [theme.breakpoints.down('sm')]: { display: 'none' } },
+    mark: {
+      flex: 'none',
+      marginRight: theme.spacing(-2),
+      '& svg': { display: 'block' },
+      [theme.breakpoints.down('md')]: { display: 'none' },
+    },
     jump: {
       ...gutter,
       position: 'sticky',
@@ -209,7 +214,7 @@ const useStyles = makeStyles(theme => {
       background: paper,
       boxShadow: dark
         ? `0 0 0 1px ${theme.palette.border}, 0 8px 24px rgb(0 0 0 / 45%)`
-        : '0 1px 2px rgb(20 40 34 / 8%), 0 8px 24px rgb(20 40 34 / 10%)',
+        : '0 1px 2px rgb(24 48 110 / 8%), 0 8px 24px rgb(24 48 110 / 10%)',
       '& a': {
         padding: theme.spacing(1, 2),
         borderRadius: 999,
@@ -219,7 +224,7 @@ const useStyles = makeStyles(theme => {
         whiteSpace: 'nowrap',
         textDecoration: 'none',
         '&:hover, &:focus-visible': {
-          background: 'color-mix(in srgb, var(--tone) 14%, transparent)',
+          background: 'color-mix(in srgb, var(--tone) 8%, transparent)',
         },
       },
       '& span': {
@@ -315,7 +320,7 @@ const useStyles = makeStyles(theme => {
       overflow: 'hidden',
       margin: theme.spacing(1.25, 1.25, 0),
       borderRadius: 14,
-      background: GLOW[theme.palette.type],
+      background: PANEL[theme.palette.type],
       '& > *': { width: '100%', height: '100%', objectFit: 'cover' },
     },
     body: { flex: 1, padding: theme.spacing(2.5, 2.5, 1) },
@@ -343,11 +348,12 @@ const useStyles = makeStyles(theme => {
       '& > a': {
         ...pill,
         padding: theme.spacing(0.5, 1.5),
-        background: 'color-mix(in srgb, var(--tone) 11%, transparent)',
+        // Any stronger, and the words on it are hard to read
+        background: 'color-mix(in srgb, var(--tone) 8%, transparent)',
         color: 'var(--tone)',
         fontWeight: 600,
         '&:hover': {
-          background: 'color-mix(in srgb, var(--tone) 20%, transparent)',
+          boxShadow: 'inset 0 0 0 1.5px var(--tone)',
           color: 'var(--tone)',
           textDecoration: 'none',
         },
@@ -370,13 +376,10 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
   const classes = useStyles();
   const { annotations = {}, name, title, description } = entity.metadata;
   const cover = useCover(entity);
-  const site = annotations[SITE];
+  const site = siteOf(entity);
   const pushed = annotations[PUSHED];
   const open = Number(annotations[OPEN] ?? 0);
-  const github = getEntitySourceLocation(entity).target.replace(
-    /\/tree\/.*$/,
-    '',
-  );
+  const github = githubOf(entity);
   return (
     <li className={classes.card}>
       <div className={classes.cover}>
@@ -384,14 +387,16 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
       </div>
       <div className={classes.body}>
         <h3 className={classes.name}>
-          <Link to={`/catalog/default/component/${name}`}>{title ?? name}</Link>
+          <Link to={pathOf(entity)}>{title ?? name}</Link>
         </h3>
         <p className={classes.text}>{description}</p>
       </div>
       <div className={classes.links}>
         {site && <Link to={site}>사이트</Link>}
-        <Link to={github}>GitHub</Link>
-        {open > 0 && <Link to={`${github}/issues`}>이슈 · PR {open}</Link>}
+        {github && <Link to={github}>GitHub</Link>}
+        {github && open > 0 && (
+          <Link to={`${github}/issues`}>이슈 · PR {open}</Link>
+        )}
         {pushed && (
           <time
             className={classes.count}
@@ -408,7 +413,7 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
 
 const TemplateCard = ({ entity, used }: { entity: Entity; used?: number }) => {
   const classes = useStyles();
-  const { name, title, description } = entity.metadata;
+  const { name, namespace = 'default', title, description } = entity.metadata;
   return (
     <li
       className={
@@ -420,8 +425,8 @@ const TemplateCard = ({ entity, used }: { entity: Entity; used?: number }) => {
         <p className={classes.text}>{description}</p>
       </div>
       <div className={classes.links}>
-        <Link to={`/create/templates/default/${name}`}>새로 만들기</Link>
-        <Link to={`/catalog/default/template/${name}`}>상세 정보</Link>
+        <Link to={`/create/templates/${namespace}/${name}`}>새로 만들기</Link>
+        <Link to={pathOf(entity)}>상세 정보</Link>
         {used !== undefined && (
           <span className={classes.count}>재사용 {used}회</span>
         )}
@@ -440,13 +445,11 @@ const ApiCard = ({ entity, by }: { entity: Entity; by?: Entity }) => {
         <p className={classes.text}>{description}</p>
       </div>
       <div className={classes.links}>
-        <Link to={`/catalog/default/api/${name}/definition`}>API 정의</Link>
+        <Link to={`${pathOf(entity)}/definition`}>API 정의</Link>
         {by && (
           <span className={classes.count}>
             제공:{' '}
-            <Link to={`/catalog/default/component/${by.metadata.name}`}>
-              {by.metadata.title ?? by.metadata.name}
-            </Link>
+            <Link to={pathOf(by)}>{by.metadata.title ?? by.metadata.name}</Link>
           </span>
         )}
       </div>
@@ -522,27 +525,10 @@ export const HomePage = () => {
 
   useEffect(() => {
     let current = true;
-    catalog
-      .queryEntities({
-        filter: { kind: ['Component', 'Template', 'API'] },
-        // Not the API definitions, which are long
-        fields: [
-          'kind',
-          'metadata',
-          'spec.type',
-          'spec.scaffoldedFrom',
-          'spec.providesApis',
-        ],
-        orderFields: {
-          field: `metadata.annotations.${PUSHED}`,
-          order: 'desc',
-        },
-        limit: 500,
-      })
-      .then(
-        found => current && setItems(found.items),
-        error => current && setItems(error),
-      );
+    readAll(catalog).then(
+      found => current && setItems(found),
+      error => current && setItems(error),
+    );
     return () => {
       current = false;
     };
@@ -555,16 +541,14 @@ export const HomePage = () => {
   const starter = all.find(
     e => e.kind === 'Template' && e.metadata.name === STARTER,
   );
-  const repos = all.filter(
-    e => e.kind === 'Component' && e.metadata.annotations?.[CREATED],
-  );
+  const repos = all.filter(e => e.kind === 'Component');
   const apis = all.filter(e => e.kind === 'API');
   const { made, provided } = edgesOf(repos);
   const used = (template: Entity) =>
-    made.filter(e => e.from === template.metadata.name).length;
+    made.filter(e => e.from === refOf(template)).length;
   const providerOf = (api: Entity) => {
-    const edge = provided.find(e => e.to === api.metadata.name);
-    return repos.find(e => e.metadata.name === edge?.from);
+    const edge = provided.find(e => e.to === refOf(api));
+    return repos.find(e => refOf(e) === edge?.from);
   };
   const loaded = Array.isArray(items);
   const totals: Partial<Record<SectionId, number>> = loaded
@@ -613,7 +597,7 @@ export const HomePage = () => {
           </div>
         </div>
         <div className={classes.mark}>
-          <LogoMark size={148} />
+          <PortalBlocks width={380} />
         </div>
       </header>
       <nav className={classes.jump} aria-label="이 페이지의 내용">
@@ -628,14 +612,14 @@ export const HomePage = () => {
         {status}
         <ul className={classes.grid}>
           {repos.map(e => (
-            <RepoCard key={e.metadata.name} entity={e} />
+            <RepoCard key={refOf(e)} entity={e} />
           ))}
         </ul>
       </Section>
       <Section id="templates" all="/create">
         <ul className={classes.grid}>
           {templates.map(e => (
-            <TemplateCard key={e.metadata.name} entity={e} used={used(e)} />
+            <TemplateCard key={refOf(e)} entity={e} used={used(e)} />
           ))}
           {starter && <TemplateCard entity={starter} />}
         </ul>
@@ -643,7 +627,7 @@ export const HomePage = () => {
       <Section id="apis" all="/api-docs">
         <ul className={classes.grid}>
           {apis.map(e => (
-            <ApiCard key={e.metadata.name} entity={e} by={providerOf(e)} />
+            <ApiCard key={refOf(e)} entity={e} by={providerOf(e)} />
           ))}
         </ul>
       </Section>

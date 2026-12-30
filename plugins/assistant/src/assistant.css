@@ -49,6 +49,23 @@
   flex: 1;
   min-height: 0;
 }
+/* The chat brings a black and a white of its own. The class twice, to win over them in the dark. */
+.portal-assistant.portal-assistant [data-copilotkit] {
+  --background: var(--assistant-paper);
+  --foreground: var(--assistant-text);
+  --card: var(--assistant-paper);
+  --popover: var(--assistant-paper);
+  --muted-foreground: var(--assistant-muted);
+  --border: var(--assistant-border);
+}
+/* A fixed grey, without a variable */
+.portal-assistant.dark [class~='cpk:dark:bg-[#303030]'] {
+  background-color: color-mix(
+    in srgb,
+    var(--assistant-text) 11%,
+    var(--assistant-paper)
+  );
+}
 /* The style that comes with the chat puts the backticks of Markdown around code again. */
 .portal-assistant-chat :not(pre) > code::before,
 .portal-assistant-chat :not(pre) > code::after {

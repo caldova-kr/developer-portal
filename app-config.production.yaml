@@ -14,13 +14,13 @@ backend:
     # caldova-kr.github.io: "try it" on the session data API
     connect-src:
       ["'self'", 'https://api.github.com', 'https://caldova-kr.github.io']
-    img-src:
-      [
+    img-src: [
         "'self'",
         'data:',
         'https://avatars.githubusercontent.com',
         'https://*.github.io',
         'https://repository-images.githubusercontent.com',
+        'https://raw.githubusercontent.com', # pictures in READMEs
       ]
   cors:
     origin: ${PORTAL_BASE_URL}

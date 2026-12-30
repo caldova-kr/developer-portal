@@ -17,7 +17,7 @@
 
 - `caldova-kr` 의 공개 리포지토리: 1분 안에 자동 등록, 지우면 자동으로 빠짐(`packages/backend/src/repositories.ts`)
 - 구성원 개인 계정의 공개 리포지토리: `caldova-portal` 토픽을 붙이면 등록. 포털에서 만들면 자동으로 붙습니다
-- 그 밖의 사이트와 API: `catalog-info.yaml` 의 주소를 **기존 항목 등록**에 입력
+- 그 밖의 사이트와 API: `catalog-info.yaml` 의 주소를 **기존 항목 등록**에 입력. 홈과 항목 화면에 자동 등록된 것과 똑같이 나옵니다. 사이트 같은 Component 는 `github.com/project-slug` 주석을 적으면 현황 타일도 나옵니다
 - 비공개 리포지토리는 자동으로 등록되지 않습니다
 - 종류: GitHub Pages 나 홈페이지 주소가 있으면 웹사이트, 없으면 리포지토리입니다. 홈페이지가 다른 리포지토리의 GitHub Pages 이면 웹사이트로 보지 않고 **관련 문서**로 연결합니다
 - 카탈로그에 보일 이름을 바꾸려면 `app-config.yaml` 의 `portal.components` 에 `title` 을 적습니다
@@ -35,8 +35,8 @@
 ## 화면
 
 - 이름: `packages/app/src/modules/brand/Logo.tsx` 의 `SITE_NAME`, `app-config.yaml` 의 `app.title`, `packages/app/public/manifest.json`
-- 로고 · 색: `packages/app/src/modules/brand/`. 색은 `theme.tsx` 의 `COLORS` 에서 밝은 테마와 어두운 테마를 함께 고치고, 같은 값을 `brand.css` 에도 적습니다(Backstage UI 구성 요소용)
-- 항목 화면: `packages/app/src/modules/entityPage/`. 머리글에는 카드와 같은 표지 이미지가 나오고, 그 색이 배경에 번집니다. 표지가 없으면 종류의 색(웹사이트 파랑, 리포지토리 보라, 템플릿 주황, API 분홍)과 아이콘으로 블록 그림을 그리고, 배치는 이름마다 다릅니다(`modules/cover/`). 그 아래 타일의 커밋, 마지막 실행, PR, 이슈, 언어는 보는 사람의 GitHub 로그인으로 그 자리에서 읽습니다(`activity.ts`). 색은 `entityPage.css`, 어떤 항목이 어느 종류인지는 `looks.ts` 에 있습니다
+- 로고 · 색: `packages/app/src/modules/brand/`. 색은 `theme.tsx` 의 `COLORS` 에서 밝은 테마와 어두운 테마를 함께 고치고, 같은 값을 `brand.css` 에도 적습니다(Backstage UI 구성 요소용). 링크와 선택은 파랑, 화면마다 하나인 큰 버튼도 같은 파랑입니다. 면은 모두 단색이고, 홈과 로그인 화면의 바탕은 `panel.ts` 에 있습니다. 데이터베이스를 켜는 동안의 화면은 `packages/backend/src/database.ts` 에 색이 따로 있습니다
+- 항목 화면: `packages/app/src/modules/entityPage/`. 머리글에는 카드와 같은 표지 이미지가 나오고, 바탕은 종류의 색을 옅게 씁니다. 표지가 없으면 종류의 색(웹사이트 하늘, 리포지토리 보라, 템플릿 주황, API 분홍)과 아이콘으로 블록 그림을 그리고, 배치는 이름마다 다릅니다(`modules/cover/`). 그 아래 타일의 커밋, 마지막 실행, PR, 이슈, 언어는 보는 사람의 GitHub 로그인으로 그 자리에서 읽습니다(`activity.ts`). 색은 `entityPage.css`, 어떤 항목이 어느 종류인지는 `looks.ts` 에 있습니다
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9(SIL OFL 1.1). `brand/pretendard/` 에 넣어 두었고, 화면에 쓰인 글자의 조각만 내려받습니다
 - 홈: `packages/app/src/modules/home/`. 안내 문구와 구역 순서(찾기 → 새로 만들기 → API → 등록 → 구성도)는 `guide.ts`, 구성도의 내용(영역 · 노드 · 연결 · 설명)은 `views.ts`, 그리는 방법은 `PortalDiagrams.tsx`, 카탈로그 데이터로 그리는 연결 관계는 `StructureMap.tsx`. 이 코드는 로그인 없이도 내려받을 수 있으므로 리소스 이름이나 주소를 넣지 않습니다
 - 구성도 아이콘: `packages/app/src/modules/home/icons/`. `azure-*` 는 [Azure 아키텍처 아이콘](https://learn.microsoft.com/azure/architecture/icons/)(다이어그램 · 문서 용도로만 사용, 모양 변경 금지), 제품 로고는 [devicon](https://github.com/devicons/devicon)(MIT)과 [simple-icons](https://github.com/simple-icons/simple-icons)(CC0), 나머지는 Material Icons(Apache 2.0)
@@ -108,9 +108,9 @@ WAF 는 직접 만든 규칙(허용 메서드, 로그인 분당 60회, 전체 �
 | GitHub Actions | 항목 화면 | 공개 리포지토리는 불필요. 다시 실행은 Actions 쓰기 |
 | GitHub Issues | 항목 화면 | Issues 읽기 |
 | GitHub Pull Requests Board | 조직 그룹 화면 | Pull requests 읽기 |
-| GitHub Insights | 항목 화면의 언어 · 기여자 카드 | 추가 권한 불필요 |
+| GitHub Insights | 항목 화면의 기여자 카드(언어는 위쪽 타일에 있어 껐습니다) | 추가 권한 불필요 |
 | Tech Insights | 조직 리포지토리 화면의 점검 카드 | 추가 권한 불필요 |
-| README | 항목 화면 | - |
+| README | 항목 화면. 상대 주소의 이미지와 링크는 GitHub 주소로 바꿔 보여 줍니다(`modules/readme/`) | - |
 | Announcements | 공지 메뉴, 상단 배너 | - |
 | Scaffolder Relation | 항목의 관계 | - |
 | Tech Radar | 테크 레이더 메뉴 | - |

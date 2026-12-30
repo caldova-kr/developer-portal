@@ -1,78 +1,70 @@
 /*
- * Mint is for what can be done: the chosen menu, links, main buttons. These say what kind of thing a page is about,
+ * Blue is for what can be done: the chosen menu, links, main buttons. These say what kind of thing a page is about,
  * and appear only on its icon and its type. Each reads on the page and on its own tint.
  */
 [data-theme-mode='light'] {
-  --portal-website: #0b5cad;
-  --portal-api: #a82a7c;
-  --portal-template: #9a4a00;
-  --portal-repository: #6a3fc8;
+  --portal-website: #006a92;
+  --portal-api: #b81a7f;
+  --portal-template: #a94300;
+  --portal-repository: #6d3be0;
+  /* For shapes, which need less contrast than words: 3:1 on a tile */
+  --portal-website-shape: #0098e6;
+  --portal-api-shape: #ec3fa6;
+  --portal-template-shape: #ef6a00;
+  --portal-repository-shape: #7f52ff;
+  --portal-success: #bff8d6;
+  --portal-success-text: #085c33;
 }
 
 [data-theme-mode='dark'] {
-  --portal-website: #74b9ff;
+  --portal-website: #5fdcff;
   --portal-api: #f79bd8;
   --portal-template: #ffb36b;
   --portal-repository: #bba6ff;
+  --portal-website-shape: #5fdcff;
+  --portal-api-shape: #f79bd8;
+  --portal-template-shape: #ffb36b;
+  --portal-repository-shape: #bba6ff;
+  --portal-success: #0b6b45;
+  --portal-success-text: #b9ffd9;
 }
 
 .portal-entity,
 .portal-tiles {
   --look: var(--portal-repository);
+  --shape: var(--portal-repository-shape);
 }
 [data-look='website'] {
   --look: var(--portal-website);
+  --shape: var(--portal-website-shape);
 }
 [data-look='api'] {
   --look: var(--portal-api);
+  --shape: var(--portal-api-shape);
 }
 [data-look='template'] {
   --look: var(--portal-template);
+  --shape: var(--portal-template-shape);
 }
 
-/*
- * The colours of the cover, or those of the kind, behind the title. They grow from left to right: any picture may be
- * there, and the words are on the left.
- */
 .portal-entity {
   margin-bottom: 24px;
   container-type: inline-size; /* the assistant takes room beside it, which the window does not tell */
 }
 .portal-entity-hero {
   --cover: clamp(280px, 36cqw, 440px);
-  --words: 68%;
   position: relative;
   min-height: calc(var(--cover) / 2 + 44px);
   padding-top: 26px;
   isolation: isolate;
 }
-.portal-entity-glow {
+/* Up to the line above */
+.portal-entity-hero::before {
   position: absolute;
   inset: -24px 0 0;
   z-index: -1;
-  overflow: hidden;
-  background: radial-gradient(
-      60% 130% at 100% 0,
-      color-mix(in srgb, var(--look) 55%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      50% 120% at 62% 120%,
-      color-mix(in srgb, var(--bui-accent-bg) 26%, transparent),
-      transparent
-    );
-  /* No stronger than this behind words: they stay readable on a white cover, or a black one */
-  mask-image: linear-gradient(90deg, rgb(0 0 0 / 18%) var(--words), #000 95%);
-}
-.portal-entity-glow img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(48px) saturate(1.5);
-  transform: scale(1.25);
-}
-[data-theme-mode='light'] .portal-entity-glow {
-  opacity: 0.45;
+  background: color-mix(in srgb, var(--shape) 13%, var(--bui-bg-app));
+  content: '';
 }
 .portal-entity-cover {
   position: absolute;
@@ -83,16 +75,10 @@
   border-radius: 16px;
   background: var(--bui-bg-neutral-2);
   object-fit: cover;
-  box-shadow: 0 12px 36px rgb(0 0 0 / 35%);
+  box-shadow: 0 6px 20px rgb(10 20 60 / 22%);
 }
 .portal-entity:has(.portal-entity-cover) .bui-Container {
   padding-right: calc(var(--cover) + 52px);
-}
-.portal-entity-hero:has(.portal-entity-cover) {
-  --words: calc(100% - var(--cover) - 52px);
-}
-.portal-entity-hero:not(:has(.portal-entity-cover)) .bui-HeaderBottom {
-  padding-right: 32%;
 }
 .portal-entity-icon {
   position: absolute;
@@ -103,8 +89,8 @@
   width: 60px;
   height: 60px;
   border-radius: 18px;
-  background: var(--look);
-  color: var(--bui-bg-app);
+  background: var(--shape);
+  color: var(--bui-bg-neutral-1);
   font-size: 32px;
 }
 .portal-entity .bui-HeaderTop,
@@ -140,12 +126,6 @@
 @container (max-width: 900px) {
   .portal-entity-hero {
     min-height: 0;
-  }
-  .portal-entity-glow {
-    mask-image: linear-gradient(rgb(0 0 0 / 18%), rgb(0 0 0 / 18%));
-  }
-  .portal-entity-hero:not(:has(.portal-entity-cover)) .bui-HeaderBottom {
-    padding-right: var(--bui-space-5, 20px);
   }
   .portal-entity-cover {
     display: none;
@@ -218,7 +198,7 @@
   margin-top: auto;
 }
 .portal-tile[data-tone='success'] {
-  background: var(--bui-bg-success);
+  background: var(--portal-success);
 }
 .portal-tile[data-tone='danger'] {
   background: var(--bui-bg-danger);
@@ -230,7 +210,7 @@
   color: var(--bui-fg-warning-on-bg);
 }
 .portal-tile[data-tone='success'] > * {
-  color: var(--bui-fg-success-on-bg);
+  color: var(--portal-success-text);
 }
 .portal-tile[data-tone='danger'] > * {
   color: var(--bui-fg-danger-on-bg);
@@ -244,7 +224,7 @@
 .portal-weeks i {
   flex: 1;
   border-radius: 3px;
-  background: var(--look);
+  background: var(--shape);
 }
 .portal-weeks i[data-empty] {
   background: var(--bui-border-2);
@@ -279,6 +259,14 @@ main:has(> .portal-entity) .bui-CardBody h2 + .MuiTypography-body2 {
 /* The description is under the title already. */
 main:has(> .portal-entity) .bui-CardBody .bui-Grid > .bui-GridItem:first-child {
   display: none;
+}
+
+/* In a third of the card, tags would stand one above the other. */
+main:has(> .portal-entity) .bui-CardBody .bui-Grid > :has(> .MuiChip-root) {
+  grid-column: 1 / -1;
+}
+main:has(> .portal-entity) .bui-CardBody .bui-Grid .MuiChip-root {
+  margin: 0 6px 6px 0;
 }
 
 /* Helpers, not the main thing to do here */

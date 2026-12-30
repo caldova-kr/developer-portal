@@ -52,6 +52,6 @@ export const Wordmark = ({ fontSize = 21 }: { fontSize?: number }) => (
     }}
   >
     {SITE_NAME}
-    <span style={{ color: '#12b886' }}>.</span>
+    <span style={{ color: '#14c8b0' }}>.</span>
   </span>
 );

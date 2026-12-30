@@ -6,21 +6,21 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import { makeStyles } from '@material-ui/core/styles';
-import { GLOW } from '../brand/glow';
-import { LogoMark, SITE_NAME } from '../brand/Logo';
+import { SITE_NAME } from '../brand/Logo';
+import { PANEL } from '../brand/panel';
+import { PortalBlocks } from '../cover/Drawing';
 
 const useStyles = makeStyles(theme => ({
   // The page inside keeps its own layout; this is what shows behind it
   root: {
     color: theme.palette.text.primary,
-    background: GLOW[theme.palette.type],
+    background: PANEL[theme.palette.type],
     '& header': { background: 'none' },
   },
   mark: {
     position: 'fixed',
     right: '6vw',
     bottom: '8vh',
-    opacity: 0.9,
     [theme.breakpoints.down('sm')]: { display: 'none' },
   },
 }));
@@ -32,7 +32,7 @@ export const PortalSignInPage = ({
   return (
     <div className={classes.root}>
       <div className={classes.mark}>
-        <LogoMark size={260} />
+        <PortalBlocks width="min(40vw, 560px)" />
       </div>
       <SignInPage
         onSignInSuccess={onSignInSuccess}

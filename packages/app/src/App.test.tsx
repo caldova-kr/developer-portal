@@ -23,7 +23,13 @@ const shared = parse(
 // app under test has no plugins, and a missing dependency between them only shows after signing in.
 function discoverPlugins() {
   const modules = Object.keys(dependencies).flatMap(name => {
-    const pkg = require(`${name}/package.json`);
+    // Read as a file: not every package lets it be required
+    const pkg = JSON.parse(
+      readFileSync(
+        resolve(__dirname, '../../../node_modules', name, 'package.json'),
+        'utf8',
+      ),
+    );
     if (!/^frontend-plugin(-module)?$/.test(pkg.backstage?.role ?? '')) {
       return [];
     }
@@ -147,7 +153,47 @@ describe('App', () => {
     }
   }, 60000);
 
-  it('shows the languages, contributors and checks of a repository', async () => {
+  it('shows what was registered by hand on the home page too', async () => {
+    const answer = window.fetch;
+    window.fetch = jest.fn(async (input: any, init: any) =>
+      String(input.url ?? input).includes('/entities/by-query')
+        ? Response.json({
+            items: [
+              {
+                apiVersion: 'backstage.io/v1alpha1',
+                kind: 'Component',
+                metadata: {
+                  name: 'my-site',
+                  namespace: 'team',
+                  title: '우리 팀 사이트',
+                  links: [{ url: 'https://example.com', title: '사이트' }],
+                },
+                spec: { type: 'website' },
+              },
+            ],
+            totalItems: 1,
+            pageInfo: {},
+          })
+        : answer(input, init),
+    ) as any;
+    try {
+      renderAt('/', [{ 'sign-in-page:app': false }]);
+      const [card] = await screen.findAllByRole(
+        'link',
+        { name: '우리 팀 사이트' },
+        { timeout: 20000 },
+      );
+      expect(card).toHaveAttribute('href', '/catalog/team/component/my-site');
+      expect(screen.getByRole('link', { name: /^사이트/ })).toHaveAttribute(
+        'href',
+        'https://example.com',
+      );
+    } finally {
+      window.fetch = answer;
+    }
+  }, 60000);
+
+  it('shows the contributors and checks of a repository', async () => {
     const plain = window.fetch;
     const answers: [RegExp, unknown][] = [
       [/\/ancestry$/, { rootEntityRef: 'component:default/notes', items: [] }],
@@ -179,7 +225,6 @@ describe('App', () => {
           profile: {},
         },
       ],
-      [/\/repos\/caldova-kr\/notes\/languages/, { Python: 3, CSS: 1 }],
       [
         /\/repos\/caldova-kr\/notes\/contributors/,
         [{ id: 1, login: 'octocat', avatar_url: 'https://a.test/1' }],
@@ -215,7 +260,6 @@ describe('App', () => {
         { 'sign-in-page:app': false },
       ]);
       const wait = { timeout: 20000 };
-      expect(await screen.findByText(/75\.00/, {}, wait)).toBeInTheDocument();
       expect(
         await screen.findByRole('img', { name: 'octocat' }, wait),
       ).toHaveAttribute('src', 'https://a.test/1');

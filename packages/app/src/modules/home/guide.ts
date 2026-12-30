@@ -13,12 +13,12 @@ export const HERO = {
 /** The sections in the order visitors need them: find, make, use, register, then how the portal itself works. */
 export const SECTIONS = {
   repos: {
-    tone: { light: '#1759c8', dark: '#8ab8ff' },
+    tone: { light: '#1b5cff', dark: '#7db4ff' },
     title: '리포지토리와 사이트',
     lead: '최근에 바뀐 순서입니다. 이름을 선택하면 README, 배포 상태, 이슈를 한 화면에서 확인합니다.',
   },
   templates: {
-    tone: { light: '#0a7559', dark: '#4ff0c4' },
+    tone: { light: '#b84a00', dark: '#ffb066' },
     title: '템플릿',
     lead: '템플릿을 고르고 값을 입력하면 리포지토리와 배포가 함께 준비됩니다. 결과는 위 목록에 나타나고, 진행 상태는 항목 화면의 GitHub Actions 탭에서 확인합니다.',
   },
@@ -28,7 +28,7 @@ export const SECTIONS = {
     lead: '조직이 제공하는 API의 정의(OpenAPI)와 제공하는 리포지토리입니다.',
   },
   register: {
-    tone: { light: '#ad4f08', dark: '#ffb37a' },
+    tone: { light: '#00749e', dark: '#5fdcff' },
     title: '등록 방법',
     lead: '이미 있는 리포지토리, 템플릿, 사이트를 포털에 나타나게 하는 방법입니다.',
   },

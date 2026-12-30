@@ -51,10 +51,11 @@ app:
           filter:
             kind: component
             metadata.annotations.github.com/project-slug: { $exists: true }
-    # Only two of GitHub Insights' cards: there is a README card already, and its page repeats all of them.
-    - entity-card:code-insights/languages
+    # Only one of GitHub Insights' cards: the status card has the languages, there is a README card already, and its
+    # page repeats all of them.
     - entity-card:code-insights/contributors
     - entity-card:code-insights/compliance: false
+    - entity-card:code-insights/languages: false
     - entity-card:code-insights/environments: false
     - entity-card:code-insights/readme: false
     - entity-card:code-insights/releases: false
