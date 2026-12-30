@@ -69,9 +69,12 @@ export function forPortal(markdown: string, source = ''): string {
       const callout = text?.type === 'text' && CALLOUT.exec(text.value);
       if (callout) {
         const start = text.position!.start.offset!;
+        const end = start + callout[0].length;
+        // Would stand between the backslash and the end of the line
+        const [space] = /^[^\S\r\n]*/.exec(markdown.slice(end))!;
         edits.push({
           start,
-          end: start + callout[0].length,
+          end: end + (callout[2] ? space.length : 0),
           // The backslash is a line break, if a line follows
           text: `**${CALLOUTS[callout[1].toUpperCase()]}**${
             callout[2] ? '\\' : ''

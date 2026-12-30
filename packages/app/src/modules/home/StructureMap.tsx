@@ -1,4 +1,8 @@
-import type { Entity } from '@backstage/catalog-model';
+import {
+  Entity,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 import { useNavigate } from 'react-router-dom';
 import { pathOf } from '../entityPage/links';
 import { Diagram, elbow, useDiagramColors } from './Diagram';
@@ -15,23 +19,40 @@ interface Edge {
   to: string;
 }
 
-const refName = (ref: string) => ref.split(/[:/]/).pop() ?? ref;
 const label = (e: Entity) => e.metadata.title ?? e.metadata.name;
 
-/** Which template a repository was made with, and which APIs it provides: names, as the catalog knows them. */
+/** The same for the entity itself and for whoever names it: in full, since a name can be in two namespaces. */
+export const refOf = (e: Entity) => stringifyEntityRef(e);
+
+/** Which template a repository was made with, and which APIs it provides, as refs. */
 export function edgesOf(repos: Entity[]) {
+  const named = (by: Entity, defaultKind: string, ref: unknown) => {
+    try {
+      return [
+        stringifyEntityRef(
+          parseEntityRef(String(ref), {
+            defaultKind,
+            defaultNamespace: by.metadata.namespace,
+          }),
+        ),
+      ];
+    } catch {
+      return []; // written by hand, and not a reference
+    }
+  };
   return {
-    made: repos
-      .filter(r => typeof r.spec?.scaffoldedFrom === 'string')
-      .map(r => ({
-        from: refName(r.spec!.scaffoldedFrom as string),
-        to: r.metadata.name,
-      })),
+    made: repos.flatMap(r =>
+      r.spec?.scaffoldedFrom
+        ? named(r, 'Template', r.spec.scaffoldedFrom).map(from => ({
+            from,
+            to: refOf(r),
+          }))
+        : [],
+    ),
     provided: repos.flatMap(r =>
-      ((r.spec?.providesApis as string[] | undefined) ?? []).map(api => ({
-        from: r.metadata.name,
-        to: refName(api),
-      })),
+      ((r.spec?.providesApis as string[] | undefined) ?? []).flatMap(api =>
+        named(r, 'API', api).map(to => ({ from: refOf(r), to })),
+      ),
     ),
   };
 }
@@ -40,9 +61,9 @@ export function edgesOf(repos: Entity[]) {
  * In the order of what they are linked to, so that lines don't cross without need, and the unlinked last, so that
  * cutting a long list drops those.
  */
-function pick(items: Entity[], rank: (name: string) => number) {
+function pick(items: Entity[], rank: (ref: string) => number) {
   return [...items]
-    .sort((a, b) => rank(a.metadata.name) - rank(b.metadata.name))
+    .sort((a, b) => rank(refOf(a)) - rank(refOf(b)))
     .slice(0, MAX);
 }
 
@@ -60,21 +81,21 @@ export const StructureMap = ({
   const navigate = useNavigate();
   const id = 'portal-structure';
   const { made, provided } = edgesOf(repos);
-  const row = (list: Entity[], name?: string) => {
-    const i = list.findIndex(e => e.metadata.name === name);
+  const row = (list: Entity[], ref?: string) => {
+    const i = list.findIndex(e => refOf(e) === ref);
     return i < 0 ? Infinity : i;
   };
-  const shownTemplates = pick(templates, name =>
-    made.some(e => e.from === name) ? 0 : 1,
+  const shownTemplates = pick(templates, ref =>
+    made.some(e => e.from === ref) ? 0 : 1,
   );
-  const shownRepos = pick(repos, name =>
+  const shownRepos = pick(repos, ref =>
     Math.min(
-      row(shownTemplates, made.find(e => e.to === name)?.from),
-      provided.some(e => e.from === name) ? MAX : MAX + 1,
+      row(shownTemplates, made.find(e => e.to === ref)?.from),
+      provided.some(e => e.from === ref) ? MAX : MAX + 1,
     ),
   );
-  const shownApis = pick(apis, name =>
-    Math.min(row(shownRepos, provided.find(e => e.to === name)?.from), MAX),
+  const shownApis = pick(apis, ref =>
+    Math.min(row(shownRepos, provided.find(e => e.to === ref)?.from), MAX),
   );
   const columns = [
     {
@@ -163,7 +184,7 @@ export const StructureMap = ({
               const text = label(entity);
               return (
                 <a
-                  key={entity.metadata.name}
+                  key={refOf(entity)}
                   href={href}
                   aria-label={text}
                   onClick={event => {

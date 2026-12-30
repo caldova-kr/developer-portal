@@ -31,7 +31,7 @@ import {
   SECTIONS,
 } from './guide';
 import { PortalDiagrams } from './PortalDiagrams';
-import { edgesOf, StructureMap } from './StructureMap';
+import { edgesOf, refOf, StructureMap } from './StructureMap';
 import { ago } from './ago';
 import { PUSHED, readAll } from './readAll';
 
@@ -545,10 +545,10 @@ export const HomePage = () => {
   const apis = all.filter(e => e.kind === 'API');
   const { made, provided } = edgesOf(repos);
   const used = (template: Entity) =>
-    made.filter(e => e.from === template.metadata.name).length;
+    made.filter(e => e.from === refOf(template)).length;
   const providerOf = (api: Entity) => {
-    const edge = provided.find(e => e.to === api.metadata.name);
-    return repos.find(e => e.metadata.name === edge?.from);
+    const edge = provided.find(e => e.to === refOf(api));
+    return repos.find(e => refOf(e) === edge?.from);
   };
   const loaded = Array.isArray(items);
   const totals: Partial<Record<SectionId, number>> = loaded
@@ -612,14 +612,14 @@ export const HomePage = () => {
         {status}
         <ul className={classes.grid}>
           {repos.map(e => (
-            <RepoCard key={e.metadata.name} entity={e} />
+            <RepoCard key={refOf(e)} entity={e} />
           ))}
         </ul>
       </Section>
       <Section id="templates" all="/create">
         <ul className={classes.grid}>
           {templates.map(e => (
-            <TemplateCard key={e.metadata.name} entity={e} used={used(e)} />
+            <TemplateCard key={refOf(e)} entity={e} used={used(e)} />
           ))}
           {starter && <TemplateCard entity={starter} />}
         </ul>
@@ -627,7 +627,7 @@ export const HomePage = () => {
       <Section id="apis" all="/api-docs">
         <ul className={classes.grid}>
           {apis.map(e => (
-            <ApiCard key={e.metadata.name} entity={e} by={providerOf(e)} />
+            <ApiCard key={refOf(e)} entity={e} by={providerOf(e)} />
           ))}
         </ul>
       </Section>

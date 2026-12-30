@@ -39,6 +39,7 @@ it('names callouts', () => {
   expect(read('> [!IMPORTANT]\n> Read this.')).toBe(
     '> **중요**\\\n> Read this.',
   );
+  expect(read('> [!NOTE] \n> Read this.')).toBe('> **참고**\\\n> Read this.');
   expect(read('> [!NOTE]\n>\n> Read this.')).toBe(
     '> **참고**\n>\n> Read this.',
   );
