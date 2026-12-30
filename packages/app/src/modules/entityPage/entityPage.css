@@ -76,7 +76,9 @@ main:has(> .portal-entity) .bui-CardBody h2 + .MuiTypography-body2 {
 }
 
 /* Helpers, not the main thing to do here */
-main:has(> .portal-entity) .bui-Card .MuiIconButton-root:not(:hover) {
+main:has(> .portal-entity)
+  .bui-Card
+  .MuiIconButton-root:not(:hover, .Mui-disabled) {
   color: var(--bui-fg-secondary);
 }
 
