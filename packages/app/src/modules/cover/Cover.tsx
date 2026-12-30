@@ -5,6 +5,7 @@ import ApiIcon from '@material-ui/icons/Extension';
 import TemplateIcon from '@material-ui/icons/FileCopy';
 import WebsiteIcon from '@material-ui/icons/Language';
 import RepositoryIcon from '@material-ui/icons/Storage';
+import { siteOf } from '../entityPage/links';
 import { Look, lookOf } from '../entityPage/looks';
 import { Blocks } from './Drawing';
 import { blocksOf } from './blocks';
@@ -78,10 +79,9 @@ function DefaultCover(props: { entity: Entity; className?: string }) {
 
 /** The social preview set on GitHub, or else the site's own. */
 export function useCover(entity: Entity) {
-  const { annotations = {} } = entity.metadata;
-  const site = annotations['portal.caldova-kr/site'];
+  const site = siteOf(entity);
   const sources = [
-    annotations['portal.caldova-kr/image'],
+    entity.metadata.annotations?.['portal.caldova-kr/image'],
     site && previewOf(site),
   ].filter(Boolean);
   const [failed, setFailed] = useState<string[]>([]);

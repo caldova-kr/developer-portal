@@ -4,10 +4,9 @@ import { githubAuthApiRef, useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { ago } from '../home/ago';
 import { Activity, readActivity } from './activity';
+import { SLUG } from './links';
 import { lookOf } from './looks';
 import './entityPage.css';
-
-export const SLUG = 'github.com/project-slug';
 
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 

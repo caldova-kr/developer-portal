@@ -1,5 +1,6 @@
 import type { Entity } from '@backstage/catalog-model';
 import { useNavigate } from 'react-router-dom';
+import { pathOf } from '../entityPage/links';
 import { Diagram, elbow, useDiagramColors } from './Diagram';
 
 const COLUMN = 272;
@@ -158,7 +159,7 @@ export const StructureMap = ({
               {column.title} {column.all.length}
             </text>
             {column.shown.map((entity, r) => {
-              const href = `/catalog/default/${column.path}/${entity.metadata.name}`;
+              const href = pathOf(entity);
               const text = label(entity);
               return (
                 <a

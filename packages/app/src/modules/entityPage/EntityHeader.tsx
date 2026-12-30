@@ -41,6 +41,7 @@ import MoreIcon from '@material-ui/icons/MoreVert';
 import StarIcon from '@material-ui/icons/Star';
 import NoStarIcon from '@material-ui/icons/StarBorder';
 import { Cover, ICONS, useCover } from '../cover/Cover';
+import { siteOf, SLUG } from './links';
 import { lookOf, statusOf } from './looks';
 import './entityPage.css';
 
@@ -111,9 +112,9 @@ function Actions({ entity }: { entity: Entity }) {
 
 /** The one thing most people come here for. */
 function MainAction({ entity }: { entity: Entity }) {
-  const { annotations = {}, name, namespace } = entity.metadata;
-  const site = annotations['portal.caldova-kr/site'];
-  const slug = annotations['github.com/project-slug'];
+  const { annotations, name, namespace } = entity.metadata;
+  const site = siteOf(entity);
+  const slug = annotations?.[SLUG];
   if (entity.kind.toLowerCase() === 'template') {
     return (
       <ButtonLink href={`/create/templates/${namespace ?? 'default'}/${name}`}>

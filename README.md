@@ -17,7 +17,7 @@
 
 - `caldova-kr` 의 공개 리포지토리: 1분 안에 자동 등록, 지우면 자동으로 빠짐(`packages/backend/src/repositories.ts`)
 - 구성원 개인 계정의 공개 리포지토리: `caldova-portal` 토픽을 붙이면 등록. 포털에서 만들면 자동으로 붙습니다
-- 그 밖의 사이트와 API: `catalog-info.yaml` 의 주소를 **기존 항목 등록**에 입력
+- 그 밖의 사이트와 API: `catalog-info.yaml` 의 주소를 **기존 항목 등록**에 입력. 홈과 항목 화면에 자동 등록된 것과 똑같이 나옵니다. `github.com/project-slug` 주석을 적으면 현황 타일도 나옵니다
 - 비공개 리포지토리는 자동으로 등록되지 않습니다
 - 종류: GitHub Pages 나 홈페이지 주소가 있으면 웹사이트, 없으면 리포지토리입니다. 홈페이지가 다른 리포지토리의 GitHub Pages 이면 웹사이트로 보지 않고 **관련 문서**로 연결합니다
 - 카탈로그에 보일 이름을 바꾸려면 `app-config.yaml` 의 `portal.components` 에 `title` 을 적습니다

@@ -5,7 +5,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
+import type { Entity } from '@backstage/catalog-model';
 import { CodeSnippet, Link, Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
@@ -21,6 +21,7 @@ import { Wordmark } from '../brand/Logo';
 import { PANEL } from '../brand/panel';
 import { PortalBlocks } from '../cover/Drawing';
 import { Cover, useCover } from '../cover/Cover';
+import { githubOf, pathOf, siteOf } from '../entityPage/links';
 import {
   CATALOG_INFO,
   HERO,
@@ -34,9 +35,7 @@ import { edgesOf, StructureMap } from './StructureMap';
 import { ago } from './ago';
 import { PUSHED, readAll } from './readAll';
 
-const CREATED = 'portal.caldova-kr/created-at';
 const OPEN = 'portal.caldova-kr/open-issues';
-const SITE = 'portal.caldova-kr/site';
 
 /** The template that makes templates: listed after the others, and not counted. */
 const STARTER = 'new-template';
@@ -377,13 +376,10 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
   const classes = useStyles();
   const { annotations = {}, name, title, description } = entity.metadata;
   const cover = useCover(entity);
-  const site = annotations[SITE];
+  const site = siteOf(entity);
   const pushed = annotations[PUSHED];
   const open = Number(annotations[OPEN] ?? 0);
-  const github = getEntitySourceLocation(entity).target.replace(
-    /\/tree\/.*$/,
-    '',
-  );
+  const github = githubOf(entity);
   return (
     <li className={classes.card}>
       <div className={classes.cover}>
@@ -391,14 +387,16 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
       </div>
       <div className={classes.body}>
         <h3 className={classes.name}>
-          <Link to={`/catalog/default/component/${name}`}>{title ?? name}</Link>
+          <Link to={pathOf(entity)}>{title ?? name}</Link>
         </h3>
         <p className={classes.text}>{description}</p>
       </div>
       <div className={classes.links}>
         {site && <Link to={site}>사이트</Link>}
-        <Link to={github}>GitHub</Link>
-        {open > 0 && <Link to={`${github}/issues`}>이슈 · PR {open}</Link>}
+        {github && <Link to={github}>GitHub</Link>}
+        {github && open > 0 && (
+          <Link to={`${github}/issues`}>이슈 · PR {open}</Link>
+        )}
         {pushed && (
           <time
             className={classes.count}
@@ -415,7 +413,7 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
 
 const TemplateCard = ({ entity, used }: { entity: Entity; used?: number }) => {
   const classes = useStyles();
-  const { name, title, description } = entity.metadata;
+  const { name, namespace = 'default', title, description } = entity.metadata;
   return (
     <li
       className={
@@ -427,8 +425,8 @@ const TemplateCard = ({ entity, used }: { entity: Entity; used?: number }) => {
         <p className={classes.text}>{description}</p>
       </div>
       <div className={classes.links}>
-        <Link to={`/create/templates/default/${name}`}>새로 만들기</Link>
-        <Link to={`/catalog/default/template/${name}`}>상세 정보</Link>
+        <Link to={`/create/templates/${namespace}/${name}`}>새로 만들기</Link>
+        <Link to={pathOf(entity)}>상세 정보</Link>
         {used !== undefined && (
           <span className={classes.count}>재사용 {used}회</span>
         )}
@@ -447,13 +445,11 @@ const ApiCard = ({ entity, by }: { entity: Entity; by?: Entity }) => {
         <p className={classes.text}>{description}</p>
       </div>
       <div className={classes.links}>
-        <Link to={`/catalog/default/api/${name}/definition`}>API 정의</Link>
+        <Link to={`${pathOf(entity)}/definition`}>API 정의</Link>
         {by && (
           <span className={classes.count}>
             제공:{' '}
-            <Link to={`/catalog/default/component/${by.metadata.name}`}>
-              {by.metadata.title ?? by.metadata.name}
-            </Link>
+            <Link to={pathOf(by)}>{by.metadata.title ?? by.metadata.name}</Link>
           </span>
         )}
       </div>
@@ -545,9 +541,7 @@ export const HomePage = () => {
   const starter = all.find(
     e => e.kind === 'Template' && e.metadata.name === STARTER,
   );
-  const repos = all.filter(
-    e => e.kind === 'Component' && e.metadata.annotations?.[CREATED],
-  );
+  const repos = all.filter(e => e.kind === 'Component');
   const apis = all.filter(e => e.kind === 'API');
   const { made, provided } = edgesOf(repos);
   const used = (template: Entity) =>

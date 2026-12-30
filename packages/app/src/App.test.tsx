@@ -153,6 +153,46 @@ describe('App', () => {
     }
   }, 60000);
 
+  it('shows what was registered by hand on the home page too', async () => {
+    const answer = window.fetch;
+    window.fetch = jest.fn(async (input: any, init: any) =>
+      String(input.url ?? input).includes('/entities/by-query')
+        ? Response.json({
+            items: [
+              {
+                apiVersion: 'backstage.io/v1alpha1',
+                kind: 'Component',
+                metadata: {
+                  name: 'my-site',
+                  namespace: 'team',
+                  title: '우리 팀 사이트',
+                  links: [{ url: 'https://example.com', title: '사이트' }],
+                },
+                spec: { type: 'website' },
+              },
+            ],
+            totalItems: 1,
+            pageInfo: {},
+          })
+        : answer(input, init),
+    ) as any;
+    try {
+      renderAt('/', [{ 'sign-in-page:app': false }]);
+      const [card] = await screen.findAllByRole(
+        'link',
+        { name: '우리 팀 사이트' },
+        { timeout: 20000 },
+      );
+      expect(card).toHaveAttribute('href', '/catalog/team/component/my-site');
+      expect(screen.getByRole('link', { name: /^사이트/ })).toHaveAttribute(
+        'href',
+        'https://example.com',
+      );
+    } finally {
+      window.fetch = answer;
+    }
+  }, 60000);
+
   it('shows the contributors and checks of a repository', async () => {
     const plain = window.fetch;
     const answers: [RegExp, unknown][] = [
