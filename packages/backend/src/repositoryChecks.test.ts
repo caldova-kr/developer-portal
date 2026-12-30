@@ -17,62 +17,44 @@ import repositoryChecks, {
   toFacts,
 } from './repositoryChecks';
 
-const folder = (...names: string[]) => ({
-  // As git lists them: a name that ends in / is a folder.
-  entries: names.map(name => ({
+// As ls -p lists them: a name that ends in / is a folder.
+const folder = (...names: string[]) =>
+  names.map(name => ({
     name: name.replace('/', ''),
-    type: name.endsWith('/') ? 'tree' : 'blob',
-  })),
+    type: name.endsWith('/') ? 'dir' : 'file',
+  }));
+const files = (some: Partial<RepositoryFiles> = {}): RepositoryFiles => ({
+  root: [],
+  github: [],
+  docs: [],
+  ...some,
 });
-const repository = (
-  name: string,
-  files: Partial<RepositoryFiles> = {},
-): RepositoryFiles => ({
+const repo = (name: string, archived = false) => ({
   name,
-  isArchived: false,
-  root: null,
-  github: null,
-  docs: null,
-  ...files,
-});
-const answer = (nodes: RepositoryFiles[], endCursor?: string) => ({
-  data: {
-    organization: {
-      repositories: {
-        pageInfo: { hasNextPage: Boolean(endCursor), endCursor },
-        nodes,
-      },
-    },
-  },
+  full_name: `caldova-kr/${name}`,
+  archived,
 });
 
 describe('repository checks', () => {
-  it('finds the files where GitHub does, and nothing in an empty repository', () => {
+  it('finds the files where GitHub does, and takes nothing else for them', () => {
     const none = {
       hasLicense: false,
       hasCodeowners: false,
       hasDependabot: false,
     };
-    expect(toFacts(repository('empty'))).toEqual(none);
+    expect(toFacts(files())).toEqual(none);
     expect(
       toFacts(
-        repository('lookalikes', {
-          root: folder('licenses.json', 'dependabot.yml'),
-          github: folder('CODEOWNERS.md'),
+        files({
+          root: folder('licenses.json', 'dependabot.yml', 'LICENSE/'),
+          github: folder('CODEOWNERS.md', 'dependabot.yml/'),
+          docs: folder('CODEOWNERS/'),
         }),
       ),
     ).toEqual(none);
     expect(
       toFacts(
-        repository('folders', {
-          root: folder('LICENSE/', 'CODEOWNERS/'),
-          github: folder('dependabot.yml/'),
-        }),
-      ),
-    ).toEqual(none);
-    expect(
-      toFacts(
-        repository('all', {
+        files({
           root: folder('LICENSE-MIT'),
           github: folder('dependabot.yaml'),
           docs: folder('CODEOWNERS'),
@@ -81,23 +63,25 @@ describe('repository checks', () => {
     ).toEqual({ hasLicense: true, hasCodeowners: true, hasDependabot: true });
   });
 
-  it('reads every page but no archived repository, and refuses half an answer', async () => {
-    const ask = jest
-      .fn()
-      .mockResolvedValueOnce(answer([repository('a')], 'next'))
-      .mockResolvedValueOnce(
-        answer([repository('b'), { ...repository('old'), isArchived: true }]),
-      );
-    const found = await readFiles(ask, 'caldova-kr');
-    expect(found.map(({ name }) => name)).toEqual(['a', 'b']);
-    expect(ask.mock.calls[1][1]).toEqual({ org: 'caldova-kr', after: 'next' });
-
-    await expect(
-      readFiles(
-        async () => ({ ...answer([]), errors: [{ message: 'timed out' }] }),
-        'caldova-kr',
-      ),
-    ).rejects.toThrow('timed out');
+  it('reads the folders there are, and no archived repository', async () => {
+    const answers: Record<string, unknown> = {
+      '/orgs/caldova-kr/repos?type=public&per_page=100&page=1': [
+        repo('notes'),
+        repo('empty'),
+        repo('old', true),
+      ],
+      '/repos/caldova-kr/notes/contents/': folder('README.md', '.github/'),
+      '/repos/caldova-kr/notes/contents/.github': folder('CODEOWNERS'),
+    };
+    const get = jest.fn(async (path: string) => answers[path]);
+    expect(Object.fromEntries(await readFiles(get, 'caldova-kr'))).toEqual({
+      notes: files({
+        root: folder('README.md', '.github/'),
+        github: folder('CODEOWNERS'),
+      }),
+      empty: files(),
+    });
+    expect(get).toHaveBeenCalledTimes(4);
   });
 
   it('answers the checks in app-config.yaml, and keeps the answers when GitHub fails', async () => {
@@ -110,12 +94,16 @@ describe('repository checks', () => {
         getCredentials: async () => ({ headers: {}, type: 'app' }),
       } as any);
     const real = global.fetch;
-    const github = jest.fn(async () =>
-      Response.json(answer([repository('notes', { root: folder('LICENSE') })])),
-    );
+    let down = false;
+    const github = jest.fn(async (url: string) => {
+      if (url.includes('/orgs/')) return Response.json([repo('notes')]);
+      return down
+        ? new Response('', { status: 502 })
+        : Response.json(folder('LICENSE'));
+    });
     global.fetch = ((input: any, init: any) =>
       String(input).startsWith('https://api.github.com/')
-        ? github()
+        ? github(String(input))
         : real(input, init)) as typeof fetch;
     const scheduler = mockServices.scheduler();
     const backend = await startTestBackend({
@@ -146,9 +134,9 @@ describe('repository checks', () => {
     try {
       const expected = { license: true, codeowners: false, dependabot: false };
       expect(await run()).toEqual(expected);
-      github.mockResolvedValue(new Response('', { status: 502 }));
+      down = true;
       expect(await run()).toEqual(expected);
-      expect(github).toHaveBeenCalledTimes(2);
+      expect(github).toHaveBeenCalledTimes(4);
     } finally {
       await backend.stop();
       global.fetch = real;

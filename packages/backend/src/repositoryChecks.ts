@@ -10,29 +10,18 @@ import {
   DefaultGithubCredentialsProvider,
   ScmIntegrations,
 } from '@backstage/integration';
-import { toName } from './repositories';
+import { Get, pages, Repo, toName } from './repositories';
 
-type Folder = { entries?: { name: string; type: string }[] } | null;
+type Folder = { name: string; type: string }[];
 
 export interface RepositoryFiles {
-  name: string;
-  isArchived: boolean;
   root: Folder;
   github: Folder;
   docs: Folder;
 }
 
-const QUERY = `query($org:String!,$after:String){organization(login:$org){repositories(first:50,after:$after,privacy:PUBLIC){
-  pageInfo{hasNextPage endCursor}
-  nodes{name isArchived root:object(expression:"HEAD:"){...files} github:object(expression:"HEAD:.github"){...files} docs:object(expression:"HEAD:docs"){...files}}
-}}} fragment files on Tree{entries{name type}}`;
-
 const has = (folder: Folder, file: RegExp) =>
-  Boolean(
-    folder?.entries?.some(
-      ({ name, type }) => type === 'blob' && file.test(name),
-    ),
-  );
+  folder.some(({ name, type }) => type === 'file' && file.test(name));
 
 /** In the places where GitHub looks for them. */
 export const toFacts = ({ root, github, docs }: RepositoryFiles) => ({
@@ -41,26 +30,33 @@ export const toFacts = ({ root, github, docs }: RepositoryFiles) => ({
   hasDependabot: has(github, /^dependabot\.ya?ml$/),
 });
 
-export type Ask = (query: string, variables: object) => Promise<any>;
-
-/** The organization's repositories that can still be changed. */
+/**
+ * The files of the organization's public repositories that can still be changed, by the repository's name.
+ *
+ * With REST, as the README card does: the App is installed on selected repositories only, and there its token reads
+ * the other public ones too. `get` answers undefined for what is not there; any other failure stops the whole read,
+ * so that the last results stay rather than files seem to be missing.
+ */
 export async function readFiles(
-  ask: Ask,
+  get: Get,
   org: string,
-): Promise<RepositoryFiles[]> {
-  const all: RepositoryFiles[] = [];
-  let after: string | null = null;
-  do {
-    const reply: any = await ask(QUERY, { org, after });
-    const page = reply.data?.organization?.repositories;
-    // Half an answer would say that files are missing. Without one, the last results stay.
-    if (reply.errors?.length || !page) {
-      throw new Error(reply.errors?.[0]?.message ?? 'no data in the answer');
-    }
-    all.push(...page.nodes);
-    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
-  } while (after);
-  return all.filter(repository => !repository.isArchived);
+): Promise<Map<string, RepositoryFiles>> {
+  const repos: Repo[] = await pages(get, `/orgs/${org}/repos?type=public`);
+  const found = new Map<string, RepositoryFiles>();
+  for (const { name, full_name: repo, archived } of repos) {
+    if (archived) continue;
+    const root: Folder = (await get(`/repos/${repo}/contents/`)) ?? [];
+    const open = async (folder: string): Promise<Folder> =>
+      root.some(entry => entry.type === 'dir' && entry.name === folder)
+        ? (await get(`/repos/${repo}/contents/${folder}`)) ?? []
+        : [];
+    found.set(name, {
+      root,
+      github: await open('.github'),
+      docs: await open('docs'),
+    });
+  }
+  return found;
 }
 
 /** What the checks in app-config.yaml (techInsights) go by. */
@@ -78,17 +74,18 @@ export default createBackendModule({
         const credentials = DefaultGithubCredentialsProvider.fromIntegrations(
           ScmIntegrations.fromConfig(config),
         );
-        const ask: Ask = async (query, variables) => {
+        const get: Get = async path => {
           const { headers } = await credentials.getCredentials({
             url: `https://github.com/${org}`,
           });
-          const reply = await fetch('https://api.github.com/graphql', {
-            method: 'POST',
-            body: JSON.stringify({ query, variables }),
+          const reply = await fetch(`https://api.github.com${path}`, {
             headers: { ...headers, accept: 'application/vnd.github+json' },
             signal: AbortSignal.timeout(20_000),
           });
-          if (!reply.ok) throw new Error(`GitHub answered ${reply.status}`);
+          if (reply.status === 404) return undefined;
+          if (!reply.ok) {
+            throw new Error(`GitHub answered ${reply.status} for ${path}`);
+          }
           return reply.json();
         };
         const repositoryFiles: FactRetriever = {
@@ -104,13 +101,13 @@ export default createBackendModule({
             },
           },
           handler: async () =>
-            (await readFiles(ask, org)).map(repository => ({
+            Array.from(await readFiles(get, org), ([name, files]) => ({
               entity: {
                 namespace: 'default',
                 kind: 'component',
-                name: toName(repository.name),
+                name: toName(name),
               },
-              facts: toFacts(repository),
+              facts: toFacts(files),
             })),
         };
         retrievers.addFactRetrievers({ repositoryFiles });

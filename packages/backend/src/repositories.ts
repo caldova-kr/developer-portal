@@ -172,7 +172,7 @@ export function toGroup(org: string, members: string[]): Entity {
   };
 }
 
-type Get = (path: string) => Promise<any>;
+export type Get = (path: string) => Promise<any>;
 
 /** Social preview images set on GitHub, by the repository's node id. Only GraphQL tells whether one was set. */
 export type ReadImages = (ids: string[]) => Promise<Map<string, string>>;
@@ -188,7 +188,7 @@ export function toImages(reply: any): Map<string, string> {
   );
 }
 
-async function pages(get: Get, path: string): Promise<any[]> {
+export async function pages(get: Get, path: string): Promise<any[]> {
   const all: any[] = [];
   for (let page = 1; ; page++) {
     const batch = await get(
