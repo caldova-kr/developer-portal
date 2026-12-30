@@ -109,7 +109,7 @@ describe('App', () => {
       await screen.findByText('설정', {}, { timeout: 20000 });
       await new Promise(resolve => setTimeout(resolve, 1500));
       expect(container.ownerDocument.body.textContent).not.toMatch(
-        /No API factory available|Error in |Error:/,
+        /No API factory available|Error in |Error:|선택한 항목 없음/,
       );
     },
     60000,

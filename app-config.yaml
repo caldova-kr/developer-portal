@@ -17,7 +17,13 @@ app:
     - sub-page:scaffolder/templating-extensions:
         { config: { title: 템플릿 함수 } }
     - page:api-docs: { config: { title: API } }
-    - page:catalog-graph: { config: { title: 관계도 } }
+    # From the menu there is no entity to start at, and the page would be empty: start at the organization.
+    - page:catalog-graph:
+        config:
+          title: 관계도
+          rootEntityRefs: ['group:default/caldova-kr']
+          maxDepth: 2
+          showFilters: false # a button opens them, and the graph has the room
     - page:catalog-import: { config: { title: 기존 항목 등록 } }
     - page:announcements: { config: { title: 공지 } }
     - page:user-settings: { config: { title: 설정 } }
