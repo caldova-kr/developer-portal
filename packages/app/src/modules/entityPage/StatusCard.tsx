@@ -9,6 +9,8 @@ import './entityPage.css';
 
 export const SLUG = 'github.com/project-slug';
 
+const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+
 function Tile(props: {
   label: string;
   value: ReactNode;
@@ -90,7 +92,7 @@ export function StatusCard() {
   }
   const url = `https://github.com/${slug}`;
   const { weeks, run, pullRequests, issues, languages } = activity;
-  const commits = weeks.reduce((sum, count) => sum + count, 0);
+  const commits = sum(weeks);
   return (
     <section className="portal-activity" aria-label="GitHub 활동">
       <div className="portal-tiles" data-look={lookOf(entity)}>
@@ -124,6 +126,7 @@ export function StatusCard() {
               {languages.map(({ name, color, share }) => (
                 <i key={name} style={{ background: color, flexGrow: share }} />
               ))}
+              <i style={{ flexGrow: 1 - sum(languages.map(l => l.share)) }} />
             </span>
           </Tile>
         )}

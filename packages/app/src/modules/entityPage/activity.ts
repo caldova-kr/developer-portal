@@ -1,7 +1,7 @@
 export const WEEKS = 26;
 const WEEK = 7 * 86_400_000;
 
-export type RunState = 'success' | 'danger' | 'info';
+export type RunState = 'success' | 'warning' | 'danger' | 'info';
 
 export interface Activity {
   /** Commits to the default branch, a week each, the oldest first. */
@@ -42,8 +42,12 @@ export function toRun(run: any): Activity['run'] {
       return { ...base, state: 'danger', label: '실패' };
     case 'cancelled':
       return { ...base, state: 'info', label: '취소됨' };
-    default:
+    case 'skipped':
       return { ...base, state: 'info', label: '건너뜀' };
+    case 'action_required':
+      return { ...base, state: 'warning', label: '승인 필요' };
+    default:
+      return { ...base, state: 'info', label: '완료' };
   }
 }
 
@@ -65,12 +69,13 @@ export async function readActivity(
     return reply.json();
   };
   const [owner, name] = slug.split('/');
-  const { data } = await ask('/graphql', {
+  const { data, errors } = await ask('/graphql', {
     query: activityQuery(now),
     variables: { owner, name },
   });
   const repo = data?.repository;
-  if (!repo) throw new Error(`GitHub does not show ${slug}`);
+  // With errors some numbers are missing, and would pass for zero.
+  if (!repo || errors) throw new Error(`GitHub does not show all of ${slug}`);
   const branch = repo.defaultBranchRef;
   // Actions can be off, and the rest is worth showing without them.
   const runs = branch

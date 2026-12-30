@@ -18,6 +18,7 @@ it('tells a run that failed from one that was stopped or goes on', () => {
   expect(run('completed', 'timed_out')).toBe('danger');
   expect(run('completed', 'cancelled')).toBe('info');
   expect(run('in_progress', null)).toBe('info');
+  expect(run('completed', 'action_required')).toBe('warning');
   expect(toRun(undefined)).toBeUndefined();
 });
 
@@ -46,6 +47,11 @@ it('shows an empty repository, and one without Actions', async () => {
     };
     const { weeks, run } = await readActivity('a/b', 't', NOW);
     expect([weeks[24], weeks[25], run]).toEqual([0, 3, undefined]);
+
+    window.fetch = jest.fn(async () =>
+      Response.json({ data: { repository }, errors: [{ message: 'x' }] }),
+    ) as any;
+    await expect(readActivity('a/b', 't', NOW)).rejects.toThrow('a/b');
   } finally {
     window.fetch = before;
   }
