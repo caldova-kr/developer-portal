@@ -4,7 +4,6 @@ import {
   createFrontendModule,
 } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
-import { forPortal } from './forPortal';
 
 const { factory: apiFactory } = ApiBlueprint.dataRefs;
 
@@ -23,14 +22,11 @@ const api = readmePlugin.getExtension('api:readme').override({
                 client.getReadmeContent(entityRef),
                 catalogApi.getEntityByRef(entityRef),
               ]);
+              if (!type.startsWith('text/markdown')) return [text, type];
+              const { forPortal } = await import('./forPortal');
               const source =
                 entity?.metadata.annotations?.['backstage.io/source-location'];
-              return [
-                type.startsWith('text/markdown')
-                  ? forPortal(text, source)
-                  : text,
-                type,
-              ];
+              return [forPortal(text, source), type];
             },
           };
         },

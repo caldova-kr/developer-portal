@@ -23,7 +23,13 @@ const shared = parse(
 // app under test has no plugins, and a missing dependency between them only shows after signing in.
 function discoverPlugins() {
   const modules = Object.keys(dependencies).flatMap(name => {
-    const pkg = require(`${name}/package.json`);
+    // Read as a file: not every package lets it be required
+    const pkg = JSON.parse(
+      readFileSync(
+        resolve(__dirname, '../../../node_modules', name, 'package.json'),
+        'utf8',
+      ),
+    );
     if (!/^frontend-plugin(-module)?$/.test(pkg.backstage?.role ?? '')) {
       return [];
     }

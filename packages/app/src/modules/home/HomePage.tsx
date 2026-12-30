@@ -32,9 +32,9 @@ import {
 import { PortalDiagrams } from './PortalDiagrams';
 import { edgesOf, StructureMap } from './StructureMap';
 import { ago } from './ago';
+import { PUSHED, readAll } from './readAll';
 
 const CREATED = 'portal.caldova-kr/created-at';
-const PUSHED = 'portal.caldova-kr/pushed-at';
 const OPEN = 'portal.caldova-kr/open-issues';
 const SITE = 'portal.caldova-kr/site';
 
@@ -47,12 +47,6 @@ const ICONS: Record<SectionId, ComponentType<{ fontSize?: 'small' }>> = {
   apis: ApisIcon,
   register: RegisterIcon,
   diagrams: DiagramsIcon,
-};
-
-/** Not the catalog's own order: by a field that templates and APIs do not have, it leaves them out. */
-const newestFirst = (items: Entity[]) => {
-  const pushed = (e: Entity) => e.metadata.annotations?.[PUSHED] ?? '';
-  return [...items].sort((a, b) => pushed(b).localeCompare(pushed(a)));
 };
 
 const useStyles = makeStyles(theme => {
@@ -535,23 +529,10 @@ export const HomePage = () => {
 
   useEffect(() => {
     let current = true;
-    catalog
-      .queryEntities({
-        filter: { kind: ['Component', 'Template', 'API'] },
-        // Not the API definitions, which are long
-        fields: [
-          'kind',
-          'metadata',
-          'spec.type',
-          'spec.scaffoldedFrom',
-          'spec.providesApis',
-        ],
-        limit: 500,
-      })
-      .then(
-        found => current && setItems(newestFirst(found.items)),
-        error => current && setItems(error),
-      );
+    readAll(catalog).then(
+      found => current && setItems(found),
+      error => current && setItems(error),
+    );
     return () => {
       current = false;
     };

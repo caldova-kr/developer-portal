@@ -1,38 +1,51 @@
 import { forPortal } from './forPortal';
 
 const SOURCE = 'url:https://github.com/a/b/tree/main/';
+const RAW = 'https://raw.githubusercontent.com/a/b/main';
+const BLOB = 'https://github.com/a/b/blob/main';
 const read = (text: string) => forPortal(text, SOURCE);
 
-it('takes pictures and links from the repository', () => {
-  expect(read('![x](docs/x.png "t") and ![y](./y.png)')).toBe(
-    '![x](https://raw.githubusercontent.com/a/b/main/docs/x.png "t") and ![y](https://raw.githubusercontent.com/a/b/main/y.png)',
-  );
-  expect(read('[guide](/docs/guide.md#top)')).toBe(
-    '[guide](https://github.com/a/b/blob/main/docs/guide.md#top)',
-  );
-  expect(read('[![b](b.svg)](LICENSE)')).toBe(
-    '[![b](https://raw.githubusercontent.com/a/b/main/b.svg)](https://github.com/a/b/blob/main/LICENSE)',
-  );
+it.each([
+  ['![x](docs/x.png "t")', `![x](${RAW}/docs/x.png "t")`],
+  [
+    '![y](./y.png) ![z](<my z.png>)',
+    `![y](${RAW}/y.png) ![z](${RAW}/my%20z.png)`,
+  ],
+  ['[guide](/docs/guide.md#top)', `[guide](${BLOB}/docs/guide.md#top)`],
+  ['[issues](../../issues)', '[issues](https://github.com/a/b/issues)'],
+  ['[![b](b.svg)](LICENSE)', `[![b](${RAW}/b.svg)](${BLOB}/LICENSE)`],
+  [
+    '![l][l] [g]\n\n[l]: l.svg\n[g]: g.md',
+    `![l][l] [g]\n\n[l]: ${RAW}/l.svg\n[g]: ${BLOB}/g.md`,
+  ],
+])('takes %j from the repository', (text, expected) => {
+  expect(read(text)).toBe(expected);
 });
 
-it('leaves whole addresses, anchors and code alone', () => {
-  for (const text of [
-    '![x](https://e.example/x.png)',
-    '[up](#top)',
-    '[mail](mailto:a@b.example)',
-    '```md\n![x](x.png)\n```',
-  ]) {
-    expect(read(text)).toBe(text);
-  }
-  expect(read('```\n[a](b)\n```\n[a](b)')).toBe(
-    '```\n[a](b)\n```\n[a](https://github.com/a/b/blob/main/b)',
-  );
+it.each([
+  '![x](https://e.example/x.png)',
+  '[up](#top)',
+  '[mail](mailto:a@b.example)',
+  '```md\n![x](x.png)\n```',
+  'Write `[guide](docs/guide.md)` for a link.',
+  'As in:\n\n    ![x](x.png)\n',
+])('leaves %j alone', text => {
+  expect(read(text)).toBe(text);
 });
 
-it('names callouts, and touches nothing of other hosts', () => {
+it('names callouts', () => {
   expect(read('> [!IMPORTANT]\n> Read this.')).toBe(
-    '> **중요**\n>\n> Read this.',
+    '> **중요**\\\n> Read this.',
   );
+  expect(read('> [!NOTE]\n>\n> Read this.')).toBe(
+    '> **참고**\n>\n> Read this.',
+  );
+});
+
+it('reads a branch with slashes, and no other hosts', () => {
+  expect(
+    forPortal('![x](x.png)', 'url:https://github.com/a/b/tree/release/2026/'),
+  ).toBe('![x](https://raw.githubusercontent.com/a/b/release/2026/x.png)');
   expect(
     forPortal('![x](x.png)', 'url:https://gitlab.com/a/b/tree/main/'),
   ).toBe('![x](x.png)');
