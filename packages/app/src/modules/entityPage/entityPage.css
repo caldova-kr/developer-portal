@@ -7,10 +7,10 @@
   --portal-api: #b81a7f;
   --portal-template: #a94300;
   --portal-repository: #6d3be0;
-  /* For shapes, which need less contrast than words */
-  --portal-website-shape: #0a9fe8;
+  /* For shapes, which need less contrast than words: 3:1 on a tile */
+  --portal-website-shape: #0098e6;
   --portal-api-shape: #ec3fa6;
-  --portal-template-shape: #ff8420;
+  --portal-template-shape: #ef6a00;
   --portal-repository-shape: #7f52ff;
   --portal-success: #bff8d6;
   --portal-success-text: #085c33;

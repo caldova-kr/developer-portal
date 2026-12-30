@@ -219,7 +219,7 @@ const useStyles = makeStyles(theme => {
         whiteSpace: 'nowrap',
         textDecoration: 'none',
         '&:hover, &:focus-visible': {
-          background: 'color-mix(in srgb, var(--tone) 14%, transparent)',
+          background: 'color-mix(in srgb, var(--tone) 8%, transparent)',
         },
       },
       '& span': {
@@ -343,11 +343,12 @@ const useStyles = makeStyles(theme => {
       '& > a': {
         ...pill,
         padding: theme.spacing(0.5, 1.5),
-        background: 'color-mix(in srgb, var(--tone) 11%, transparent)',
+        // Any stronger, and the words on it are hard to read
+        background: 'color-mix(in srgb, var(--tone) 8%, transparent)',
         color: 'var(--tone)',
         fontWeight: 600,
         '&:hover': {
-          background: 'color-mix(in srgb, var(--tone) 20%, transparent)',
+          boxShadow: 'inset 0 0 0 1.5px var(--tone)',
           color: 'var(--tone)',
           textDecoration: 'none',
         },
