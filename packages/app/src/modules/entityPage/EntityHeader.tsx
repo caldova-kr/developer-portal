@@ -134,7 +134,7 @@ function useCover(entity: Entity) {
   const site = annotations['portal.caldova-kr/site'];
   const sources = [
     annotations['portal.caldova-kr/image'],
-    site && `${site.replace(/\/*$/, '')}/assets/social-preview.png`,
+    site && `${site.replace(/\/*([?#].*)?$/, '')}/assets/social-preview.png`,
   ].filter(Boolean);
   const [failed, setFailed] = useState<string[]>([]);
   const src = sources.find(source => !failed.includes(source!));
