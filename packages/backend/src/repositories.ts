@@ -70,6 +70,13 @@ export type Extras = Record<
   { title?: string; providesApis?: string[] }
 >;
 
+/** The name of the entity for a repository: names of entities allow less. */
+export const toName = (repository: string) =>
+  repository
+    .replace(/^[^A-Za-z0-9]+/, '')
+    .slice(0, 63)
+    .replace(/[^A-Za-z0-9]+$/, '');
+
 export function toComponent(
   repo: Repo,
   org: string,
@@ -79,10 +86,7 @@ export function toComponent(
   const inOrg = repo.owner.login.toLowerCase() === org.toLowerCase();
   const site = siteOf(repo);
   const homepage = homepageOf(repo);
-  const name = (inOrg ? repo.name : `${repo.owner.login}.${repo.name}`)
-    .replace(/^[^A-Za-z0-9]+/, '')
-    .slice(0, 63)
-    .replace(/[^A-Za-z0-9]+$/, '');
+  const name = toName(inOrg ? repo.name : `${repo.owner.login}.${repo.name}`);
   const template = repo.topics?.map(t => FROM_TOPIC.exec(t)?.[1]).find(Boolean);
   const extra = inOrg ? extras[repo.name] : undefined;
   let type = 'repository';

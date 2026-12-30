@@ -8,6 +8,7 @@ import { homePlugin } from './modules/home';
 import { koreanModule } from './modules/korean';
 import { navModule } from './modules/nav';
 import { repoOwnerModule } from './modules/repoOwner';
+import { repositoryChecksModule } from './modules/repositoryChecks';
 import { signInModule } from './modules/signIn';
 import { techRadarModule } from './modules/techRadar';
 
@@ -20,6 +21,7 @@ export const features = [
   koreanModule,
   navModule,
   repoOwnerModule,
+  repositoryChecksModule,
   signInModule,
   techRadarModule,
   themeModule,

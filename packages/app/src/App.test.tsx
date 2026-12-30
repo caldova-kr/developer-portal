@@ -147,7 +147,7 @@ describe('App', () => {
     }
   }, 60000);
 
-  it('shows the languages and contributors of a repository', async () => {
+  it('shows the languages, contributors and checks of a repository', async () => {
     const plain = window.fetch;
     const answers: [RegExp, unknown][] = [
       [/\/ancestry$/, { rootEntityRef: 'component:default/notes', items: [] }],
@@ -165,7 +165,11 @@ describe('App', () => {
                 'url:https://github.com/caldova-kr/notes/tree/main/',
             },
           },
-          spec: { type: 'website', lifecycle: 'production', owner: 'someone' },
+          spec: {
+            type: 'website',
+            lifecycle: 'production',
+            owner: 'group:default/caldova-kr',
+          },
         },
       ],
       [
@@ -179,6 +183,22 @@ describe('App', () => {
       [
         /\/repos\/caldova-kr\/notes\/contributors/,
         [{ id: 1, login: 'octocat', avatar_url: 'https://a.test/1' }],
+      ],
+      [
+        /\/checks\/run\/default\/component\/notes/i,
+        [
+          {
+            check: {
+              id: 'license',
+              type: 'json-rules-engine',
+              name: '라이선스',
+              description: '설명',
+              factIds: [],
+            },
+            facts: {},
+            result: false,
+          },
+        ],
       ],
     ];
     window.fetch = jest.fn(async (input: any, init: any) => {
@@ -199,6 +219,10 @@ describe('App', () => {
       expect(
         await screen.findByRole('img', { name: 'octocat' }, wait),
       ).toHaveAttribute('src', 'https://a.test/1');
+      expect(
+        await screen.findByText('리포지토리 점검', {}, wait),
+      ).toBeInTheDocument();
+      expect(await screen.findByText('라이선스', {}, wait)).toBeInTheDocument();
       expect(screen.queryByText('GitHub Insights')).not.toBeInTheDocument();
     } finally {
       window.fetch = plain;
