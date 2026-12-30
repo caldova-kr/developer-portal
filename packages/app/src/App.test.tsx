@@ -3,7 +3,13 @@ import { resolve } from 'path';
 import { ConfigReader } from '@backstage/config';
 import { createApp } from '@backstage/frontend-defaults';
 import { JsonObject } from '@backstage/types';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { dependencies } from '../package.json';
 import { parse } from 'yaml';
 import { features } from './App';
@@ -103,6 +109,44 @@ describe('App', () => {
     60000,
   );
 
+  // The header is our own, and the catalog does not hand it the menu.
+  it('shows the kind, the state and the whole menu of an entity', async () => {
+    const answer = window.fetch;
+    const entity = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Component',
+      metadata: { name: 'notes', namespace: 'default' },
+      spec: { type: 'website', lifecycle: 'deprecated', owner: 'x' },
+    };
+    window.fetch = jest.fn(async (input: any) =>
+      String(input.url ?? input).endsWith('/by-name/component/default/notes')
+        ? Response.json(entity)
+        : answer(input),
+    ) as any;
+    try {
+      const { container } = renderAt('/catalog/default/component/notes', [
+        { 'sign-in-page:app': false },
+      ]);
+      const more = await screen.findByLabelText(
+        '추가 작업',
+        {},
+        { timeout: 20000 },
+      );
+      const header = container.querySelector<HTMLElement>('.portal-entity')!;
+      expect(header).toHaveAttribute('data-look', 'website');
+      const state = within(header).getByText('deprecated');
+      expect(state.previousElementSibling?.className).toMatch(/dot-danger/);
+      fireEvent.click(more);
+      expect(
+        (await screen.findAllByRole('menuitem')).map(item => item.textContent),
+      ).toEqual(
+        expect.arrayContaining(['등록 해제', '항목 상세 데이터', '주소 복사']),
+      );
+    } finally {
+      window.fetch = answer;
+    }
+  }, 60000);
+
   it('shows the languages and contributors of a repository', async () => {
     const plain = window.fetch;
     const answers: [RegExp, unknown][] = [
@@ -134,7 +178,7 @@ describe('App', () => {
       [/\/repos\/caldova-kr\/notes\/languages/, { Python: 3, CSS: 1 }],
       [
         /\/repos\/caldova-kr\/notes\/contributors/,
-        [{ id: 1, login: 'octocat', avatar_url: '', contributions: 5 }],
+        [{ id: 1, login: 'octocat', avatar_url: 'https://a.test/1' }],
       ],
     ];
     window.fetch = jest.fn(async (input: any, init: any) => {
@@ -153,8 +197,8 @@ describe('App', () => {
       const wait = { timeout: 20000 };
       expect(await screen.findByText(/75\.00/, {}, wait)).toBeInTheDocument();
       expect(
-        await screen.findByText('Contributors', {}, wait),
-      ).toBeInTheDocument();
+        await screen.findByRole('img', { name: 'octocat' }, wait),
+      ).toHaveAttribute('src', 'https://a.test/1');
       expect(screen.queryByText('GitHub Insights')).not.toBeInTheDocument();
     } finally {
       window.fetch = plain;

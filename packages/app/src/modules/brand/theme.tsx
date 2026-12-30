@@ -126,6 +126,17 @@ function makeTheme(mode: 'light' | 'dark') {
       CatalogReactUserListPicker: {
         styleOverrides: { root: { backgroundColor: 'transparent' } },
       },
+      // Ways to other places, not the one thing to do: no accent until pointed at
+      BackstageIconLinkVertical: {
+        styleOverrides: {
+          link: { alignContent: 'start' },
+          primary: { color: c.muted, '&:hover': { color: c.accent } },
+          label: { textTransform: 'none', letterSpacing: 0 },
+        },
+      },
+      BackstageHeaderIconLinkRow: {
+        styleOverrides: { links: { gridAutoColumns: 'max-content' } },
+      },
       BackstageHeader: { styleOverrides: { header: { boxShadow: 'none' } } },
       BackstageSidebar: {
         styleOverrides: {

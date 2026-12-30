@@ -49,6 +49,11 @@
   flex: 1;
   min-height: 0;
 }
+/* The style that comes with the chat puts the backticks of Markdown around code again. */
+.portal-assistant-chat :not(pre) > code::before,
+.portal-assistant-chat :not(pre) > code::after {
+  content: none !important;
+}
 .portal-assistant-step {
   margin: 2px 0;
   color: var(--assistant-muted);
