@@ -5,6 +5,7 @@ import { defineAssistantTool } from '@internal/plugin-assistant-react';
 import { z } from 'zod';
 import { callTool } from './callTool';
 import { useConfirm } from './ConfirmDialog';
+import { languageOf } from './GeneratedScreen';
 import { fillTemplateForm, openPage, readPage } from './tools';
 
 const context = () => ({
@@ -126,4 +127,10 @@ describe('confirm dialog', () => {
       false,
     ]);
   });
+});
+
+it('takes the language of a generated screen from the screen', () => {
+  expect(languageOf('<main lang="en"><h2>개발자 포털</h2></main>')).toBe('en');
+  expect(languageOf('<h2>GitHub 활동</h2>')).toBe('ko');
+  expect(languageOf('<h2 class="제목">Activity</h2>')).toBe('en');
 });

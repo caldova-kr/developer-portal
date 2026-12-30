@@ -64,15 +64,19 @@ describe('App', () => {
   beforeAll(() => {
     expect(discoverPlugins()).toBeGreaterThan(5);
     window.fetch = jest.fn(
-      async () =>
+      async (input: any) =>
         new Response(
-          JSON.stringify({
-            items: [],
-            totalItems: 0,
-            facets: {},
-            pageInfo: {},
-            results: [],
-          }),
+          JSON.stringify(
+            /announcements\/(categories|tags)/.test(String(input.url ?? input))
+              ? []
+              : {
+                  items: [],
+                  totalItems: 0,
+                  facets: {},
+                  pageInfo: {},
+                  results: [],
+                },
+          ),
           { headers: { 'content-type': 'application/json' } },
         ),
     ) as any;
@@ -120,25 +124,31 @@ describe('App', () => {
 
   // Whatever is still Korean here was written without a translation, or a title in app-config.yaml.
   it.each([
-    '/',
-    '/catalog',
-    '/tech-radar',
-    '/create',
-    '/create/tasks',
-    '/create/editor',
-    '/settings',
-    '/search',
-    '/api-docs',
-    '/catalog-graph',
-    '/catalog-import',
-    '/announcements',
+    ['/', 'Repositories and sites'],
+    ['/catalog', 'caldova-kr Catalog'],
+    ['/tech-radar', 'What we use, and what we are looking at'],
+    ['/create', 'Template editor'],
+    ['/create/tasks', 'Task ID'],
+    ['/create/editor', 'Template editor'],
+    ['/settings', 'Theme'],
+    ['/search', 'Search'],
+    ['/api-docs', 'APIs'],
+    ['/catalog-graph', 'Click to change active node'],
+    ['/catalog-import', 'Register an existing component'],
+    ['/announcements', 'No announcements found.'],
   ])(
     'shows %s in English',
-    async path => {
+    async (path, content) => {
       window.localStorage.setItem('language', 'en');
       renderAt(path, [{ 'sign-in-page:app': false }]);
       await screen.findByText('한국어', {}, { timeout: 20000 });
       await new Promise(done => setTimeout(done, 1500));
+      const main = document.body.cloneNode(true) as HTMLElement;
+      main.querySelector('nav')?.remove();
+      expect(main.textContent).toContain(content);
+      expect(main.textContent).not.toMatch(
+        /No API factory available|Error in |Error:|No entity selected/,
+      );
       expect(document.documentElement.lang).toBe('en');
       const named = ['aria-label', 'title', 'placeholder'].flatMap(name =>
         [...document.querySelectorAll(`[${name}]`)].map(e =>
@@ -296,6 +306,11 @@ describe('App', () => {
     ];
     window.fetch = jest.fn(async (input: any, init: any) => {
       const url = String(input.url ?? input);
+      if (url.includes('/api/readme/')) {
+        return new Response('> [!NOTE]\n> Read this.', {
+          headers: { 'content-type': 'text/markdown' },
+        });
+      }
       const answer = answers.find(([pattern]) => pattern.test(url));
       return answer
         ? new Response(JSON.stringify(answer[1]), {
@@ -316,6 +331,11 @@ describe('App', () => {
       ).toBeInTheDocument();
       expect(await screen.findByText('라이선스', {}, wait)).toBeInTheDocument();
       expect(screen.queryByText('GitHub Insights')).not.toBeInTheDocument();
+
+      expect(await screen.findByText('참고', {}, wait)).toBeInTheDocument();
+      fireEvent.click(screen.getByText('English'));
+      expect(await screen.findByText('Note', {}, wait)).toBeInTheDocument();
+      expect(await screen.findByText('License', {}, wait)).toBeInTheDocument();
     } finally {
       window.fetch = plain;
     }

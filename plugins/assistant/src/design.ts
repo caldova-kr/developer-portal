@@ -6,7 +6,7 @@ export const SCREEN_TOOL = `Show the user a screen you write yourself: a dashboa
 Write the parameters in exactly this order:
 1. initialHeight and placeholderMessages (one or two short lines, shown meanwhile, in the language of the conversation)
 2. css: all styles
-3. html: the content of the body, without <script>, <style> or <link>
+3. html: the content of the body, without <script>, <style> or <link>. Put lang="ko" or lang="en" on the first element, the language of the conversation
 4. jsFunctions: function and const declarations only, no calls. Valid JavaScript: check every template literal, quote and bracket.
 5. jsExpressions: calls that start things, one per item, e.g. "drawChart()"
 Both run once the page is ready: do not wait for load events, and attach handlers in the first expression only. Every control does something the user can see.

@@ -56,6 +56,13 @@ const setTheme = (palette: Theme['palette']) =>
     `:root{${themeVariables(palette)}}`,
   )}`;
 
+/** The conversation's, which need not be the portal's. The model is asked to give it. */
+export function languageOf(html: string): string {
+  const { body } = new DOMParser().parseFromString(html, 'text/html');
+  const given = body.querySelector('[lang]')?.getAttribute('lang');
+  return given || (/[가-힣]/.test(body.textContent ?? '') ? 'ko' : 'en');
+}
+
 const setPage = (html: string, css: string, final: boolean) => `(() => {
   const page = new DOMParser().parseFromString(${js(html)}, 'text/html');
   document.getElementById('portal-given').textContent =
@@ -64,6 +71,7 @@ const setPage = (html: string, css: string, final: boolean) => `(() => {
     )} + [...page.querySelectorAll('style')].map(s => s.textContent).join('\\n');
   page.querySelectorAll('style').forEach(s => s.remove());
   document.body.innerHTML = page.body.innerHTML;
+  document.documentElement.lang = ${js(languageOf(html))};
   if (${final}) document.body.querySelectorAll('script').forEach(old => {
     const script = document.createElement('script');
     script.textContent = old.textContent;

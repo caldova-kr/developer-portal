@@ -1,11 +1,13 @@
 import readmePlugin from '@axis-backstage/plugin-readme/alpha';
+import { Fragment, ReactNode } from 'react';
 import {
   ApiBlueprint,
+  coreExtensionData,
   createFrontendModule,
   translationApiRef,
 } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
-import { portalTranslationRef } from '../language';
+import { portalTranslationRef, useLanguage } from '../language';
 
 const { factory: apiFactory } = ApiBlueprint.dataRefs;
 
@@ -45,7 +47,22 @@ const api = readmePlugin.getExtension('api:readme').override({
   },
 });
 
+/** The card reads the README once, and its callouts are named then. */
+const PerLanguage = ({ children }: { children: ReactNode }) => (
+  <Fragment key={useLanguage().language}>{children}</Fragment>
+);
+
+const card = readmePlugin.getExtension('entity-card:readme').override({
+  *factory(original) {
+    const output = original();
+    yield* output;
+    yield coreExtensionData.reactElement(
+      <PerLanguage>{output.get(coreExtensionData.reactElement)}</PerLanguage>,
+    );
+  },
+});
+
 export const readmeModule = createFrontendModule({
   pluginId: 'readme',
-  extensions: [api],
+  extensions: [api, card],
 });
