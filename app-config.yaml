@@ -59,6 +59,16 @@ app:
     - entity-card:code-insights/readme: false
     - entity-card:code-insights/releases: false
     - entity-content:code-insights: false
+    # Only the organization's repositories that can still be changed: the checks read no others.
+    - entity-card:tech-insights/scorecards:
+        config:
+          filter:
+            kind: component
+            spec.owner: group:default/caldova-kr
+            spec.lifecycle: production
+    - entity-content:tech-insights/scorecards-content: false
+    # Lists only what passes every check, until its filter is changed.
+    - page:tech-insights: false
     - page:tech-radar:
         config:
           title: 테크 레이더
@@ -154,6 +164,39 @@ catalog:
         - allow: [Template]
     - type: file
       target: ../../catalog/apis.yaml
+
+# The facts come from packages/backend/src/repositoryChecks.ts.
+techInsights:
+  factRetrievers:
+    repositoryFiles:
+      cadence: '*/10 * * * *'
+      lifecycle: { maxItems: 1 }
+  factChecker:
+    checks:
+      license:
+        type: json-rules-engine
+        name: 라이선스
+        description: LICENSE 파일이 있어야 다른 사람이 이 코드를 어떻게 써도 되는지 알 수 있습니다.
+        factIds: [repositoryFiles]
+        rule:
+          conditions:
+            all: [{ fact: hasLicense, operator: equal, value: true }]
+      codeowners:
+        type: json-rules-engine
+        name: 코드 소유자
+        description: CODEOWNERS 파일이 있으면 PR 을 검토할 사람이 자동으로 지정됩니다.
+        factIds: [repositoryFiles]
+        rule:
+          conditions:
+            all: [{ fact: hasCodeowners, operator: equal, value: true }]
+      dependabot:
+        type: json-rules-engine
+        name: 의존성 업데이트
+        description: .github/dependabot.yml 이 있으면 Dependabot 이 새 버전을 PR 로 알려 줍니다.
+        factIds: [repositoryFiles]
+        rule:
+          conditions:
+            all: [{ fact: hasDependabot, operator: equal, value: true }]
 
 permission:
   enabled: true

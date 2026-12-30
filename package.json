@@ -58,7 +58,10 @@
     "@roadiehq/backstage-plugin-github-insights/@backstage/core-compat-api": "^0.6.1",
     "@roadiehq/backstage-plugin-github-insights/@backstage/filter-predicates": "^0.2.2",
     "@roadiehq/backstage-plugin-github-insights/@backstage/frontend-plugin-api": "^1.1.0",
-    "@roadiehq/backstage-plugin-github-insights/@backstage/plugin-catalog-react": "^4.1.0"
+    "@roadiehq/backstage-plugin-github-insights/@backstage/plugin-catalog-react": "^4.1.0",
+    "@backstage-community/plugin-tech-insights-backend/@backstage/plugin-catalog-node": "^4.0.0",
+    "@backstage-community/plugin-tech-insights-backend-module-jsonfc/@backstage/plugin-catalog-node": "^4.0.0",
+    "@backstage-community/plugin-tech-insights-backend/@backstage/backend-defaults": "^0.20.0"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

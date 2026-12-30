@@ -49,6 +49,13 @@ backend.add(import('./githubActions'));
 // Who made which repository, and deleting one's own.
 backend.add(import('./ownRepositories'));
 
+// Which repositories lack a license, code owners or dependency updates.
+backend.add(import('@backstage-community/plugin-tech-insights-backend'));
+backend.add(
+  import('@backstage-community/plugin-tech-insights-backend-module-jsonfc'),
+);
+backend.add(import('./repositoryChecks'));
+
 backend.add(import('@backstage/plugin-permission-backend'));
 backend.add(import('./permissionPolicy'));
 
