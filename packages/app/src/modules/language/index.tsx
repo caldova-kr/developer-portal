@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import {
+  appLanguageApiRef,
   AppRootElementBlueprint,
   createFrontendModule,
+  useApi,
 } from '@backstage/frontend-plugin-api';
 import { Settings } from 'luxon';
-import { useLanguage } from './useLanguage';
 
 export { portalTranslationRef } from './ref';
 export { inLanguage, useLanguage } from './useLanguage';
@@ -12,11 +13,15 @@ export type { Text } from './useLanguage';
 
 /** Tells browsers and screen readers which language the page is in, and plugins that write dates with Luxon. */
 const PageLanguage = () => {
-  const { language } = useLanguage();
+  const api = useApi(appLanguageApiRef);
   useEffect(() => {
-    document.documentElement.lang = language;
-    Settings.defaultLocale = language;
-  }, [language]);
+    // Right when it changes: after the next render, the dates would already be written.
+    const subscription = api.language$().subscribe(({ language }) => {
+      document.documentElement.lang = language;
+      Settings.defaultLocale = language;
+    });
+    return () => subscription.unsubscribe();
+  }, [api]);
   return null;
 };
 

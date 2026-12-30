@@ -10,6 +10,7 @@ import {
   screen,
   within,
 } from '@testing-library/react';
+import { DateTime } from 'luxon';
 import { dependencies } from '../package.json';
 import { parse } from 'yaml';
 import { features } from './App';
@@ -165,7 +166,11 @@ describe('App', () => {
 
   it('switches the language from the menu, titles too, and keeps it', async () => {
     renderAt('/catalog', [{ 'sign-in-page:app': false }]);
-    fireEvent.click(await screen.findByText('English', {}, { timeout: 20000 }));
+    const english = await screen.findByText('English', {}, { timeout: 20000 });
+    const yesterday = () => DateTime.now().minus({ days: 1 }).toRelative();
+    expect(yesterday()).toBe('1일 전');
+    fireEvent.click(english);
+    expect(yesterday()).toBe('1 day ago'); // before anything is drawn again
     expect(await screen.findByText('Relations')).toBeInTheDocument();
     expect(screen.queryByText('관계도')).not.toBeInTheDocument();
     expect(window.localStorage.getItem('language')).toBe('en');

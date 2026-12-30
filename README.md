@@ -43,7 +43,7 @@
 - 카드 이미지: GitHub 의 **Settings → General → Social preview** 에 올린 이미지를 씁니다. 없으면 사이트의 `assets/social-preview.png`, 그것도 없으면 포털이 그린 기본 표지가 나옵니다. 이 포털의 이미지는 `packages/app/public/assets/social-preview.png` 이며, 포털 링크를 Teams 등에 붙였을 때도 이 이미지가 나옵니다(`packages/app/public/index.html` 의 `og:image`)
 - 관계도: 메뉴에서 열면 조직에서 시작합니다(`app-config.yaml` 의 `page:catalog-graph`). 항목을 누르면 그 항목이 중심이 되고, Shift 와 함께 누르면 항목 화면으로 갑니다
 - 언어: 한국어와 영어. 처음에는 한국어이고(`app-config.yaml` 의 `api:app/app-language`), 왼쪽 메뉴와 로그인 화면의 **English** · **한국어**나 **설정 → 일반**에서 바꿉니다. 고른 언어는 브라우저가 기억합니다
-  - 포털이 만든 화면의 문구와 메뉴 이름: `packages/app/src/modules/language/` 의 `ref.ts`(영어)와 `ko.ts`(한국어). 한쪽만 고치면 타입 검사에서 걸립니다. 메뉴 이름을 `app-config.yaml` 의 `title` 로 적으면 두 언어에서 똑같이 나오므로 `titles.ts` 에 적습니다
+  - 포털이 만든 화면의 문구와 메뉴 이름: `packages/app/src/modules/language/` 의 `ref.ts`(영어)와 `ko.ts`(한국어). `ko.ts` 에 빠진 문구는 타입 검사에서 걸리지만, 내용이 서로 다른지는 검사하지 않으므로 두 파일을 함께 고칩니다. 메뉴 이름을 `app-config.yaml` 의 `title` 로 적으면 두 언어에서 똑같이 나오므로 `titles.ts` 에 적습니다
   - 홈 안내, 구성도, 테크 레이더처럼 긴 내용: 그 파일 안에 `{ ko, en }` 으로 나란히 적습니다
   - 어시스턴트: `plugins/assistant/src/translation.ts` 와 `translation.ko.ts`. 답은 질문한 언어로 합니다
   - 리포지토리 점검: 한국어는 `app-config.yaml`, 영어는 `packages/app/src/modules/repositoryChecks/`
