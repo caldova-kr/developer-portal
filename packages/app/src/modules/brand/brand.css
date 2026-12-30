@@ -1,43 +1,45 @@
 /* Backstage UI components take their colours from these variables rather than from the theme in theme.tsx. */
 [data-theme-mode='light'] {
-  --bui-bg-app: #f6f8f7;
+  --bui-bg-app: #f5f8ff;
   --bui-bg-neutral-1: #ffffff;
-  --bui-bg-neutral-2: #eff3f1;
-  --bui-bg-solid: #0a7559;
-  --bui-bg-solid-hover: #075a44;
-  --bui-bg-solid-pressed: #054433;
-  --bui-accent-bg: #0a7559;
-  --bui-accent-bg-hover: #075a44;
-  --bui-fg-primary: #17191c;
-  --bui-fg-secondary: #5a6269;
-  --bui-border-1: #e3e8e6;
-  --bui-border-2: #cfd6d3;
-  --bui-border: #cfd6d3;
+  --bui-bg-neutral-2: #eaf0ff;
+  --bui-bg-solid: #1b5cff;
+  --bui-bg-solid-hover: #0b43d6;
+  --bui-bg-solid-pressed: #08339f;
+  --bui-accent-bg: #1b5cff;
+  --bui-accent-bg-hover: #0b43d6;
+  --bui-fg-primary: #121829;
+  --bui-fg-secondary: #525d78;
+  --bui-border-1: #dfe6f5;
+  --bui-border-2: #c7d2ea;
+  --bui-border: #c7d2ea;
 }
 
 [data-theme-mode='dark'] {
-  --bui-bg-app: #101213;
-  --bui-bg-neutral-1: #1a1d1e;
-  --bui-bg-neutral-2: #25292a;
-  --bui-bg-neutral-3: #303536;
-  --bui-bg-neutral-4: #3b4142;
-  --bui-bg-solid: #4ff0c4;
-  --bui-bg-solid-hover: #92f7dc;
-  --bui-bg-solid-pressed: #92f7dc;
-  --bui-fg-solid: #06281f;
-  --bui-accent-bg: #4ff0c4;
-  --bui-accent-bg-hover: #92f7dc;
-  --bui-accent-fg: #06281f;
-  --bui-fg-primary: #f3f5f4;
-  --bui-fg-secondary: #a9b1af;
-  --bui-border-1: #2d3233;
-  --bui-border-2: #434a4b;
-  --bui-border: #434a4b;
+  --bui-bg-app: #0e111b;
+  --bui-bg-neutral-1: #171c2b;
+  --bui-bg-neutral-2: #222a3f;
+  --bui-bg-neutral-3: #2c3650;
+  --bui-bg-neutral-4: #384463;
+  --bui-bg-solid: #7db4ff;
+  --bui-bg-solid-hover: #a8ceff;
+  --bui-bg-solid-pressed: #a8ceff;
+  --bui-fg-solid: #041a3d;
+  --bui-accent-bg: #7db4ff;
+  --bui-accent-bg-hover: #a8ceff;
+  --bui-accent-fg: #041a3d;
+  --bui-fg-primary: #f3f6ff;
+  --bui-fg-secondary: #a9b5d0;
+  --bui-border-1: #2a3349;
+  --bui-border-2: #414e6e;
+  --bui-border: #414e6e;
 }
 
 :root,
 [data-theme-mode='light'],
 [data-theme-mode='dark'] {
+  /* The logo's own light, for the main button of a page. Dark words on it, in both themes. */
+  --portal-bright: linear-gradient(100deg, #45edbf, #4cd2f5 55%, #6fb6ff);
   --bui-font-regular: 'Pretendard Variable', 'Segoe UI', 'Apple SD Gothic Neo',
     -apple-system, BlinkMacSystemFont, sans-serif;
   --bui-radius-2: 0.5rem;

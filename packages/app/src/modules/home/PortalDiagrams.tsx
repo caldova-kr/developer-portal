@@ -117,7 +117,7 @@ function useLineColors() {
   const dark = useTheme().palette.type === 'dark';
   return {
     flow: dark ? '#a9b8cb' : '#475467',
-    auto: dark ? '#3ccf9f' : '#0b7d5f',
+    auto: dark ? '#3fe6c4' : '#00917f',
     deploy: dark ? '#f5a04c' : '#c2570c',
   };
 }

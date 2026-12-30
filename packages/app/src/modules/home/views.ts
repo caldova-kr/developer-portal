@@ -94,7 +94,7 @@ export interface View {
 export const WIDTH = 1080;
 
 const PEOPLE = '#536174';
-const PORTAL = '#0b7d5f';
+const PORTAL = '#007f73';
 const AZURE = '#0f6cbd';
 const NETWORK = '#254c78';
 const GITHUB = '#6b3fa0';

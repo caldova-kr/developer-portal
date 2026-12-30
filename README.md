@@ -35,8 +35,8 @@
 ## 화면
 
 - 이름: `packages/app/src/modules/brand/Logo.tsx` 의 `SITE_NAME`, `app-config.yaml` 의 `app.title`, `packages/app/public/manifest.json`
-- 로고 · 색: `packages/app/src/modules/brand/`. 색은 `theme.tsx` 의 `COLORS` 에서 밝은 테마와 어두운 테마를 함께 고치고, 같은 값을 `brand.css` 에도 적습니다(Backstage UI 구성 요소용)
-- 항목 화면: `packages/app/src/modules/entityPage/`. 머리글에는 카드와 같은 표지 이미지가 나오고, 그 색이 배경에 번집니다. 표지가 없으면 종류의 색(웹사이트 파랑, 리포지토리 보라, 템플릿 주황, API 분홍)과 아이콘으로 블록 그림을 그리고, 배치는 이름마다 다릅니다(`modules/cover/`). 그 아래 타일의 커밋, 마지막 실행, PR, 이슈, 언어는 보는 사람의 GitHub 로그인으로 그 자리에서 읽습니다(`activity.ts`). 색은 `entityPage.css`, 어떤 항목이 어느 종류인지는 `looks.ts` 에 있습니다
+- 로고 · 색: `packages/app/src/modules/brand/`. 색은 `theme.tsx` 의 `COLORS` 에서 밝은 테마와 어두운 테마를 함께 고치고, 같은 값을 `brand.css` 에도 적습니다(Backstage UI 구성 요소용). 링크와 선택은 파랑, 화면마다 하나인 큰 버튼은 로고의 그라데이션(`--portal-bright`)입니다. 데이터베이스를 켜는 동안의 화면은 `packages/backend/src/database.ts` 에 색이 따로 있습니다
+- 항목 화면: `packages/app/src/modules/entityPage/`. 머리글에는 카드와 같은 표지 이미지가 나오고, 그 색이 배경에 번집니다. 표지가 없으면 종류의 색(웹사이트 하늘, 리포지토리 보라, 템플릿 주황, API 분홍)과 아이콘으로 블록 그림을 그리고, 배치는 이름마다 다릅니다(`modules/cover/`). 그 아래 타일의 커밋, 마지막 실행, PR, 이슈, 언어는 보는 사람의 GitHub 로그인으로 그 자리에서 읽습니다(`activity.ts`). 색은 `entityPage.css`, 어떤 항목이 어느 종류인지는 `looks.ts` 에 있습니다
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9(SIL OFL 1.1). `brand/pretendard/` 에 넣어 두었고, 화면에 쓰인 글자의 조각만 내려받습니다
 - 홈: `packages/app/src/modules/home/`. 안내 문구와 구역 순서(찾기 → 새로 만들기 → API → 등록 → 구성도)는 `guide.ts`, 구성도의 내용(영역 · 노드 · 연결 · 설명)은 `views.ts`, 그리는 방법은 `PortalDiagrams.tsx`, 카탈로그 데이터로 그리는 연결 관계는 `StructureMap.tsx`. 이 코드는 로그인 없이도 내려받을 수 있으므로 리소스 이름이나 주소를 넣지 않습니다
 - 구성도 아이콘: `packages/app/src/modules/home/icons/`. `azure-*` 는 [Azure 아키텍처 아이콘](https://learn.microsoft.com/azure/architecture/icons/)(다이어그램 · 문서 용도로만 사용, 모양 변경 금지), 제품 로고는 [devicon](https://github.com/devicons/devicon)(MIT)과 [simple-icons](https://github.com/simple-icons/simple-icons)(CC0), 나머지는 Material Icons(Apache 2.0)

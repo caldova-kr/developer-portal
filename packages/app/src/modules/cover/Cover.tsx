@@ -22,11 +22,11 @@ export const ICONS: Record<
 
 /** Of the drawing, which is dark in both themes like the pictures people upload. */
 const COLORS: Record<Look, string> = {
-  website: '#3f9bff',
+  website: '#2fc3f5',
   repository: '#8f6bff',
   api: '#f45fb5',
   template: '#ff9838',
-  other: '#4ff0c4',
+  other: '#38d9f0',
 };
 
 const EDGE = 120;

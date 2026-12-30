@@ -14,32 +14,32 @@ import './brand.css';
 const fontFamily =
   '"Pretendard Variable", "Segoe UI", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif';
 
-/** Neutral surfaces with the mint of the logo as the one accent. */
+/** Clear surfaces with a touch of blue, and the blue end of the logo for links and buttons. */
 const COLORS = {
   light: {
-    page: '#f6f8f7',
+    page: '#f5f8ff',
     surface: '#ffffff',
-    hover: '#eff3f1',
-    border: '#e3e8e6',
-    text: '#17191c',
-    muted: '#5a6269',
-    accent: '#0a7559',
-    accentHover: '#075a44',
+    hover: '#eaf0ff',
+    border: '#dfe6f5',
+    text: '#121829',
+    muted: '#525d78',
+    accent: '#1b5cff',
+    accentHover: '#0b43d6',
     accentText: '#ffffff',
-    selected: '#d9f8ec',
-    shadow: '0 1px 2px rgb(20 40 34 / 5%), 0 8px 24px rgb(20 40 34 / 6%)',
+    selected: '#dce8ff',
+    shadow: '0 1px 2px rgb(24 48 110 / 5%), 0 8px 24px rgb(24 48 110 / 6%)',
   },
   dark: {
-    page: '#101213',
-    surface: '#1a1d1e',
-    hover: '#25292a',
-    border: '#2d3233',
-    text: '#f3f5f4',
-    muted: '#a9b1af',
-    accent: '#4ff0c4',
-    accentHover: '#92f7dc',
-    accentText: '#06281f',
-    selected: '#17392f',
+    page: '#0e111b',
+    surface: '#171c2b',
+    hover: '#222a3f',
+    border: '#2a3349',
+    text: '#f3f6ff',
+    muted: '#a9b5d0',
+    accent: '#7db4ff',
+    accentHover: '#a8ceff',
+    accentText: '#041a3d',
+    selected: '#1c3873',
     shadow: 'none',
   },
 };

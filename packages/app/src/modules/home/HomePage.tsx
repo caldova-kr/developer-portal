@@ -53,7 +53,7 @@ const useStyles = makeStyles(theme => {
   const { paper } = theme.palette.background;
   const shadow = dark
     ? 'none'
-    : '0 1px 2px rgb(20 40 34 / 5%), 0 8px 24px rgb(20 40 34 / 6%)';
+    : '0 1px 2px rgb(24 48 110 / 5%), 0 8px 24px rgb(24 48 110 / 6%)';
   const gutter = {
     marginLeft: theme.spacing(5),
     marginRight: theme.spacing(5),
@@ -134,8 +134,8 @@ const useStyles = makeStyles(theme => {
         padding: theme.spacing(1, 2.5),
         border: 0,
         borderRadius: 999,
-        background: theme.palette.primary.main,
-        color: theme.palette.primary.contrastText,
+        background: 'var(--portal-bright)',
+        color: '#041a3d',
         font: 'inherit',
         fontWeight: 600,
         cursor: 'pointer',
@@ -151,12 +151,12 @@ const useStyles = makeStyles(theme => {
     primary: {
       ...pill,
       padding: theme.spacing(1.5, 3),
-      background: '#2fe3b2',
-      color: '#06281f',
+      background: 'var(--portal-bright)',
+      color: '#041a3d',
       fontWeight: 700,
       '&:hover': {
-        background: '#5cf0c8',
-        color: '#06281f',
+        filter: 'brightness(1.08)',
+        color: '#041a3d',
         textDecoration: 'none',
       },
     },
@@ -209,7 +209,7 @@ const useStyles = makeStyles(theme => {
       background: paper,
       boxShadow: dark
         ? `0 0 0 1px ${theme.palette.border}, 0 8px 24px rgb(0 0 0 / 45%)`
-        : '0 1px 2px rgb(20 40 34 / 8%), 0 8px 24px rgb(20 40 34 / 10%)',
+        : '0 1px 2px rgb(24 48 110 / 8%), 0 8px 24px rgb(24 48 110 / 10%)',
       '& a': {
         padding: theme.spacing(1, 2),
         borderRadius: 999,
