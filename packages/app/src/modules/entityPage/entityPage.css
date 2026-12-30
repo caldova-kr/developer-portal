@@ -111,10 +111,24 @@
 .portal-entity .bui-HeaderContent {
   padding-left: calc(var(--bui-space-5, 20px) + 78px);
 }
+/* Backstage UI keeps the title to one line of a fixed height. Beside a cover that cuts longer names off. */
+.portal-entity .bui-HeaderContent {
+  align-items: center;
+}
+.portal-entity .bui-HeaderTitleStack {
+  height: auto;
+}
+.portal-entity .bui-HeaderBreadcrumbs {
+  position: static;
+  transform: none;
+}
 .portal-entity .bui-HeaderTitle {
   font-size: clamp(1.4rem, 2.8cqw, 2.125rem);
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .portal-entity .bui-HeaderTag:last-child .bui-Text {
   color: var(--look);

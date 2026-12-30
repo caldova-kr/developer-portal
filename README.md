@@ -36,11 +36,11 @@
 
 - 이름: `packages/app/src/modules/brand/Logo.tsx` 의 `SITE_NAME`, `app-config.yaml` 의 `app.title`, `packages/app/public/manifest.json`
 - 로고 · 색: `packages/app/src/modules/brand/`. 색은 `theme.tsx` 의 `COLORS` 에서 밝은 테마와 어두운 테마를 함께 고치고, 같은 값을 `brand.css` 에도 적습니다(Backstage UI 구성 요소용)
-- 항목 화면: `packages/app/src/modules/entityPage/`. 머리글에는 카드와 같은 표지 이미지가 나오고, 그 색이 배경에 번집니다. 표지가 없으면 종류의 색을 씁니다(웹사이트 파랑, 리포지토리 보라, 템플릿 주황, API 분홍). 그 아래 타일의 커밋, 마지막 실행, PR, 이슈, 언어는 보는 사람의 GitHub 로그인으로 그 자리에서 읽습니다(`activity.ts`). 색은 `entityPage.css`, 어떤 항목이 어느 종류인지는 `looks.ts` 에 있습니다
+- 항목 화면: `packages/app/src/modules/entityPage/`. 머리글에는 카드와 같은 표지 이미지가 나오고, 그 색이 배경에 번집니다. 표지가 없으면 종류의 색(웹사이트 파랑, 리포지토리 보라, 템플릿 주황, API 분홍)과 아이콘으로 블록 그림을 그리고, 배치는 이름마다 다릅니다(`modules/cover/`). 그 아래 타일의 커밋, 마지막 실행, PR, 이슈, 언어는 보는 사람의 GitHub 로그인으로 그 자리에서 읽습니다(`activity.ts`). 색은 `entityPage.css`, 어떤 항목이 어느 종류인지는 `looks.ts` 에 있습니다
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9(SIL OFL 1.1). `brand/pretendard/` 에 넣어 두었고, 화면에 쓰인 글자의 조각만 내려받습니다
 - 홈: `packages/app/src/modules/home/`. 안내 문구와 구역 순서(찾기 → 새로 만들기 → API → 등록 → 구성도)는 `guide.ts`, 구성도의 내용(영역 · 노드 · 연결 · 설명)은 `views.ts`, 그리는 방법은 `PortalDiagrams.tsx`, 카탈로그 데이터로 그리는 연결 관계는 `StructureMap.tsx`. 이 코드는 로그인 없이도 내려받을 수 있으므로 리소스 이름이나 주소를 넣지 않습니다
 - 구성도 아이콘: `packages/app/src/modules/home/icons/`. `azure-*` 는 [Azure 아키텍처 아이콘](https://learn.microsoft.com/azure/architecture/icons/)(다이어그램 · 문서 용도로만 사용, 모양 변경 금지), 제품 로고는 [devicon](https://github.com/devicons/devicon)(MIT)과 [simple-icons](https://github.com/simple-icons/simple-icons)(CC0), 나머지는 Material Icons(Apache 2.0)
-- 카드 이미지: GitHub 의 **Settings → General → Social preview** 에 올린 이미지를 씁니다. 없으면 사이트의 `assets/social-preview.png`, 그것도 없으면 로고가 나옵니다. 이 포털의 이미지는 `packages/app/public/assets/social-preview.png` 이며, 포털 링크를 Teams 등에 붙였을 때도 이 이미지가 나옵니다(`packages/app/public/index.html` 의 `og:image`)
+- 카드 이미지: GitHub 의 **Settings → General → Social preview** 에 올린 이미지를 씁니다. 없으면 사이트의 `assets/social-preview.png`, 그것도 없으면 포털이 그린 기본 표지가 나옵니다. 이 포털의 이미지는 `packages/app/public/assets/social-preview.png` 이며, 포털 링크를 Teams 등에 붙였을 때도 이 이미지가 나옵니다(`packages/app/public/index.html` 의 `og:image`)
 - 한국어: `packages/app/src/modules/korean/messages.ts`. 없는 문구는 영어로 나옵니다. 문체는 `writing-korean-tech-decks` 스킬의 `korean-style.md` 를 따릅니다
 - 테크 레이더: `packages/app/src/modules/techRadar/radar.ts` 를 고치고 배포합니다. 단계를 바꿀 때는 `history` 맨 앞에 한 줄을 더합니다.
 

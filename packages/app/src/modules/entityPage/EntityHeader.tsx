@@ -1,11 +1,4 @@
-import {
-  ComponentType,
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   Entity,
   RELATION_OWNED_BY,
@@ -43,25 +36,13 @@ import {
   MenuItem,
   MenuTrigger,
 } from '@backstage/ui';
-import ApiIcon from '@material-ui/icons/Extension';
-import TemplateIcon from '@material-ui/icons/FileCopy';
-import WebsiteIcon from '@material-ui/icons/Language';
-import OtherIcon from '@material-ui/icons/Category';
 import OpenIcon from '@material-ui/icons/OpenInNew';
 import MoreIcon from '@material-ui/icons/MoreVert';
 import StarIcon from '@material-ui/icons/Star';
 import NoStarIcon from '@material-ui/icons/StarBorder';
-import RepositoryIcon from '@material-ui/icons/Storage';
-import { Look, lookOf, statusOf } from './looks';
+import { Cover, ICONS, useCover } from '../cover/Cover';
+import { lookOf, statusOf } from './looks';
 import './entityPage.css';
-
-const ICONS: Record<Look, ComponentType<{ fontSize?: 'inherit' }>> = {
-  website: WebsiteIcon,
-  repository: RepositoryIcon,
-  api: ApiIcon,
-  template: TemplateIcon,
-  other: OtherIcon,
-};
 
 export interface MenuEntry {
   node: AppNode;
@@ -126,19 +107,6 @@ function Actions({ entity }: { entity: Entity }) {
       </MenuTrigger>
     </>
   );
-}
-
-/** The social preview set on GitHub, or else the site's own. */
-function useCover(entity: Entity) {
-  const { annotations = {} } = entity.metadata;
-  const site = annotations['portal.caldova-kr/site'];
-  const sources = [
-    annotations['portal.caldova-kr/image'],
-    site && `${site.replace(/\/*([?#].*)?$/, '')}/assets/social-preview.png`,
-  ].filter(Boolean);
-  const [failed, setFailed] = useState<string[]>([]);
-  const src = sources.find(source => !failed.includes(source!));
-  return { src, onError: () => src && setFailed([...failed, src]) };
 }
 
 /** The one thing most people come here for. */
@@ -214,12 +182,11 @@ export function EntityHeader({ tabs, activeTabId }: EntityHeaderLayoutProps) {
         <div className="portal-entity-glow" aria-hidden="true">
           {cover.src && <img src={cover.src} alt="" />}
         </div>
-        {cover.src && (
-          <img
+        {look !== 'other' && ( // people and teams have no cover
+          <Cover
             className="portal-entity-cover"
-            src={cover.src}
-            alt=""
-            onError={cover.onError}
+            entity={entity}
+            cover={cover}
           />
         )}
         <span className="portal-entity-icon" aria-hidden="true">

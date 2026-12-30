@@ -19,6 +19,7 @@ import ReposIcon from '@material-ui/icons/Storage';
 import backstage from './icons/backstage.svg';
 import { GLOW } from '../brand/glow';
 import { LogoMark, Wordmark } from '../brand/Logo';
+import { Cover, useCover } from '../cover/Cover';
 import {
   CATALOG_INFO,
   HERO,
@@ -35,7 +36,6 @@ const CREATED = 'portal.caldova-kr/created-at';
 const PUSHED = 'portal.caldova-kr/pushed-at';
 const OPEN = 'portal.caldova-kr/open-issues';
 const SITE = 'portal.caldova-kr/site';
-const IMAGE = 'portal.caldova-kr/image';
 
 /** The template that makes templates: listed after the others, and not counted. */
 const STARTER = 'new-template';
@@ -316,7 +316,7 @@ const useStyles = makeStyles(theme => {
       margin: theme.spacing(1.25, 1.25, 0),
       borderRadius: 14,
       background: GLOW[theme.palette.type],
-      '& img': { width: '100%', height: '100%', objectFit: 'cover' },
+      '& > *': { width: '100%', height: '100%', objectFit: 'cover' },
     },
     body: { flex: 1, padding: theme.spacing(2.5, 2.5, 1) },
     name: {
@@ -366,33 +366,10 @@ function useTone() {
     ({ '--tone': SECTIONS[id].tone[mode] } as CSSProperties);
 }
 
-/** The social preview set on GitHub, or else the site's own, or else the logo. */
-const Cover = ({ image, site }: { image?: string; site?: string }) => {
-  const [failed, setFailed] = useState(0);
-  const sources = [
-    image,
-    site && new URL('assets/social-preview.png', site).href,
-  ].filter(Boolean);
-  const classes = useStyles();
-  return (
-    <div className={classes.cover}>
-      {sources[failed] ? (
-        <img
-          src={sources[failed]}
-          alt=""
-          loading="lazy"
-          onError={() => setFailed(failed + 1)}
-        />
-      ) : (
-        <LogoMark size={56} />
-      )}
-    </div>
-  );
-};
-
 const RepoCard = ({ entity }: { entity: Entity }) => {
   const classes = useStyles();
   const { annotations = {}, name, title, description } = entity.metadata;
+  const cover = useCover(entity);
   const site = annotations[SITE];
   const pushed = annotations[PUSHED];
   const open = Number(annotations[OPEN] ?? 0);
@@ -402,7 +379,9 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
   );
   return (
     <li className={classes.card}>
-      <Cover image={annotations[IMAGE]} site={site} />
+      <div className={classes.cover}>
+        <Cover entity={entity} cover={cover} lazy />
+      </div>
       <div className={classes.body}>
         <h3 className={classes.name}>
           <Link to={`/catalog/default/component/${name}`}>{title ?? name}</Link>
