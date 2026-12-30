@@ -29,6 +29,8 @@ it.each([
   '```md\n![x](x.png)\n```',
   'Write `[guide](docs/guide.md)` for a link.',
   'As in:\n\n    ![x](x.png)\n',
+  'Call `handlers[name](event)`.',
+  '````md\n```\n[a](b)\n```\n[c](d)\n````',
 ])('leaves %j alone', text => {
   expect(read(text)).toBe(text);
 });
