@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@backstage/core-components';
-import { githubAuthApiRef, useApi } from '@backstage/frontend-plugin-api';
+import {
+  githubAuthApiRef,
+  useApi,
+  useTranslationRef,
+} from '@backstage/frontend-plugin-api';
 import {
   FieldExtensionComponentProps,
   useTemplateSecrets,
@@ -12,6 +16,7 @@ import FormHelperText from '@material-ui/core/FormHelperText';
 import FormLabel from '@material-ui/core/FormLabel';
 import Radio from '@material-ui/core/Radio';
 import RadioGroup from '@material-ui/core/RadioGroup';
+import { portalTranslationRef } from '../language';
 import { checkPersonalAccount, INSTALL } from './account';
 
 type Personal =
@@ -28,6 +33,7 @@ export const RepoOwnerField = ({
 }: FieldExtensionComponentProps<string, { org: string }>) => {
   const org = uiSchema['ui:options']?.org ?? '';
   const github = useApi(githubAuthApiRef);
+  const { t } = useTranslationRef(portalTranslationRef);
   const { setSecrets } = useTemplateSecrets();
   const [personal, setPersonal] = useState<Personal>({ state: 'idle' });
   const [choice, setChoice] = useState<'org' | 'personal'>(
@@ -72,6 +78,18 @@ export const RepoOwnerField = ({
     if (choice === 'personal') choosePersonal();
   });
 
+  const tryAgain = (text: string) => (
+    <Link
+      to="#"
+      onClick={e => {
+        e.preventDefault();
+        choosePersonal();
+      }}
+    >
+      {text}
+    </Link>
+  );
+
   return (
     <FormControl component="fieldset" error={!!rawErrors?.length}>
       <FormLabel component="legend">{schema.title}</FormLabel>
@@ -84,58 +102,41 @@ export const RepoOwnerField = ({
         <FormControlLabel
           value="org"
           control={<Radio color="primary" />}
-          label={`조직 — ${org}`}
+          label={t('repoOwner.organization', { name: org })}
         />
         <FormControlLabel
           value="personal"
           control={<Radio color="primary" />}
           label={
             'login' in personal
-              ? `개인 계정 — ${personal.login}`
-              : '내 개인 계정'
+              ? t('repoOwner.personal', { name: personal.login })
+              : t('repoOwner.mine')
           }
         />
       </RadioGroup>
       {personal.state === 'checking' && (
         <FormHelperText error={false}>
-          <CircularProgress size={12} /> GitHub 계정을 확인하는 중…
+          <CircularProgress size={12} /> {t('repoOwner.checking')}
         </FormHelperText>
       )}
       {personal.state === 'ready' && (
-        <FormHelperText error={false}>
-          본인 계정에 만들어집니다. 사이트 Agent 로그인은 조직 사이트에서만
-          됩니다.
-        </FormHelperText>
+        <FormHelperText error={false}>{t('repoOwner.ready')}</FormHelperText>
       )}
       {personal.state === 'not-installed' && (
         <FormHelperText error>
-          개인 계정에 포털 앱을 한 번 설치해야 합니다.{' '}
-          <Link to={INSTALL}>설치하기</Link> — 계정은 {personal.login}, 범위는
-          All repositories 를 고른 뒤 돌아와{' '}
-          <Link
-            to="#"
-            onClick={e => {
-              e.preventDefault();
-              choosePersonal();
-            }}
-          >
-            다시 확인
-          </Link>
-          을 누르세요.
+          {t('repoOwner.install', {
+            login: personal.login,
+            install: <Link to={INSTALL}>{t('repoOwner.installLink')}</Link>,
+            again: tryAgain(t('repoOwner.again')),
+          })}
         </FormHelperText>
       )}
       {personal.state === 'failed' && (
         <FormHelperText error>
-          계정을 확인하지 못했습니다 ({personal.message}).{' '}
-          <Link
-            to="#"
-            onClick={e => {
-              e.preventDefault();
-              choosePersonal();
-            }}
-          >
-            다시 시도
-          </Link>
+          {t('repoOwner.failed', {
+            message: personal.message,
+            retry: tryAgain(t('repoOwner.retry')),
+          })}
         </FormHelperText>
       )}
     </FormControl>

@@ -1,9 +1,13 @@
 import readmePlugin from '@axis-backstage/plugin-readme/alpha';
+import { Fragment, ReactNode } from 'react';
 import {
   ApiBlueprint,
+  coreExtensionData,
   createFrontendModule,
+  translationApiRef,
 } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
+import { portalTranslationRef, useLanguage } from '../language';
 
 const { factory: apiFactory } = ApiBlueprint.dataRefs;
 
@@ -13,8 +17,12 @@ const api = readmePlugin.getExtension('api:readme').override({
     return [
       apiFactory({
         api: ref,
-        deps: { ...deps, catalogApi: catalogApiRef },
-        factory: ({ catalogApi, ...rest }: any) => {
+        deps: {
+          ...deps,
+          catalogApi: catalogApiRef,
+          translationApi: translationApiRef,
+        },
+        factory: ({ catalogApi, translationApi, ...rest }: any) => {
           const client = factory(rest) as any;
           return {
             getReadmeContent: async (entityRef: string) => {
@@ -26,7 +34,11 @@ const api = readmePlugin.getExtension('api:readme').override({
               const { forPortal } = await import('./forPortal');
               const source =
                 entity?.metadata.annotations?.['backstage.io/source-location'];
-              return [forPortal(text, source), type];
+              const { t } = translationApi.getTranslation(portalTranslationRef);
+              return [
+                forPortal(text, source, name => t(`callouts.${name}`)),
+                type,
+              ];
             },
           };
         },
@@ -35,7 +47,22 @@ const api = readmePlugin.getExtension('api:readme').override({
   },
 });
 
+/** The card reads the README once, and its callouts are named then. */
+const PerLanguage = ({ children }: { children: ReactNode }) => (
+  <Fragment key={useLanguage().language}>{children}</Fragment>
+);
+
+const card = readmePlugin.getExtension('entity-card:readme').override({
+  *factory(original) {
+    const output = original();
+    yield* output;
+    yield coreExtensionData.reactElement(
+      <PerLanguage>{output.get(coreExtensionData.reactElement)}</PerLanguage>,
+    );
+  },
+});
+
 export const readmeModule = createFrontendModule({
   pluginId: 'readme',
-  extensions: [api],
+  extensions: [api, card],
 });

@@ -15,7 +15,7 @@ export async function checkPersonalAccount(
         accept: 'application/vnd.github+json',
       },
     });
-    if (!reply.ok) throw new Error(`GitHub 응답 ${reply.status}`);
+    if (!reply.ok) throw new Error(`GitHub answered ${reply.status}`);
     return reply.json();
   };
   const { login } = await get('/user');

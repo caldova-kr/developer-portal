@@ -1,9 +1,11 @@
+import { mockApis, TestApiProvider } from '@backstage/frontend-test-utils';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { defineAssistantTool } from '@internal/plugin-assistant-react';
 import { z } from 'zod';
 import { callTool } from './callTool';
 import { useConfirm } from './ConfirmDialog';
+import { languageOf } from './GeneratedScreen';
 import { fillTemplateForm, openPage, readPage } from './tools';
 
 const context = () => ({
@@ -88,7 +90,11 @@ describe('confirm dialog', () => {
       declineAll = c.declineAll;
       return c.dialog;
     };
-    render(<Host />);
+    render(
+      <TestApiProvider apis={[mockApis.translation(), mockApis.error()]}>
+        <Host />
+      </TestApiProvider>,
+    );
     let first!: Promise<any>;
     let second!: Promise<any>;
     act(() => {
@@ -108,7 +114,7 @@ describe('confirm dialog', () => {
     expect(await first).toEqual({ confirmed: true, typed: 'o/r' });
 
     await screen.findByText('다음 질문');
-    await userEvent.click(screen.getByRole('button', { name: '취소' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect((await second).confirmed).toBe(false);
 
     let waiting!: Promise<any>[];
@@ -121,4 +127,10 @@ describe('confirm dialog', () => {
       false,
     ]);
   });
+});
+
+it('takes the language of a generated screen from the screen', () => {
+  expect(languageOf('<main lang="en"><h2>개발자 포털</h2></main>')).toBe('en');
+  expect(languageOf('<h2>GitHub 활동</h2>')).toBe('ko');
+  expect(languageOf('<h2 class="제목">Activity</h2>')).toBe('en');
 });

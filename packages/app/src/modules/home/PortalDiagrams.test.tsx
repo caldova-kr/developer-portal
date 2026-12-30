@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { renderInTestApp } from '@backstage/frontend-test-utils';
+import { fireEvent, screen } from '@testing-library/react';
 import { PortalDiagrams } from './PortalDiagrams';
 import { VIEWS } from './views';
 
@@ -24,14 +25,14 @@ it('explains only what is drawn, and keeps every box inside its diagram', () => 
   }
 });
 
-it('moves between tabs with the arrow keys and marks the chosen step', () => {
-  render(<PortalDiagrams>live</PortalDiagrams>);
-  const tabs = screen.getAllByRole('tab');
+it('moves between tabs with the arrow keys and marks the chosen step', async () => {
+  renderInTestApp(<PortalDiagrams>live</PortalDiagrams>);
+  const tabs = await screen.findAllByRole('tab');
   fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
   expect(tabs[1]).toHaveFocus();
   expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
 
-  const step = screen.getByRole('button', { name: /WAF 검사/ });
+  const step = screen.getByRole('button', { name: /WAF check/ });
   fireEvent.click(step);
   expect(step).toHaveAttribute('aria-pressed', 'true');
 

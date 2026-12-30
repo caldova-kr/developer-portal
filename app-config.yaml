@@ -8,32 +8,13 @@ app:
     - catalog-filter:catalog/list:
         config:
           initialFilter: all
-    - page:catalog: { config: { title: 카탈로그 } }
-    - page:scaffolder: { config: { title: 만들기 } }
-    - sub-page:scaffolder/templates: { config: { title: 템플릿 } }
-    - sub-page:scaffolder/tasks: { config: { title: 실행 기록 } }
-    - sub-page:scaffolder/actions: { config: { title: 액션 } }
-    - sub-page:scaffolder/editor: { config: { title: 템플릿 편집기 } }
-    - sub-page:scaffolder/templating-extensions:
-        { config: { title: 템플릿 함수 } }
-    - page:api-docs: { config: { title: API } }
+    # Titles are not set here: they would be the same in every language. They are in modules/language.
     # From the menu there is no entity to start at, and the page would be empty: start at the organization.
     - page:catalog-graph:
         config:
-          title: 관계도
           rootEntityRefs: ['group:default/caldova-kr']
           maxDepth: 2
           showFilters: false # a button opens them, and the graph has the room
-    - page:catalog-import: { config: { title: 기존 항목 등록 } }
-    - page:announcements: { config: { title: 공지 } }
-    - page:user-settings: { config: { title: 설정 } }
-    - page:catalog/entity: { config: { title: 카탈로그 } }
-    - entity-content:catalog/overview: { config: { title: 개요 } }
-    - entity-content:api-docs/apis: { config: { title: API } }
-    - entity-content:api-docs/definition: { config: { title: API 정의 } }
-    - sub-page:user-settings/general: { config: { title: 일반 } }
-    - sub-page:user-settings/auth-providers: { config: { title: 계정 연결 } }
-    - sub-page:user-settings/feature-flags: { config: { title: 실험 기능 } }
     - api:app/app-language:
         config:
           availableLanguages: [ko, en]
@@ -76,10 +57,6 @@ app:
     - entity-content:tech-insights/scorecards-content: false
     # Lists only what passes every check, until its filter is changed.
     - page:tech-insights: false
-    - page:tech-radar:
-        config:
-          title: 테크 레이더
-          pageTitle: 무엇을 쓰고, 무엇을 살펴보나
 
 organization:
   name: caldova-kr
@@ -179,6 +156,7 @@ techInsights:
       cadence: '*/10 * * * *'
       lifecycle: { maxItems: 1 }
   factChecker:
+    # Their English is in packages/app/src/modules/repositoryChecks.
     checks:
       license:
         type: json-rules-engine

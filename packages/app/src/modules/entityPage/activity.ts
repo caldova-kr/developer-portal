@@ -3,13 +3,23 @@ const WEEK = 7 * 86_400_000;
 
 export type RunState = 'success' | 'warning' | 'danger' | 'info';
 
+/** The names of these are in modules/language. */
+export type RunResult =
+  | 'running'
+  | 'success'
+  | 'failed'
+  | 'cancelled'
+  | 'skipped'
+  | 'approval'
+  | 'done';
+
 export interface Activity {
   /** Commits to the default branch, a week each, the oldest first. */
   weeks: number[];
   pullRequests: number;
   issues: number;
   languages: Array<{ name: string; color: string; share: number }>;
-  run?: { state: RunState; label: string; at: string; url: string };
+  run?: { state: RunState; result: RunResult; at: string; url: string };
 }
 
 /** GitHub counts each week, so that a busy repository is not cut off at its hundredth commit. */
@@ -31,23 +41,23 @@ export function toRun(run: any): Activity['run'] {
   if (!run) return undefined;
   const base = { at: run.updated_at, url: run.html_url };
   if (run.status !== 'completed') {
-    return { ...base, state: 'info', label: '진행 중' };
+    return { ...base, state: 'info', result: 'running' };
   }
   switch (run.conclusion) {
     case 'success':
-      return { ...base, state: 'success', label: '성공' };
+      return { ...base, state: 'success', result: 'success' };
     case 'failure':
     case 'timed_out':
     case 'startup_failure':
-      return { ...base, state: 'danger', label: '실패' };
+      return { ...base, state: 'danger', result: 'failed' };
     case 'cancelled':
-      return { ...base, state: 'info', label: '취소됨' };
+      return { ...base, state: 'info', result: 'cancelled' };
     case 'skipped':
-      return { ...base, state: 'info', label: '건너뜀' };
+      return { ...base, state: 'info', result: 'skipped' };
     case 'action_required':
-      return { ...base, state: 'warning', label: '승인 필요' };
+      return { ...base, state: 'warning', result: 'approval' };
     default:
-      return { ...base, state: 'info', label: '완료' };
+      return { ...base, state: 'info', result: 'done' };
   }
 }
 

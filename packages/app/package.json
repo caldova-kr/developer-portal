@@ -16,6 +16,7 @@
   "dependencies": {
     "@axis-backstage/plugin-readme": "^0.19.5",
     "@backstage-community/plugin-announcements": "^3.0.1",
+    "@backstage-community/plugin-announcements-react": "^0.33.1",
     "@backstage-community/plugin-github-actions": "^1.7.1",
     "@backstage-community/plugin-github-issues": "^1.7.1",
     "@backstage-community/plugin-github-pull-requests-board": "^1.7.1",
@@ -48,6 +49,7 @@
     "@material-ui/core": "^4.12.2",
     "@material-ui/icons": "^4.9.1",
     "@roadiehq/backstage-plugin-github-insights": "^3.7.0",
+    "luxon": "^3.0.0",
     "mdast-util-from-markdown": "^2.0.0",
     "react": "^18.0.2",
     "react-dom": "^18.0.2",

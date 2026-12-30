@@ -52,21 +52,27 @@ describe('repositories', () => {
       return [spec?.type, metadata.links?.[0].title];
     };
     const guide = 'https://someone.github.io/guide/sample/';
-    expect(kindOf(guide)).toEqual(['repository', '관련 문서']);
+    expect(kindOf(guide)).toEqual([
+      'repository',
+      'someone.github.io/guide/sample',
+    ]);
     expect(kindOf('https://other.github.io/sample/')).toEqual([
       'repository',
-      '관련 문서',
+      'other.github.io/sample',
     ]);
     expect(kindOf('https://someone.github.io/Sample/')).toEqual([
       'website',
-      '사이트',
+      'someone.github.io/Sample',
     ]);
     expect(kindOf('https://someone.github.io/', 'someone.github.io')).toEqual([
       'website',
-      '사이트',
+      'someone.github.io',
     ]);
-    expect(kindOf('https://sample.example/')).toEqual(['website', '사이트']);
-    expect(kindOf('https://')).toEqual(['repository', 'GitHub 레포']);
+    expect(kindOf('https://sample.example/')).toEqual([
+      'website',
+      'sample.example',
+    ]);
+    expect(kindOf('https://')).toEqual(['repository', 'GitHub']);
   });
 
   it('always produces names and tags the catalog accepts', () => {

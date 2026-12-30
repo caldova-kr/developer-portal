@@ -1,5 +1,10 @@
-import { placeOf, suggestionsFor } from './place';
+import { mockApis } from '@backstage/frontend-test-utils';
+import { placeOf as placeIn, suggestionsFor } from './place';
 import { screenResults } from './screenResults';
+import { assistantTranslationRef } from './translation';
+
+const { t } = mockApis.translation().getTranslation(assistantTranslationRef);
+const placeOf = (path: string, search = '') => placeIn(path, search, t);
 
 describe('placeOf', () => {
   it('knows what is shown from the address', () => {
@@ -11,10 +16,10 @@ describe('placeOf', () => {
     expect(placeOf('/create/templates/default/event-notes').entityRef).toBe(
       'template:default/event-notes',
     );
-    expect(placeOf('/create/tasks/1').label).toBe('템플릿 실행 기록');
+    expect(placeOf('/create/tasks/1').label).toBe('Template run');
     expect(placeOf('/catalog', '?a=1')).toEqual({
       path: '/catalog?a=1',
-      label: '카탈로그',
+      label: 'Catalog',
     });
     expect(placeOf('/catalog/default/component/%E0%A4%A').label).toBe(
       '%E0%A4%A',
@@ -23,12 +28,14 @@ describe('placeOf', () => {
 
   it('suggests what fits the page', () => {
     const titles = (path: string) =>
-      suggestionsFor(placeOf(path)).map(s => s.title);
-    expect(titles('/')).toContain('포털을 한눈에');
+      suggestionsFor(placeOf(path), t).map(s => s.title);
+    expect(titles('/')).toContain('The portal at a glance');
     expect(titles('/catalog/default/template/x')).toContain(
-      '이 템플릿으로 만들기',
+      'Use this template',
     );
-    expect(titles('/catalog/default/component/x')).toContain('요즘 어떤가');
+    expect(titles('/catalog/default/component/x')).toContain('How it is doing');
+    const [first] = suggestionsFor(placeOf('/catalog/default/api/data'), t);
+    expect(first.message).toContain('the API data');
   });
 });
 

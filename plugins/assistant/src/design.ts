@@ -4,9 +4,9 @@ import type { Theme } from '@material-ui/core/styles';
 export const SCREEN_TOOL = `Show the user a screen you write yourself: a dashboard, chart, graph, comparison, timeline, form or anything else that fits. It runs in a sandboxed frame and stays in the conversation. The result says whether your code ran; if it did not, correct it and call this again.
 
 Write the parameters in exactly this order:
-1. initialHeight and placeholderMessages (one or two short Korean lines, shown meanwhile)
+1. initialHeight and placeholderMessages (one or two short lines, shown meanwhile, in the language of the conversation)
 2. css: all styles
-3. html: the content of the body, without <script>, <style> or <link>
+3. html: the content of the body, without <script>, <style> or <link>. Put lang="ko" or lang="en" on the first element, the language of the conversation
 4. jsFunctions: function and const declarations only, no calls. Valid JavaScript: check every template literal, quote and bracket.
 5. jsExpressions: calls that start things, one per item, e.g. "drawChart()"
 Both run once the page is ready: do not wait for load events, and attach handlers in the first expression only. Every control does something the user can see.
@@ -32,9 +32,9 @@ Pick what fits the question, and do not repeat the same layout: force graph or a
 
 ## Look
 - Use the CSS variables that are set: --bg --surface --text --muted --border --accent --accent-2 --good --warn --bad, and --c1 to --c8 for series. They follow the light or dark theme. In JavaScript read them with getComputedStyle(document.documentElement).
-- Transparent page background. Surfaces with a 1px border and 10px radius. 13-14px text, tabular numbers, Korean labels. Short transitions; animate the first drawing once.
+- Transparent page background. Surfaces with a 1px border and 10px radius. 13-14px text, tabular numbers, labels in the language of the conversation. Short transitions; animate the first drawing once.
 - Interactive by default: tooltips, hover emphasis, filters that change the drawing. Everything clickable is a <button> or <a>, usable by keyboard, with a visible focus.
-- Say what a chart shows in its heading, and show units. For missing data write 없음, do not guess.`;
+- Say what a chart shows in its heading, and show units. For missing data say that there is none, do not guess.`;
 
 /** The portal's own colours, so that a generated screen looks like a part of it. */
 export function themeVariables(palette: Theme['palette']): string {

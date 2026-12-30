@@ -9,7 +9,11 @@ import {
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Progress } from '@backstage/core-components';
-import { identityApiRef, useApi } from '@backstage/frontend-plugin-api';
+import {
+  identityApiRef,
+  useApi,
+  useTranslationRef,
+} from '@backstage/frontend-plugin-api';
 import { useTheme } from '@material-ui/core/styles';
 import {
   assistantApiRef,
@@ -18,6 +22,7 @@ import {
 import { placeOf } from './place';
 import { onlyHere } from './screens';
 import { ASSISTANT_ROOT } from './tools';
+import { assistantTranslationRef } from './translation';
 import './assistant.css';
 
 // CopilotKit is large. Nobody loads it who does not open the assistant.
@@ -30,6 +35,7 @@ const isWriting = (target: EventTarget | null) =>
   !target.closest(`[${ASSISTANT_ROOT}]`);
 
 export function Assistant({ tools }: { tools: AssistantTool[] }) {
+  const { t } = useTranslationRef(assistantTranslationRef);
   const entry = useApi(assistantApiRef);
   const identity = useApi(identityApiRef);
   const navigate = useNavigate();
@@ -134,28 +140,28 @@ export function Assistant({ tools }: { tools: AssistantTool[] }) {
           '--assistant-accent': palette.primary.main,
         } as CSSProperties
       }
-      aria-label="어시스턴트"
+      aria-label={t('title')}
       data-mode={mode}
       hidden={!open}
     >
       <header className="portal-assistant-header">
         <h2 ref={heading} tabIndex={-1}>
-          어시스턴트
+          {t('title')}
         </h2>
         <button
           type="button"
           onClick={() => setConversation(crypto.randomUUID())}
         >
-          새 대화
+          {t('newConversation')}
         </button>
         <button
           type="button"
           onClick={() => setMode(mode === 'full' ? 'panel' : 'full')}
         >
-          {mode === 'full' ? '옆에 두기' : '전체 화면'}
+          {t(mode === 'full' ? 'beside' : 'full')}
         </button>
         <button type="button" onClick={() => setMode('closed')}>
-          닫기
+          {t('close')}
         </button>
       </header>
       <Suspense fallback={<Progress />}>
@@ -163,7 +169,7 @@ export function Assistant({ tools }: { tools: AssistantTool[] }) {
           tools={tools}
           conversation={conversation}
           navigate={show}
-          place={placeOf(pathname, search)}
+          place={placeOf(pathname, search, t)}
           prompt={prompt}
           onAsked={onAsked}
         />

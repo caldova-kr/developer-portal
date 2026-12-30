@@ -10,6 +10,7 @@ import {
   screen,
   within,
 } from '@testing-library/react';
+import { DateTime } from 'luxon';
 import { dependencies } from '../package.json';
 import { parse } from 'yaml';
 import { features } from './App';
@@ -64,20 +65,27 @@ describe('App', () => {
   beforeAll(() => {
     expect(discoverPlugins()).toBeGreaterThan(5);
     window.fetch = jest.fn(
-      async () =>
+      async (input: any) =>
         new Response(
-          JSON.stringify({
-            items: [],
-            totalItems: 0,
-            facets: {},
-            pageInfo: {},
-            results: [],
-          }),
+          JSON.stringify(
+            /announcements\/(categories|tags)/.test(String(input.url ?? input))
+              ? []
+              : {
+                  items: [],
+                  totalItems: 0,
+                  facets: {},
+                  pageInfo: {},
+                  results: [],
+                },
+          ),
           { headers: { 'content-type': 'application/json' } },
         ),
     ) as any;
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    window.localStorage.removeItem('language');
+  });
 
   it('asks for GitHub sign-in first', async () => {
     renderAt('/', []);
@@ -114,6 +122,61 @@ describe('App', () => {
     },
     60000,
   );
+
+  // Whatever is still Korean here was written without a translation, or a title in app-config.yaml.
+  it.each([
+    ['/', 'Repositories and sites'],
+    ['/catalog', 'caldova-kr Catalog'],
+    ['/tech-radar', 'What we use, and what we are looking at'],
+    ['/create', 'Template editor'],
+    ['/create/tasks', 'Task ID'],
+    ['/create/editor', 'Template editor'],
+    ['/settings', 'Theme'],
+    ['/search', 'Search'],
+    ['/api-docs', 'APIs'],
+    ['/catalog-graph', 'Click to change active node'],
+    ['/catalog-import', 'Register an existing component'],
+    ['/announcements', 'No announcements found.'],
+  ])(
+    'shows %s in English',
+    async (path, content) => {
+      window.localStorage.setItem('language', 'en');
+      renderAt(path, [{ 'sign-in-page:app': false }]);
+      await screen.findByText('한국어', {}, { timeout: 20000 });
+      await new Promise(done => setTimeout(done, 1500));
+      const main = document.body.cloneNode(true) as HTMLElement;
+      main.querySelector('nav')?.remove();
+      expect(main.textContent).toContain(content);
+      expect(main.textContent).not.toMatch(
+        /No API factory available|Error in |Error:|No entity selected/,
+      );
+      expect(document.documentElement.lang).toBe('en');
+      const named = ['aria-label', 'title', 'placeholder'].flatMap(name =>
+        [...document.querySelectorAll(`[${name}]`)].map(e =>
+          e.getAttribute(name),
+        ),
+      );
+      const words = [document.body.textContent, ...named]
+        .join('\n')
+        .replaceAll('한국어', ''); // the way back
+      expect(words.match(/.{0,20}[가-힣]+.{0,20}/g)).toBeNull();
+    },
+    60000,
+  );
+
+  it('switches the language from the menu, titles too, and keeps it', async () => {
+    renderAt('/catalog', [{ 'sign-in-page:app': false }]);
+    const english = await screen.findByText('English', {}, { timeout: 20000 });
+    const yesterday = () => DateTime.now().minus({ days: 1 }).toRelative();
+    expect(yesterday()).toBe('1일 전');
+    fireEvent.click(english);
+    expect(yesterday()).toBe('1 day ago'); // before anything is drawn again
+    expect(await screen.findByText('Relations')).toBeInTheDocument();
+    expect(screen.queryByText('관계도')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('language')).toBe('en');
+    fireEvent.click(screen.getByText('한국어'));
+    expect(await screen.findByText('관계도')).toBeInTheDocument();
+  }, 60000);
 
   // The header is our own, and the catalog does not hand it the menu.
   it('shows the kind, the state and the whole menu of an entity', async () => {
@@ -248,6 +311,11 @@ describe('App', () => {
     ];
     window.fetch = jest.fn(async (input: any, init: any) => {
       const url = String(input.url ?? input);
+      if (url.includes('/api/readme/')) {
+        return new Response('> [!NOTE]\n> Read this.', {
+          headers: { 'content-type': 'text/markdown' },
+        });
+      }
       const answer = answers.find(([pattern]) => pattern.test(url));
       return answer
         ? new Response(JSON.stringify(answer[1]), {
@@ -268,6 +336,11 @@ describe('App', () => {
       ).toBeInTheDocument();
       expect(await screen.findByText('라이선스', {}, wait)).toBeInTheDocument();
       expect(screen.queryByText('GitHub Insights')).not.toBeInTheDocument();
+
+      expect(await screen.findByText('참고', {}, wait)).toBeInTheDocument();
+      fireEvent.click(screen.getByText('English'));
+      expect(await screen.findByText('Note', {}, wait)).toBeInTheDocument();
+      expect(await screen.findByText('License', {}, wait)).toBeInTheDocument();
     } finally {
       window.fetch = plain;
     }
@@ -279,7 +352,9 @@ describe('App', () => {
     renderAt('/', signedIn);
     fireEvent.click(await screen.findByLabelText('메뉴 접기', {}, wait));
     expect(await screen.findByLabelText('메뉴 펼쳐 두기')).toBeInTheDocument();
-    expect(screen.getByLabelText('홈')).toHaveAttribute('href', '/');
+    for (const home of screen.getAllByLabelText('홈')) {
+      expect(home).toHaveAttribute('href', '/');
+    }
     cleanup();
 
     renderAt('/', signedIn);

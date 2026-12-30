@@ -3,7 +3,8 @@ import { forPortal } from './forPortal';
 const SOURCE = 'url:https://github.com/a/b/tree/main/';
 const RAW = 'https://raw.githubusercontent.com/a/b/main';
 const BLOB = 'https://github.com/a/b/blob/main';
-const read = (text: string) => forPortal(text, SOURCE);
+const nameOf = (callout: string) => callout.toUpperCase();
+const read = (text: string) => forPortal(text, SOURCE, nameOf);
 
 it.each([
   ['![x](docs/x.png "t")', `![x](${RAW}/docs/x.png "t")`],
@@ -37,19 +38,23 @@ it.each([
 
 it('names callouts', () => {
   expect(read('> [!IMPORTANT]\n> Read this.')).toBe(
-    '> **중요**\\\n> Read this.',
+    '> **IMPORTANT**\\\n> Read this.',
   );
-  expect(read('> [!NOTE] \n> Read this.')).toBe('> **참고**\\\n> Read this.');
+  expect(read('> [!NOTE] \n> Read this.')).toBe('> **NOTE**\\\n> Read this.');
   expect(read('> [!NOTE]\n>\n> Read this.')).toBe(
-    '> **참고**\n>\n> Read this.',
+    '> **NOTE**\n>\n> Read this.',
   );
 });
 
 it('reads a branch with slashes, and no other hosts', () => {
   expect(
-    forPortal('![x](x.png)', 'url:https://github.com/a/b/tree/release/2026/'),
+    forPortal(
+      '![x](x.png)',
+      'url:https://github.com/a/b/tree/release/2026/',
+      nameOf,
+    ),
   ).toBe('![x](https://raw.githubusercontent.com/a/b/release/2026/x.png)');
   expect(
-    forPortal('![x](x.png)', 'url:https://gitlab.com/a/b/tree/main/'),
+    forPortal('![x](x.png)', 'url:https://gitlab.com/a/b/tree/main/', nameOf),
   ).toBe('![x](x.png)');
 });

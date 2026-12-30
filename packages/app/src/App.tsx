@@ -6,6 +6,8 @@ import { entityPageModule } from './modules/entityPage';
 import { githubAuthModule } from './modules/githubAuth';
 import { homePlugin } from './modules/home';
 import { koreanModule } from './modules/korean';
+import { languageModule } from './modules/language';
+import { titleModules } from './modules/language/titles';
 import { navModule } from './modules/nav';
 import { readmeModule } from './modules/readme';
 import { repoOwnerModule } from './modules/repoOwner';
@@ -20,6 +22,7 @@ export const features = [
   githubAuthModule,
   homePlugin,
   koreanModule,
+  languageModule,
   navModule,
   readmeModule,
   repoOwnerModule,
@@ -27,6 +30,7 @@ export const features = [
   signInModule,
   techRadarModule,
   themeModule,
+  ...titleModules,
 ];
 
 export default createApp({ features });

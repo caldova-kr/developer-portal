@@ -7,7 +7,7 @@ import {
 } from 'react';
 import type { Entity } from '@backstage/catalog-model';
 import { CodeSnippet, Link, Progress } from '@backstage/core-components';
-import { useApi } from '@backstage/frontend-plugin-api';
+import { useApi, useTranslationRef } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { assistantApiRef } from '@internal/plugin-assistant-react';
 import { makeStyles, useTheme } from '@material-ui/core/styles';
@@ -22,6 +22,7 @@ import { PANEL } from '../brand/panel';
 import { PortalBlocks } from '../cover/Drawing';
 import { Cover, useCover } from '../cover/Cover';
 import { githubOf, pathOf, siteOf } from '../entityPage/links';
+import { portalTranslationRef, useLanguage } from '../language';
 import {
   CATALOG_INFO,
   HERO,
@@ -374,6 +375,8 @@ function useTone() {
 
 const RepoCard = ({ entity }: { entity: Entity }) => {
   const classes = useStyles();
+  const { t } = useTranslationRef(portalTranslationRef);
+  const { language } = useLanguage();
   const { annotations = {}, name, title, description } = entity.metadata;
   const cover = useCover(entity);
   const site = siteOf(entity);
@@ -392,18 +395,20 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
         <p className={classes.text}>{description}</p>
       </div>
       <div className={classes.links}>
-        {site && <Link to={site}>사이트</Link>}
+        {site && <Link to={site}>{t('home.site')}</Link>}
         {github && <Link to={github}>GitHub</Link>}
         {github && open > 0 && (
-          <Link to={`${github}/issues`}>이슈 · PR {open}</Link>
+          <Link to={`${github}/issues`}>
+            {t('home.open', { number: String(open) })}
+          </Link>
         )}
         {pushed && (
           <time
             className={classes.count}
             dateTime={pushed}
-            title={new Date(pushed).toLocaleString('ko-KR')}
+            title={new Date(pushed).toLocaleString(language)}
           >
-            {ago(pushed)}
+            {ago(pushed, language)}
           </time>
         )}
       </div>
@@ -413,6 +418,7 @@ const RepoCard = ({ entity }: { entity: Entity }) => {
 
 const TemplateCard = ({ entity, used }: { entity: Entity; used?: number }) => {
   const classes = useStyles();
+  const { t } = useTranslationRef(portalTranslationRef);
   const { name, namespace = 'default', title, description } = entity.metadata;
   return (
     <li
@@ -425,10 +431,14 @@ const TemplateCard = ({ entity, used }: { entity: Entity; used?: number }) => {
         <p className={classes.text}>{description}</p>
       </div>
       <div className={classes.links}>
-        <Link to={`/create/templates/${namespace}/${name}`}>새로 만들기</Link>
-        <Link to={pathOf(entity)}>상세 정보</Link>
+        <Link to={`/create/templates/${namespace}/${name}`}>
+          {t('home.make')}
+        </Link>
+        <Link to={pathOf(entity)}>{t('home.details')}</Link>
         {used !== undefined && (
-          <span className={classes.count}>재사용 {used}회</span>
+          <span className={classes.count}>
+            {t('home.used', { number: String(used) })}
+          </span>
         )}
       </div>
     </li>
@@ -437,6 +447,7 @@ const TemplateCard = ({ entity, used }: { entity: Entity; used?: number }) => {
 
 const ApiCard = ({ entity, by }: { entity: Entity; by?: Entity }) => {
   const classes = useStyles();
+  const { t } = useTranslationRef(portalTranslationRef);
   const { name, title, description } = entity.metadata;
   return (
     <li className={classes.card}>
@@ -445,10 +456,10 @@ const ApiCard = ({ entity, by }: { entity: Entity; by?: Entity }) => {
         <p className={classes.text}>{description}</p>
       </div>
       <div className={classes.links}>
-        <Link to={`${pathOf(entity)}/definition`}>API 정의</Link>
+        <Link to={`${pathOf(entity)}/definition`}>{t('home.definition')}</Link>
         {by && (
           <span className={classes.count}>
-            제공:{' '}
+            {t('home.providedBy')}{' '}
             <Link to={pathOf(by)}>{by.metadata.title ?? by.metadata.name}</Link>
           </span>
         )}
@@ -469,6 +480,8 @@ const Section = ({
 }) => {
   const classes = useStyles();
   const tone = useTone();
+  const { t } = useTranslationRef(portalTranslationRef);
+  const { say } = useLanguage();
   const { title, lead } = SECTIONS[id];
   const Icon = ICONS[id];
   return (
@@ -482,10 +495,10 @@ const Section = ({
         <span className={classes.icon} aria-hidden="true">
           <Icon fontSize="small" />
         </span>
-        <h2 id={`${id}-title`}>{title}</h2>
-        {all && <Link to={all}>전체 보기</Link>}
+        <h2 id={`${id}-title`}>{say(title)}</h2>
+        {all && <Link to={all}>{t('home.all')}</Link>}
       </div>
-      <p className={classes.sectionLead}>{lead}</p>
+      <p className={classes.sectionLead}>{say(lead)}</p>
       {children}
     </section>
   );
@@ -495,6 +508,8 @@ const Section = ({
 const AskBox = () => {
   const classes = useStyles();
   const assistant = useApi(assistantApiRef);
+  const { t } = useTranslationRef(portalTranslationRef);
+  const { say } = useLanguage();
   const [question, setQuestion] = useState('');
   return (
     <form
@@ -506,19 +521,21 @@ const AskBox = () => {
       }}
     >
       <input
-        aria-label="어시스턴트에게 묻기"
-        placeholder={HERO.ask}
+        aria-label={t('home.ask')}
+        placeholder={say(HERO.ask)}
         value={question}
         maxLength={2000}
         onChange={event => setQuestion(event.target.value)}
       />
-      <button type="submit">묻기</button>
+      <button type="submit">{t('home.send')}</button>
     </form>
   );
 };
 
 export const HomePage = () => {
   const classes = useStyles();
+  const { t } = useTranslationRef(portalTranslationRef);
+  const { say } = useLanguage();
   const tone = useTone();
   const catalog = useApi(catalogApiRef);
   const [items, setItems] = useState<Entity[] | Error>();
@@ -558,7 +575,7 @@ export const HomePage = () => {
     <>
       {!items && <Progress />}
       {items instanceof Error && (
-        <p>목록을 불러오지 못했습니다: {items.message}</p>
+        <p>{t('home.failed', { message: items.message })}</p>
       )}
     </>
   );
@@ -569,9 +586,10 @@ export const HomePage = () => {
         <div>
           <Wordmark fontSize={20} />
           <h1 className={classes.title}>
-            {HERO.title} <span className={classes.accent}>{HERO.accent}</span>
+            {say(HERO.title)}{' '}
+            <span className={classes.accent}>{say(HERO.accent)}</span>
           </h1>
-          <p className={classes.lead}>{HERO.lead}</p>
+          <p className={classes.lead}>{say(HERO.lead)}</p>
           <AskBox />
           <div className={classes.actions}>
             {HERO.links.map((link, n) => (
@@ -581,7 +599,7 @@ export const HomePage = () => {
                 className={n === 0 ? classes.primary : classes.secondary}
                 underline="none"
               >
-                {link.title}
+                {say(link.title)}
               </Link>
             ))}
             <Link
@@ -600,10 +618,10 @@ export const HomePage = () => {
           <PortalBlocks width={380} />
         </div>
       </header>
-      <nav className={classes.jump} aria-label="이 페이지의 내용">
+      <nav className={classes.jump} aria-label={t('home.contents')}>
         {(Object.keys(SECTIONS) as SectionId[]).map(id => (
           <a key={id} href={`#${id}`} style={tone(id)}>
-            {SECTIONS[id].title}
+            {say(SECTIONS[id].title)}
             {totals[id] !== undefined && <span>{totals[id]}</span>}
           </a>
         ))}
@@ -634,16 +652,20 @@ export const HomePage = () => {
       <Section id="register">
         <ul className={classes.steps}>
           {REGISTER.map(item => (
-            <li key={item.title} className={classes.step}>
-              <h3 className={classes.name}>{item.title}</h3>
-              <p className={classes.text}>{item.text}</p>
-              <Link to={item.to}>{item.link}</Link>
+            <li key={say(item.to)} className={classes.step}>
+              <h3 className={classes.name}>{say(item.title)}</h3>
+              <p className={classes.text}>{say(item.text)}</p>
+              <Link to={say(item.to)}>{say(item.link)}</Link>
             </li>
           ))}
         </ul>
         <details className={classes.details}>
-          <summary>catalog-info.yaml 예시</summary>
-          <CodeSnippet text={CATALOG_INFO} language="yaml" showCopyCodeButton />
+          <summary>{t('home.example')}</summary>
+          <CodeSnippet
+            text={say(CATALOG_INFO)}
+            language="yaml"
+            showCopyCodeButton
+          />
         </details>
       </Section>
       <Section id="diagrams">
@@ -658,16 +680,13 @@ export const HomePage = () => {
       </Section>
       <section className={classes.section}>
         <div className={classes.heading}>
-          <h2>Backstage 참고 자료</h2>
+          <h2>{t('home.references')}</h2>
         </div>
-        <p className={classes.text}>
-          이 포털은 오픈 소스 개발자 포털인 Backstage로 만들었습니다. 템플릿과
-          카탈로그 파일은 Backstage 형식을 그대로 씁니다.
-        </p>
+        <p className={classes.text}>{t('home.about')}</p>
         <ul className={classes.references}>
           {REFERENCES.map(item => (
             <li key={item.to}>
-              <Link to={item.to}>{item.title}</Link>
+              <Link to={item.to}>{say(item.title)}</Link>
             </li>
           ))}
         </ul>

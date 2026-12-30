@@ -19,7 +19,7 @@
 - 구성원 개인 계정의 공개 리포지토리: `caldova-portal` 토픽을 붙이면 등록. 포털에서 만들면 자동으로 붙습니다
 - 그 밖의 사이트와 API: `catalog-info.yaml` 의 주소를 **기존 항목 등록**에 입력. 홈과 항목 화면에 자동 등록된 것과 똑같이 나옵니다. 사이트 같은 Component 는 `github.com/project-slug` 주석을 적으면 현황 타일도 나옵니다
 - 비공개 리포지토리는 자동으로 등록되지 않습니다
-- 종류: GitHub Pages 나 홈페이지 주소가 있으면 웹사이트, 없으면 리포지토리입니다. 홈페이지가 다른 리포지토리의 GitHub Pages 이면 웹사이트로 보지 않고 **관련 문서**로 연결합니다
+- 종류: GitHub Pages 나 홈페이지 주소가 있으면 웹사이트, 없으면 리포지토리입니다. 홈페이지가 다른 리포지토리의 GitHub Pages 이면 웹사이트로 보지 않고 링크로만 보여 줍니다
 - 카탈로그에 보일 이름을 바꾸려면 `app-config.yaml` 의 `portal.components` 에 `title` 을 적습니다
 - 조직의 API: `catalog/apis.yaml` 에 정의하고, 제공하는 리포지토리는 `app-config.yaml` 의 `portal.components` 에 적습니다
 
@@ -34,7 +34,7 @@
 
 ## 화면
 
-- 이름: `packages/app/src/modules/brand/Logo.tsx` 의 `SITE_NAME`, `app-config.yaml` 의 `app.title`, `packages/app/public/manifest.json`
+- 이름: `packages/app/src/modules/language/` 의 `siteName`, `app-config.yaml` 의 `app.title`, `packages/app/public/manifest.json`
 - 로고 · 색: `packages/app/src/modules/brand/`. 색은 `theme.tsx` 의 `COLORS` 에서 밝은 테마와 어두운 테마를 함께 고치고, 같은 값을 `brand.css` 에도 적습니다(Backstage UI 구성 요소용). 링크와 선택은 파랑, 화면마다 하나인 큰 버튼도 같은 파랑입니다. 면은 모두 단색이고, 홈과 로그인 화면의 바탕은 `panel.ts` 에 있습니다. 데이터베이스를 켜는 동안의 화면은 `packages/backend/src/database.ts` 에 색이 따로 있습니다
 - 항목 화면: `packages/app/src/modules/entityPage/`. 머리글에는 카드와 같은 표지 이미지가 나오고, 바탕은 종류의 색을 옅게 씁니다. 표지가 없으면 종류의 색(웹사이트 하늘, 리포지토리 보라, 템플릿 주황, API 분홍)과 아이콘으로 블록 그림을 그리고, 배치는 이름마다 다릅니다(`modules/cover/`). 그 아래 타일의 커밋, 마지막 실행, PR, 이슈, 언어는 보는 사람의 GitHub 로그인으로 그 자리에서 읽습니다(`activity.ts`). 색은 `entityPage.css`, 어떤 항목이 어느 종류인지는 `looks.ts` 에 있습니다
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9(SIL OFL 1.1). `brand/pretendard/` 에 넣어 두었고, 화면에 쓰인 글자의 조각만 내려받습니다
@@ -42,7 +42,13 @@
 - 구성도 아이콘: `packages/app/src/modules/home/icons/`. `azure-*` 는 [Azure 아키텍처 아이콘](https://learn.microsoft.com/azure/architecture/icons/)(다이어그램 · 문서 용도로만 사용, 모양 변경 금지), 제품 로고는 [devicon](https://github.com/devicons/devicon)(MIT)과 [simple-icons](https://github.com/simple-icons/simple-icons)(CC0), 나머지는 Material Icons(Apache 2.0)
 - 카드 이미지: GitHub 의 **Settings → General → Social preview** 에 올린 이미지를 씁니다. 없으면 사이트의 `assets/social-preview.png`, 그것도 없으면 포털이 그린 기본 표지가 나옵니다. 이 포털의 이미지는 `packages/app/public/assets/social-preview.png` 이며, 포털 링크를 Teams 등에 붙였을 때도 이 이미지가 나옵니다(`packages/app/public/index.html` 의 `og:image`)
 - 관계도: 메뉴에서 열면 조직에서 시작합니다(`app-config.yaml` 의 `page:catalog-graph`). 항목을 누르면 그 항목이 중심이 되고, Shift 와 함께 누르면 항목 화면으로 갑니다
-- 한국어: `packages/app/src/modules/korean/messages.ts`. 없는 문구는 영어로 나옵니다. 문체는 `writing-korean-tech-decks` 스킬의 `korean-style.md` 를 따릅니다
+- 언어: 한국어와 영어. 처음에는 한국어이고(`app-config.yaml` 의 `api:app/app-language`), 왼쪽 메뉴와 로그인 화면의 **English** · **한국어**나 **설정 → 일반**에서 바꿉니다. 고른 언어는 브라우저가 기억합니다
+  - 포털이 만든 화면의 문구와 메뉴 이름: `packages/app/src/modules/language/` 의 `ref.ts`(영어)와 `ko.ts`(한국어). `ko.ts` 에 빠진 문구는 타입 검사에서 걸리지만, 내용이 서로 다른지는 검사하지 않으므로 두 파일을 함께 고칩니다. 메뉴 이름을 `app-config.yaml` 의 `title` 로 적으면 두 언어에서 똑같이 나오므로 `titles.ts` 에 적습니다
+  - 홈 안내, 구성도, 테크 레이더처럼 긴 내용: 그 파일 안에 `{ ko, en }` 으로 나란히 적습니다
+  - 어시스턴트: `plugins/assistant/src/translation.ts` 와 `translation.ko.ts`. 답은 질문한 언어로 합니다
+  - 리포지토리 점검: 한국어는 `app-config.yaml`, 영어는 `packages/app/src/modules/repositoryChecks/`
+  - 리포지토리 설명, README, 템플릿, API 설명은 쓴 그대로 나옵니다. 브라우저 탭의 포털 이름(`app.title`)도 하나입니다. GitHub Issues · Actions 같은 일부 플러그인은 번역을 지원하지 않아 영어로 나옵니다
+- Backstage 기본 화면의 한국어: `packages/app/src/modules/korean/messages.ts`. 없는 문구는 영어로 나옵니다. 문체는 `writing-korean-tech-decks` 스킬의 `korean-style.md` 를 따릅니다
 - 테크 레이더: `packages/app/src/modules/techRadar/radar.ts` 를 고치고 배포합니다. 단계를 바꿀 때는 `history` 맨 앞에 한 줄을 더합니다.
 
 ## 어시스턴트

@@ -15351,6 +15351,7 @@ __metadata:
   dependencies:
     "@axis-backstage/plugin-readme": "npm:^0.19.5"
     "@backstage-community/plugin-announcements": "npm:^3.0.1"
+    "@backstage-community/plugin-announcements-react": "npm:^0.33.1"
     "@backstage-community/plugin-github-actions": "npm:^1.7.1"
     "@backstage-community/plugin-github-issues": "npm:^1.7.1"
     "@backstage-community/plugin-github-pull-requests-board": "npm:^1.7.1"
@@ -15392,6 +15393,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.0.0"
     "@types/react-dom": "npm:*"
     cross-env: "npm:^7.0.0"
+    luxon: "npm:^3.0.0"
     mdast-util-from-markdown: "npm:^2.0.0"
     react: "npm:^18.0.2"
     react-dom: "npm:^18.0.2"
