@@ -125,7 +125,7 @@
   height: 60px;
   border-radius: 18px;
   background: var(--shape);
-  color: var(--bui-bg-app);
+  color: var(--bui-bg-neutral-1);
   font-size: 32px;
 }
 .portal-entity .bui-HeaderTop,
