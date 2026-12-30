@@ -18,7 +18,11 @@ import repositoryChecks, {
 } from './repositoryChecks';
 
 const folder = (...names: string[]) => ({
-  entries: names.map(name => ({ name })),
+  // As git lists them: a name that ends in / is a folder.
+  entries: names.map(name => ({
+    name: name.replace('/', ''),
+    type: name.endsWith('/') ? 'tree' : 'blob',
+  })),
 });
 const repository = (
   name: string,
@@ -55,6 +59,14 @@ describe('repository checks', () => {
         repository('lookalikes', {
           root: folder('licenses.json', 'dependabot.yml'),
           github: folder('CODEOWNERS.md'),
+        }),
+      ),
+    ).toEqual(none);
+    expect(
+      toFacts(
+        repository('folders', {
+          root: folder('LICENSE/', 'CODEOWNERS/'),
+          github: folder('dependabot.yml/'),
         }),
       ),
     ).toEqual(none);

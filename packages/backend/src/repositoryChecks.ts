@@ -12,7 +12,7 @@ import {
 } from '@backstage/integration';
 import { toName } from './repositories';
 
-type Folder = { entries?: { name: string }[] } | null;
+type Folder = { entries?: { name: string; type: string }[] } | null;
 
 export interface RepositoryFiles {
   name: string;
@@ -25,10 +25,14 @@ export interface RepositoryFiles {
 const QUERY = `query($org:String!,$after:String){organization(login:$org){repositories(first:50,after:$after,privacy:PUBLIC){
   pageInfo{hasNextPage endCursor}
   nodes{name isArchived root:object(expression:"HEAD:"){...files} github:object(expression:"HEAD:.github"){...files} docs:object(expression:"HEAD:docs"){...files}}
-}}} fragment files on Tree{entries{name}}`;
+}}} fragment files on Tree{entries{name type}}`;
 
 const has = (folder: Folder, file: RegExp) =>
-  Boolean(folder?.entries?.some(({ name }) => file.test(name)));
+  Boolean(
+    folder?.entries?.some(
+      ({ name, type }) => type === 'blob' && file.test(name),
+    ),
+  );
 
 /** In the places where GitHub looks for them. */
 export const toFacts = ({ root, github, docs }: RepositoryFiles) => ({
