@@ -1,0 +1,88 @@
+/*
+ * Mint is for what can be done: the chosen menu, links, main buttons. These say what kind of thing a page is about,
+ * and appear only on its icon and its type. Each reads on the page and on its own tint.
+ */
+[data-theme-mode='light'] {
+  --portal-website: #0b5cad;
+  --portal-api: #7437c4;
+  --portal-template: #9a4a00;
+  --portal-repository: #48576a;
+}
+
+[data-theme-mode='dark'] {
+  --portal-website: #74b9ff;
+  --portal-api: #c6a0ff;
+  --portal-template: #ffb36b;
+  --portal-repository: #b4c1d1;
+}
+
+.portal-entity {
+  --look: var(--portal-repository);
+  position: relative;
+}
+.portal-entity[data-look='website'] {
+  --look: var(--portal-website);
+}
+.portal-entity[data-look='api'] {
+  --look: var(--portal-api);
+}
+.portal-entity[data-look='template'] {
+  --look: var(--portal-template);
+}
+
+.portal-entity-icon {
+  position: absolute;
+  top: 2px;
+  left: var(--bui-space-5, 20px);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--look) 16%, transparent);
+  color: var(--look);
+  font-size: 28px;
+}
+.portal-entity .bui-HeaderTop,
+.portal-entity .bui-HeaderContent {
+  padding-left: calc(var(--bui-space-5, 20px) + 68px);
+}
+/* The title needs the room more. The type keeps its colour. */
+@media (max-width: 639px) {
+  .portal-entity-icon {
+    display: none;
+  }
+  .portal-entity .bui-HeaderTop,
+  .portal-entity .bui-HeaderContent {
+    padding-left: var(--bui-space-4, 16px);
+  }
+}
+.portal-entity .bui-HeaderTag:last-child .bui-Text {
+  color: var(--look);
+  font-weight: 600;
+}
+
+.portal-entity .bui-HeaderControls svg {
+  font-size: 18px;
+}
+
+/* What is read comes first: the column of facts, which has the main one after it, is framed and not filled. */
+main:has(> .portal-entity) div:has(+ div) > .bui-Card {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--bui-border-1);
+}
+main:has(> .portal-entity) .bui-CardBody h2 + .MuiTypography-body2 {
+  font-weight: 500;
+}
+
+/* Helpers, not the main thing to do here */
+main:has(> .portal-entity) .bui-Card .MuiIconButton-root:not(:hover) {
+  color: var(--bui-fg-secondary);
+}
+
+/* As large as the titles of the other cards */
+main:has(> .portal-entity) .bui-CardHeader [data-variant='title-medium'] {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+}

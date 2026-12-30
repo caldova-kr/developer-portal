@@ -103,6 +103,44 @@ describe('App', () => {
     60000,
   );
 
+  // The header is our own, and the catalog does not hand it the menu.
+  it('shows the kind, the state and the whole menu of an entity', async () => {
+    const answer = window.fetch;
+    const entity = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Component',
+      metadata: { name: 'notes', namespace: 'default' },
+      spec: { type: 'website', lifecycle: 'deprecated', owner: 'x' },
+    };
+    window.fetch = jest.fn(async (input: any) =>
+      String(input.url ?? input).endsWith('/by-name/component/default/notes')
+        ? Response.json(entity)
+        : answer(input),
+    ) as any;
+    try {
+      const { container } = renderAt('/catalog/default/component/notes', [
+        { 'sign-in-page:app': false },
+      ]);
+      const more = await screen.findByLabelText(
+        '추가 작업',
+        {},
+        { timeout: 20000 },
+      );
+      expect(container.querySelector('.portal-entity')).toHaveAttribute(
+        'data-look',
+        'website',
+      );
+      fireEvent.click(more);
+      expect(
+        (await screen.findAllByRole('menuitem')).map(item => item.textContent),
+      ).toEqual(
+        expect.arrayContaining(['등록 해제', '항목 상세 데이터', '주소 복사']),
+      );
+    } finally {
+      window.fetch = answer;
+    }
+  }, 60000);
+
   it('folds the menu, and keeps it folded on the next visit', async () => {
     const signedIn = [{ 'sign-in-page:app': false }];
     const wait = { timeout: 20000 };
