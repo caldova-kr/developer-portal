@@ -1,7 +1,9 @@
 import { CSSProperties, KeyboardEvent, ReactNode, useState } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { makeStyles, useTheme } from '@material-ui/core/styles';
 import links from './icons/github.svg';
 import { Diagram, useDiagramColors } from './Diagram';
+import { portalTranslationRef, useLanguage } from '../language';
 import { Node, View, VIEWS, WIDTH } from './views';
 
 const HEADER = 28;
@@ -111,8 +113,6 @@ const useStyles = makeStyles(theme => ({
   },
 }));
 
-const LINES = { flow: '요청', auto: '자동 처리', deploy: '배포할 때' };
-
 function useLineColors() {
   const dark = useTheme().palette.type === 'dark';
   return {
@@ -124,6 +124,7 @@ function useLineColors() {
 
 const Legend = ({ view }: { view: View }) => {
   const classes = useStyles();
+  const { t } = useTranslationRef(portalTranslationRef);
   const stroke = useLineColors();
   const kinds = (['flow', 'auto', 'deploy'] as const).filter(kind =>
     view.edges.some(e => (e.kind ?? 'flow') === kind),
@@ -141,7 +142,7 @@ const Legend = ({ view }: { view: View }) => {
               strokeDasharray={kind === 'auto' ? '6 4' : undefined}
             />
           </svg>
-          {LINES[kind]}
+          {t(`diagrams.${kind}`)}
         </span>
       ))}
     </p>
@@ -159,6 +160,7 @@ const Figure = ({
   onHover: (step?: number) => void;
   onPick: (step: number) => void;
 }) => {
+  const { say } = useLanguage();
   const color = useDiagramColors();
   const dark = useTheme().palette.type === 'dark';
   const lit = active === undefined ? undefined : new Set(view.steps[active].on);
@@ -209,16 +211,16 @@ const Figure = ({
           fontWeight={700}
           fill={color.ink}
         >
-          {n.name}
+          {say(n.name)}
         </text>
         <text x={n.x + 60} y={n.y + 47} fontSize={12} fill={color.muted}>
-          {n.sub}
+          {say(n.sub)}
         </text>
         {n.parts?.map((part, i) => {
           const x = n.x + 12 + (i % 2) * 104;
           const y = n.y + 66 + Math.floor(i / 2) * 32;
           return (
-            <g key={part.name}>
+            <g key={i}>
               <rect
                 x={x}
                 y={y}
@@ -230,7 +232,7 @@ const Figure = ({
               />
               {icon(part.icon, x + 6, y + 5, 16)}
               <text x={x + 27} y={y + 17} fontSize={12} fill="#182230">
-                {part.name}
+                {say(part.name)}
               </text>
             </g>
           );
@@ -242,9 +244,9 @@ const Figure = ({
   return (
     <Diagram
       id={`portal-${view.id}`}
-      title={view.title}
-      description={`${view.lead} ${view.steps
-        .map((s, i) => `${i + 1}. ${s.title}`)
+      title={say(view.title)}
+      description={`${say(view.lead)} ${view.steps
+        .map((s, i) => `${i + 1}. ${say(s.title)}`)
         .join(' ')}`}
       width={WIDTH}
       height={view.height}
@@ -305,7 +307,7 @@ const Figure = ({
             fontWeight={700}
             fill={color.ink}
           >
-            {z.name}
+            {say(z.name)}
           </text>
         </g>
       ))}
@@ -325,14 +327,20 @@ const Figure = ({
         );
       })}
       {view.labels?.map(l => (
-        <text key={l.text} x={l.x} y={l.y} fontSize={12} fill={color.muted}>
-          {l.text}
+        <text
+          key={`${l.x} ${l.y}`}
+          x={l.x}
+          y={l.y}
+          fontSize={12}
+          fill={color.muted}
+        >
+          {say(l.text)}
         </text>
       ))}
       {view.nodes.map(node)}
       {view.steps.map((step, i) => (
         <g
-          key={step.title}
+          key={i}
           style={{
             opacity: active === undefined || active === i ? 1 : 0.22,
             transition: 'opacity 150ms',
@@ -368,14 +376,15 @@ const Figure = ({
 
 const Explained = ({ view }: { view: View }) => {
   const classes = useStyles();
+  const { say } = useLanguage();
   const [picked, setPicked] = useState<number>();
   const [hovered, setHovered] = useState<number>();
   const pick = (step: number) =>
     setPicked(now => (now === step ? undefined : step));
   return (
     <>
-      <h3 className={classes.title}>{view.title}</h3>
-      <p className={classes.lead}>{view.lead}</p>
+      <h3 className={classes.title}>{say(view.title)}</h3>
+      <p className={classes.lead}>{say(view.lead)}</p>
       <Figure
         view={view}
         active={hovered ?? picked}
@@ -385,7 +394,7 @@ const Explained = ({ view }: { view: View }) => {
       <Legend view={view} />
       <ol className={classes.steps}>
         {view.steps.map((step, i) => (
-          <li key={step.title}>
+          <li key={i}>
             <button
               type="button"
               className={classes.step}
@@ -397,8 +406,8 @@ const Explained = ({ view }: { view: View }) => {
               onBlur={() => setHovered(undefined)}
             >
               <b>{i + 1}</b>
-              <strong>{step.title}</strong>
-              <span>{step.text}</span>
+              <strong>{say(step.title)}</strong>
+              <span>{say(step.text)}</span>
             </button>
           </li>
         ))}
@@ -410,15 +419,17 @@ const Explained = ({ view }: { view: View }) => {
 /** The portal's diagrams, one tab each. `children` is the last tab: what is in the catalog right now. */
 export const PortalDiagrams = ({ children }: { children: ReactNode }) => {
   const classes = useStyles();
+  const { t } = useTranslationRef(portalTranslationRef);
+  const { say } = useLanguage();
   const [selected, setSelected] = useState(0);
   const tabs = [
     ...VIEWS.map(v => ({
       id: v.id,
-      name: v.tab,
+      name: say(v.tab),
       icon: v.icon,
       color: v.color,
     })),
-    { id: 'links', name: '리포지토리 연결', icon: links, color: '#b4236a' },
+    { id: 'links', name: t('diagrams.links'), icon: links, color: '#b4236a' },
   ];
   const move = (event: KeyboardEvent) => {
     const last = tabs.length - 1;
@@ -437,7 +448,11 @@ export const PortalDiagrams = ({ children }: { children: ReactNode }) => {
   const colored = (color: string) => ({ '--view': color } as CSSProperties);
   return (
     <>
-      <div role="tablist" aria-label="구성도" className={classes.tabs}>
+      <div
+        role="tablist"
+        aria-label={t('diagrams.tabs')}
+        className={classes.tabs}
+      >
         {tabs.map((tab, i) => (
           <button
             key={tab.id}
@@ -470,13 +485,8 @@ export const PortalDiagrams = ({ children }: { children: ReactNode }) => {
           <Explained key={current.id} view={VIEWS[selected]} />
         ) : (
           <>
-            <h3 className={classes.title}>
-              템플릿 · 리포지토리 · API의 연결 관계
-            </h3>
-            <p className={classes.lead}>
-              카탈로그에 등록된 항목으로 그립니다. 항목을 선택하면 상세 화면으로
-              이동합니다.
-            </p>
+            <h3 className={classes.title}>{t('diagrams.linksTitle')}</h3>
+            <p className={classes.lead}>{t('diagrams.linksLead')}</p>
             {children}
           </>
         )}

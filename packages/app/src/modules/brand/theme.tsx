@@ -197,7 +197,7 @@ export const themeModule = createFrontendModule({
       params: {
         theme: {
           id: 'light',
-          title: '밝게',
+          title: 'Light',
           variant: 'light',
           icon: <LightIcon />,
           Provider: ({ children }) => (
@@ -213,7 +213,7 @@ export const themeModule = createFrontendModule({
       params: {
         theme: {
           id: 'dark',
-          title: '어둡게',
+          title: 'Dark',
           variant: 'dark',
           icon: <DarkIcon />,
           Provider: ({ children }) => (

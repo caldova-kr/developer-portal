@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import Button from '@material-ui/core/Button';
 import Dialog from '@material-ui/core/Dialog';
 import DialogActions from '@material-ui/core/DialogActions';
@@ -11,6 +12,7 @@ import type {
   ConfirmResult,
 } from '@internal/plugin-assistant-react';
 import { collapseScreens } from './screens';
+import { assistantTranslationRef } from './translation';
 
 type Pending = {
   request: ConfirmRequest;
@@ -19,6 +21,7 @@ type Pending = {
 
 /** The portal's own question before something is made or deleted, one at a time. */
 export function useConfirm() {
+  const { t } = useTranslationRef(assistantTranslationRef);
   const [queue, setQueue] = useState<Pending[]>([]);
   const [typed, setTyped] = useState('');
   const current = queue[0];
@@ -79,13 +82,13 @@ export function useConfirm() {
             margin="normal"
             value={typed}
             onChange={event => setTyped(event.target.value)}
-            label={`계속하려면 ${request.typeToConfirm} 를 입력하세요`}
+            label={t('typeToContinue', { text: request.typeToConfirm })}
             inputProps={{ autoComplete: 'off', spellCheck: false }}
           />
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={() => close(false)}>취소</Button>
+        <Button onClick={() => close(false)}>{t('cancel')}</Button>
         <Button
           variant="contained"
           color="primary"

@@ -1,3 +1,4 @@
+import { mockApis, TestApiProvider } from '@backstage/frontend-test-utils';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { defineAssistantTool } from '@internal/plugin-assistant-react';
@@ -88,7 +89,11 @@ describe('confirm dialog', () => {
       declineAll = c.declineAll;
       return c.dialog;
     };
-    render(<Host />);
+    render(
+      <TestApiProvider apis={[mockApis.translation(), mockApis.error()]}>
+        <Host />
+      </TestApiProvider>,
+    );
     let first!: Promise<any>;
     let second!: Promise<any>;
     act(() => {
@@ -108,7 +113,7 @@ describe('confirm dialog', () => {
     expect(await first).toEqual({ confirmed: true, typed: 'o/r' });
 
     await screen.findByText('다음 질문');
-    await userEvent.click(screen.getByRole('button', { name: '취소' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect((await second).confirmed).toBe(false);
 
     let waiting!: Promise<any>[];

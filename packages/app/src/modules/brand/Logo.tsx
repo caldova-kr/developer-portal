@@ -1,7 +1,6 @@
 import { useId } from 'react';
-
-/** The portal's name. Also in app.title (app-config.yaml) and public/manifest.json. */
-export const SITE_NAME = '개발자 포털';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { portalTranslationRef } from '../language';
 
 /** The caldova-kr mark (the organization's avatar), redrawn as a vector: an open ring and a dot. */
 export const LogoMark = ({ size = 28 }: { size?: number }) => {
@@ -41,17 +40,20 @@ export const LogoMark = ({ size = 28 }: { size?: number }) => {
 };
 
 /** The name in the style of the sites' preview images, in the colour of the text around it. */
-export const Wordmark = ({ fontSize = 21 }: { fontSize?: number }) => (
-  <span
-    style={{
-      fontSize,
-      fontWeight: 700,
-      letterSpacing: '-0.03em',
-      lineHeight: 1,
-      whiteSpace: 'nowrap',
-    }}
-  >
-    {SITE_NAME}
-    <span style={{ color: '#14c8b0' }}>.</span>
-  </span>
-);
+export const Wordmark = ({ fontSize = 21 }: { fontSize?: number }) => {
+  const { t } = useTranslationRef(portalTranslationRef);
+  return (
+    <span
+      style={{
+        fontSize,
+        fontWeight: 700,
+        letterSpacing: '-0.03em',
+        lineHeight: 1,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {t('siteName')}
+      <span style={{ color: '#14c8b0' }}>.</span>
+    </span>
+  );
+};

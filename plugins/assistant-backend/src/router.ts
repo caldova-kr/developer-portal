@@ -72,7 +72,7 @@ function notConfigured() {
         type: 'TEXT_MESSAGE_CONTENT',
         messageId,
         delta:
-          '아직 연결된 모델이 없습니다. 관리자가 assistant.endpoint 를 설정하면 쓸 수 있습니다.',
+          '아직 연결된 모델이 없습니다. 관리자가 assistant.endpoint 를 설정하면 쓸 수 있습니다.\n\nNo model is connected yet. An administrator has to set assistant.endpoint.',
       };
       yield { type: 'TEXT_MESSAGE_END', messageId };
     },
@@ -137,7 +137,7 @@ export function createRouter(options: RouterOptions): Router {
       }
       if (req.path === RUN && !allowed(userEntityRef)) {
         logger.warn(`${userEntityRef} reached the limit of turns`);
-        res.status(429).json({ error: '잠시 뒤에 다시 시도하세요' });
+        res.status(429).json({ error: 'Too many questions, try again later' });
         return;
       }
       // Backstage compresses replies, which holds a streamed one back until it is complete.

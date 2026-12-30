@@ -1,12 +1,19 @@
 import {
+  ApiHolder,
   discoveryApiRef,
   fetchApiRef,
   githubAuthApiRef,
+  translationApiRef,
 } from '@backstage/frontend-plugin-api';
 import { scaffolderApiRef } from '@backstage/plugin-scaffolder-react';
 import { defineAssistantTool } from '@internal/plugin-assistant-react';
 import { z } from 'zod';
+import { portalTranslationRef } from '../language';
 import { checkPersonalAccount, INSTALL } from '../repoOwner/account';
+
+/** For the person who is asked. What goes back to the model is in English, and it answers in the person's language. */
+const wordsFor = (apis: ApiHolder) =>
+  apis.get(translationApiRef)!.getTranslation(portalTranslationRef).t;
 
 const same = (a: unknown, b: unknown) =>
   String(a).toLowerCase() === String(b).toLowerCase();
@@ -63,7 +70,7 @@ export const runTemplate = defineAssistantTool({
     );
     if (unknown.length) {
       return {
-        error: `이 템플릿에 없는 항목입니다: ${unknown.join(', ')}`,
+        error: `This template has no such values: ${unknown.join(', ')}`,
         fields: fields.map(([name]) => name),
       };
     }
@@ -81,12 +88,12 @@ export const runTemplate = defineAssistantTool({
         const { login, installed } = await checkPersonalAccount(token);
         if (!same(values[name], login)) {
           return {
-            error: `${name} 은 ${org} 또는 본인 계정 ${login} 만 됩니다`,
+            error: `${name} can only be ${org} or the user's own account, ${login}`,
           };
         }
         if (!installed) {
           return {
-            error: `개인 계정에 포털 앱을 먼저 설치해야 합니다: ${INSTALL}`,
+            error: `The user first has to install the portal's app on their personal account: ${INSTALL}`,
           };
         }
         values[name] = login;
@@ -94,17 +101,17 @@ export const runTemplate = defineAssistantTool({
       }
     }
 
+    const t = wordsFor(apis);
     const { confirmed } = await confirm({
-      title: `${template.title} 실행`,
-      message:
-        '아래 값으로 실행합니다. 템플릿은 GitHub 에 리포지토리를 만들 수 있습니다.',
+      title: t('confirm.run', { template: template.title }),
+      message: t('confirm.runText'),
       details: fields
         .filter(([name]) => values[name] !== undefined)
         .map(([name, field]) => ({
           label: field.title ?? name,
           value: show(values[name]),
         })),
-      confirmLabel: '실행',
+      confirmLabel: t('confirm.runLabel'),
     });
     if (!confirmed) return { declined: true };
     const { taskId } = await scaffolder.scaffold({
@@ -176,12 +183,12 @@ export const deleteRepository = defineAssistantTool({
     // It goes straight to the portal: the assistant's backend never has this token, so it could not do this on its own.
     const token = await apis.get(githubAuthApiRef)!.getAccessToken();
     const base = await apis.get(discoveryApiRef)!.getBaseUrl('repositories');
+    const t = wordsFor(apis);
     const { confirmed, typed } = await confirm({
-      title: '리포지토리 삭제',
-      message:
-        '코드, 이슈, 사이트가 모두 지워지고 되돌릴 수 없습니다. 본인이 이 포털에서 만든 리포지토리만 지워집니다.',
-      details: [{ label: '리포지토리', value: repository }],
-      confirmLabel: '삭제',
+      title: t('confirm.delete'),
+      message: t('confirm.deleteText'),
+      details: [{ label: t('confirm.repository'), value: repository }],
+      confirmLabel: t('confirm.deleteLabel'),
       danger: true,
       typeToConfirm: repository,
     });
@@ -196,8 +203,13 @@ export const deleteRepository = defineAssistantTool({
     });
     if (!reply.ok) {
       const body = await reply.json().catch(() => undefined);
-      return { error: body?.error?.message ?? `삭제 실패 (${reply.status})` };
+      return {
+        error: body?.error?.message ?? `The portal answered ${reply.status}`,
+      };
     }
-    return { deleted: repository, note: '카탈로그에서는 1분 안에 빠집니다' };
+    return {
+      deleted: repository,
+      note: 'It leaves the catalog within a minute',
+    };
   },
 });

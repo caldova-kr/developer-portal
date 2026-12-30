@@ -2,8 +2,10 @@ import readmePlugin from '@axis-backstage/plugin-readme/alpha';
 import {
   ApiBlueprint,
   createFrontendModule,
+  translationApiRef,
 } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
+import { portalTranslationRef } from '../language';
 
 const { factory: apiFactory } = ApiBlueprint.dataRefs;
 
@@ -13,8 +15,12 @@ const api = readmePlugin.getExtension('api:readme').override({
     return [
       apiFactory({
         api: ref,
-        deps: { ...deps, catalogApi: catalogApiRef },
-        factory: ({ catalogApi, ...rest }: any) => {
+        deps: {
+          ...deps,
+          catalogApi: catalogApiRef,
+          translationApi: translationApiRef,
+        },
+        factory: ({ catalogApi, translationApi, ...rest }: any) => {
           const client = factory(rest) as any;
           return {
             getReadmeContent: async (entityRef: string) => {
@@ -26,7 +32,11 @@ const api = readmePlugin.getExtension('api:readme').override({
               const { forPortal } = await import('./forPortal');
               const source =
                 entity?.metadata.annotations?.['backstage.io/source-location'];
-              return [forPortal(text, source), type];
+              const { t } = translationApi.getTranslation(portalTranslationRef);
+              return [
+                forPortal(text, source, name => t(`callouts.${name}`)),
+                type,
+              ];
             },
           };
         },

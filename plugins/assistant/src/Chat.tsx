@@ -10,10 +10,12 @@ import {
 } from 'react';
 import { ErrorPanel, Progress } from '@backstage/core-components';
 import {
+  appLanguageApiRef,
   discoveryApiRef,
   identityApiRef,
   useApi,
   useApiHolder,
+  useTranslationRef,
 } from '@backstage/frontend-plugin-api';
 import {
   CopilotChat,
@@ -41,65 +43,68 @@ import { Place, suggestionsFor } from './place';
 import { checkScreen } from './screenResults';
 import { collapseScreens } from './screens';
 import { queryCatalog, readScreen } from './tools';
+import { assistantTranslationRef, Translate } from './translation';
 
 const AGENT = 'portal';
 
 /** The chat has a menu for attachments, and there are none. */
 const NoMenu = () => null;
-/** "답하는 중" says enough. */
+/** "Answering…" says enough. */
 const NoReasoning = () => null;
 
-const LABELS = {
-  chatInputPlaceholder: '무엇을 도와드릴까요?',
-  chatInputToolbarSendButtonLabel: '보내기',
-  chatInputToolbarStopButtonLabel: '멈추기',
-  assistantMessageToolbarCopyMessageLabel: '복사',
-  assistantMessageToolbarCopyCodeLabel: '복사',
-  assistantMessageToolbarCopyCodeCopiedLabel: '복사됨',
-  assistantMessageToolbarRegenerateLabel: '다시 답하기',
-  userMessageToolbarCopyMessageLabel: '복사',
-  userMessageToolbarEditMessageLabel: '고치기',
-  chatScrollToBottomLabel: '맨 아래로',
-  chatConnectingLabel: '연결하는 중…',
-  reasoningMessageThinkingLabel: '생각하는 중…',
-  welcomeMessageText: '포털에서 하려는 일을 말해 보세요',
-  chatDisclaimerText:
-    '틀릴 수 있습니다. 만들기와 지우기는 확인 창에서 승인해야 실행됩니다.',
-};
+const labelsIn = (t: Translate) => ({
+  chatInputPlaceholder: t('chat.placeholder'),
+  chatInputToolbarSendButtonLabel: t('chat.send'),
+  chatInputToolbarStopButtonLabel: t('chat.stop'),
+  assistantMessageToolbarCopyMessageLabel: t('chat.copy'),
+  assistantMessageToolbarCopyCodeLabel: t('chat.copy'),
+  assistantMessageToolbarCopyCodeCopiedLabel: t('chat.copied'),
+  assistantMessageToolbarRegenerateLabel: t('chat.again'),
+  userMessageToolbarCopyMessageLabel: t('chat.copy'),
+  userMessageToolbarEditMessageLabel: t('chat.edit'),
+  chatScrollToBottomLabel: t('chat.toBottom'),
+  chatConnectingLabel: t('chat.connecting'),
+  reasoningMessageThinkingLabel: t('chat.thinking'),
+  welcomeMessageText: t('chat.welcome'),
+  chatDisclaimerText: t('chat.disclaimer'),
+});
 
 /** What the assistant is doing, in words. Tools of other plugins show by their own name. */
-const DOING: Record<string, string> = {
-  'catalog_query-catalog-entities': '카탈로그 조회',
-  'catalog_get-catalog-entity': '카탈로그 항목 읽기',
-  'catalog_get-catalog-model-description': '카탈로그 구조 확인',
-  search_query: '검색',
-  'repositories_list-my-repositories': '내 리포지토리 확인',
-  'repositories_get-repository-activity': '리포지토리 활동 읽기',
-  'scaffolder_list-scaffolder-tasks': '실행 기록 확인',
-  'scaffolder_get-scaffolder-task-logs': '실행 로그 읽기',
-  read_screen: '지금 화면 읽기',
-  open_page: '화면 열기',
-  fill_template_form: '템플릿 양식 채우기',
-  run_template: '템플릿 실행',
-  watch_task: '진행 지켜보기',
-  delete_repository: '리포지토리 삭제',
-};
+const DOING = {
+  'catalog_query-catalog-entities': 'step.queryCatalog',
+  'catalog_get-catalog-entity': 'step.readEntity',
+  'catalog_get-catalog-model-description': 'step.readModel',
+  search_query: 'step.search',
+  'repositories_list-my-repositories': 'step.myRepositories',
+  'repositories_get-repository-activity': 'step.activity',
+  'scaffolder_list-scaffolder-tasks': 'step.tasks',
+  'scaffolder_get-scaffolder-task-logs': 'step.logs',
+  read_screen: 'step.readScreen',
+  open_page: 'step.openPage',
+  fill_template_form: 'step.fillForm',
+  run_template: 'step.runTemplate',
+  watch_task: 'step.watchTask',
+  delete_repository: 'step.deleteRepository',
+} as const;
+
+function Step({ name, status, result }: any) {
+  const { t } = useTranslationRef(assistantTranslationRef);
+  const finished = status === 'complete';
+  const failed = finished && /^\{"error"/.test(String(result));
+  return (
+    <div className="portal-assistant-step" data-state={status}>
+      {name in DOING ? t(DOING[name as keyof typeof DOING]) : name}
+      {!finished && '…'}
+      {failed && ` — ${t('step.retry')}`}
+    </div>
+  );
+}
 
 const renderTools = [
   {
     name: '*',
     args: z.any(),
-    render: ({ name, status, result }: any) => {
-      const finished = status === 'complete';
-      const failed = finished && /^\{"error"/.test(String(result));
-      return (
-        <div className="portal-assistant-step" data-state={status}>
-          {DOING[name] ?? name}
-          {!finished && '…'}
-          {failed && ' — 다시 시도'}
-        </div>
-      );
-    },
+    render: (props: any) => <Step {...props} />,
   },
 ];
 
@@ -146,6 +151,7 @@ function ChatView(props: CopilotChatViewProps) {
 /** What to ask here, while the conversation is empty. Also empties it for a new one. */
 function Beginning(props: { place: Place | undefined; conversation: string }) {
   const { place, conversation } = props;
+  const { t } = useTranslationRef(assistantTranslationRef);
   const { copilotkit } = useCopilotKit();
   const { agent, isReady } = useAgent({ agentId: AGENT });
   const shown = useRef(conversation);
@@ -166,42 +172,44 @@ function Beginning(props: { place: Place | undefined; conversation: string }) {
 
   useConfigureSuggestions(
     {
-      suggestions: suggestionsFor(place ?? { path: '/', label: '' }),
+      suggestions: suggestionsFor(place ?? { path: '/', label: '' }, t),
       available: 'before-first-message',
       consumerAgentId: AGENT,
     },
-    [place?.path],
+    [place?.path, t],
   );
   // They are worked out once, and there is no agent yet to work them out for.
   useEffect(() => {
     if (isReady) copilotkit.reloadSuggestions(AGENT);
-  }, [conversation, copilotkit, isReady, place?.path]);
+  }, [conversation, copilotkit, isReady, place?.path, t]);
   return null;
 }
+
+type Failure = 'connect' | 'limit' | 'answer';
 
 /** CopilotKit keeps failures to itself, and the chat would just go quiet. */
 function whatFailed(event: {
   error: Error;
   code: string;
   context?: Record<string, any>;
-}): string | undefined {
+}): Failure | undefined {
   if (event.context?.phase === 'replay') return undefined; // from an earlier time
   if (event.code === 'runtime_info_fetch_failed') {
-    return '어시스턴트에 연결하지 못했습니다. 잠시 뒤 새로 고쳐 주세요.';
+    return 'connect';
   }
   if (!/^agent_(run|thread|connect)_/.test(event.code)) return undefined;
-  return /\b429\b/.test(event.error.message)
-    ? '짧은 시간에 너무 많이 물었습니다. 몇 분 뒤에 다시 물어봐 주세요.'
-    : '답을 받지 못했습니다. 잠시 뒤 다시 물어봐 주세요.';
+  return /\b429\b/.test(event.error.message) ? 'limit' : 'answer';
 }
 
 /** What the model is told and given besides the tools, and whether it is at work. */
 function Working(props: {
   place: Place | undefined;
-  failure: string | undefined;
+  failure: Failure | undefined;
   onRun: () => void;
 }) {
   const { place, failure, onRun } = props;
+  const { t } = useTranslationRef(assistantTranslationRef);
+  const languageApi = useApi(appLanguageApiRef);
   const { agent } = useAgent({ agentId: AGENT }); // the one the chat uses
   useEffect(() => {
     const { unsubscribe } = agent.subscribe({ onRunInitialized: onRun });
@@ -213,6 +221,10 @@ function Working(props: {
     value: place
       ? { path: place.path, entityRef: place.entityRef ?? null }
       : 'The user chose not to share it.',
+  });
+  useAgentContext({
+    description: 'The language the user has the portal in.',
+    value: languageApi.getLanguage().language,
   });
   // In place of CopilotKit's own tool of this name, which says it worked whatever happened.
   useFrontendTool({
@@ -226,10 +238,10 @@ function Working(props: {
   return (
     <>
       <div role="status" className="portal-assistant-status">
-        {agent.isRunning ? '답하는 중…' : ''}
+        {agent.isRunning ? t('working') : ''}
       </div>
       <div role="alert" className="portal-assistant-failure">
-        {failure}
+        {failure && t(`failure.${failure}`)}
       </div>
     </>
   );
@@ -263,6 +275,8 @@ export function Chat(props: {
   onAsked: () => void;
 }) {
   const { tools, conversation, place, prompt, onAsked } = props;
+  const { t } = useTranslationRef(assistantTranslationRef);
+  const labels = useMemo(() => labelsIn(t), [t]);
   const [sharing, setSharing] = useState(true);
   const apis = useApiHolder();
   const discovery = useApi(discoveryApiRef);
@@ -270,7 +284,7 @@ export function Chat(props: {
   const { confirm, declineAll, dialog } = useConfirm();
   const [baseUrl, setBaseUrl] = useState<string>();
   const [error, setError] = useState<Error>();
-  const [failure, setFailure] = useState<string>();
+  const [failure, setFailure] = useState<Failure>();
   const onRun = useCallback(() => setFailure(undefined), []);
   const onError = useCallback(
     (event: Parameters<typeof whatFailed>[0]) =>
@@ -344,7 +358,7 @@ export function Chat(props: {
           if (typeof text !== 'string' || !text.trim() || text.length > 4000) {
             return { error: 'text is missing or too long' };
           }
-          if (!submit.current) return { error: '아직 준비되지 않았습니다' };
+          if (!submit.current) return { error: 'Not ready yet' };
           collapseScreens();
           submit.current(text);
           return { asked: true };
@@ -405,7 +419,7 @@ export function Chat(props: {
           <CopilotChat
             key={conversation} // a new one has a thread of its own
             agentId={AGENT}
-            labels={LABELS}
+            labels={labels}
             className="portal-assistant-chat"
             input={{ addMenuButton: NoMenu }}
             messageView={{ reasoningMessage: NoReasoning as any }}
@@ -424,7 +438,7 @@ export function Chat(props: {
               checked={sharing}
               onChange={event => setSharing(event.target.checked)}
             />
-            지금 화면 함께 알려 주기: <b>{place.label}</b>
+            {t('sharing')} <b>{place.label}</b>
           </label>
         </div>
       </CopilotKitProvider>

@@ -8,13 +8,16 @@ import {
   EntityContextMenuItemBlueprint,
   EntityHeaderLayoutBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
+import { portalTranslationRef } from '../language';
 import { MenuContext } from './EntityHeader';
 
 const { data, filterFunction } = EntityContextMenuItemBlueprint.dataRefs;
 
 const page = catalogPlugin.getExtension('page:catalog/entity').override({
   *factory(original, { inputs }) {
-    const output = original();
+    const output = original({
+      params: { title: portalTranslationRef('pages.catalog') },
+    });
     yield* output;
     const entries = inputs.contextMenuItems.map(item => ({
       node: item.node,

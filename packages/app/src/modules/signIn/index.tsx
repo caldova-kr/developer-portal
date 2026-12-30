@@ -3,19 +3,30 @@ import { SignInPage } from '@backstage/core-components';
 import {
   createFrontendModule,
   githubAuthApiRef,
+  useTranslationRef,
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
+import Button from '@material-ui/core/Button';
 import { makeStyles } from '@material-ui/core/styles';
-import { SITE_NAME } from '../brand/Logo';
 import { PANEL } from '../brand/panel';
 import { PortalBlocks } from '../cover/Drawing';
+import { portalTranslationRef, useLanguage } from '../language';
+import { LogoFull } from '../nav/LogoFull';
 
 const useStyles = makeStyles(theme => ({
   // The page inside keeps its own layout; this is what shows behind it
   root: {
     color: theme.palette.text.primary,
     background: PANEL[theme.palette.type],
-    '& header': { background: 'none' },
+    // Its title is the one in app-config.yaml, in one language
+    '& header': { display: 'none' },
+  },
+  name: { margin: 0, padding: theme.spacing(3), lineHeight: 1 },
+  language: {
+    position: 'fixed',
+    top: theme.spacing(2),
+    right: theme.spacing(2),
+    zIndex: 1,
   },
   mark: {
     position: 'fixed',
@@ -29,19 +40,27 @@ export const PortalSignInPage = ({
   onSignInSuccess,
 }: Pick<ComponentProps<typeof SignInPage>, 'onSignInSuccess'>) => {
   const classes = useStyles();
+  const { t } = useTranslationRef(portalTranslationRef);
+  const { other, otherName, switchToOther } = useLanguage();
   return (
     <div className={classes.root}>
       <div className={classes.mark}>
         <PortalBlocks width="min(40vw, 560px)" />
       </div>
+      <h1 className={classes.name}>
+        <LogoFull />
+      </h1>
+      <Button lang={other} className={classes.language} onClick={switchToOther}>
+        {otherName}
+      </Button>
       <SignInPage
         onSignInSuccess={onSignInSuccess}
-        title={SITE_NAME}
+        title={t('siteName')}
         align="center"
         provider={{
           id: 'github-auth-provider',
           title: 'GitHub',
-          message: 'caldova-kr 조직 구성원만 로그인할 수 있습니다.',
+          message: t('signIn'),
           apiRef: githubAuthApiRef,
         }}
       />

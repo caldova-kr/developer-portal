@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import Websandbox from '@jetbrains/websandbox';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Theme, useTheme } from '@material-ui/core/styles';
 import { useSandboxFunctions } from '@copilotkit/react-core/v2';
 import { themeVariables } from './design';
 import { screenResults } from './screenResults';
 import { collapseScreens, listenToFrame, onlyHere, SCREEN } from './screens';
+import { assistantTranslationRef } from './translation';
 
 const MAX_HEIGHT = 1600;
 
@@ -78,6 +80,7 @@ export function GeneratedScreen(props: {
   toolCallId: string;
 }) {
   const { content, toolCallId } = props;
+  const { t } = useTranslationRef(assistantTranslationRef);
   const { frameUrl, ask } = useContext(ScreenContext);
   const { palette } = useTheme();
   const functions = useSandboxFunctions();
@@ -127,7 +130,6 @@ export function GeneratedScreen(props: {
       allowAdditionalAttributes: '',
     });
     user.line = listenToFrame(sandbox.iframe, collapseScreens);
-    sandbox.iframe.title = '어시스턴트가 만든 화면';
     Object.assign(sandbox.iframe.style, {
       width: '100%',
       height: '100%',
@@ -156,6 +158,11 @@ export function GeneratedScreen(props: {
   }, [frameUrl, functions, live, toolCallId]);
 
   useEffect(() => run?.(setTheme(palette)), [run, palette]);
+  // Not where the frame is made: another language would load it again.
+  useEffect(() => {
+    const iframe = frame.current?.querySelector('iframe');
+    if (iframe) iframe.title = t('screen.title');
+  }, [run, t]);
 
   const html = content.html?.join('') ?? '';
   const css = content.cssComplete ? content.css ?? '' : '';
@@ -230,14 +237,14 @@ export function GeneratedScreen(props: {
       <div
         ref={box}
         role="group"
-        aria-label="어시스턴트가 만든 화면"
+        aria-label={t('screen.title')}
         className="portal-assistant-screen"
         {...{ [SCREEN]: '' }}
       >
         <div className="portal-assistant-screen-bar">
-          <span role="status">{busy ? '화면을 만드는 중…' : ''}</span>
+          <span role="status">{busy ? t('screen.making') : ''}</span>
           <button type="button" onClick={enlarge}>
-            {large ? '대화로 돌아가기' : '크게 보기'}
+            {t(large ? 'screen.back' : 'screen.enlarge')}
           </button>
         </div>
         <div
@@ -247,17 +254,15 @@ export function GeneratedScreen(props: {
         />
         {error && !busy && (
           <div className="portal-assistant-screen-bar" role="alert">
-            <span title={error}>이 화면의 일부가 동작하지 않습니다.</span>
+            <span title={error}>{t('screen.broken')}</span>
             <button
               type="button"
               onClick={() => {
                 collapseScreens();
-                ask(
-                  `방금 만든 화면에서 오류가 났어. 고쳐서 다시 만들어 줘: ${error}`,
-                );
+                ask(t('screen.fix', { error }));
               }}
             >
-              고쳐 달라고 하기
+              {t('screen.askToFix')}
             </button>
           </div>
         )}

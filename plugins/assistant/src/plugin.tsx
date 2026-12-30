@@ -4,6 +4,7 @@ import {
   createExtensionInput,
   createFrontendPlugin,
   useApi,
+  useTranslationRef,
 } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { EntityIconLinkBlueprint } from '@backstage/plugin-catalog-react/alpha';
@@ -15,6 +16,7 @@ import {
 import { Assistant } from './Assistant';
 import { AssistantEntry } from './AssistantEntry';
 import { fillTemplateForm, openPage, readScreen } from './tools';
+import { assistantTranslationRef } from './translation';
 
 const panel = AppRootElementBlueprint.makeWithOverrides({
   inputs: {
@@ -49,15 +51,13 @@ const askAboutEntity = EntityIconLinkBlueprint.make({
     filter: { kind: { $in: ['component', 'api', 'template', 'system'] } },
     useProps: () => {
       const assistant = useApi(assistantApiRef);
+      const { t } = useTranslationRef(assistantTranslationRef);
       const { entity } = useEntity();
       const name = entity.metadata.title ?? entity.metadata.name;
       return {
-        label: '어시스턴트에게 묻기',
+        label: t('ask'),
         icon: <ForumIcon />,
-        onClick: () =>
-          assistant.open(
-            `지금 보고 있는 ${name} 을 알기 쉽게 보여 줘. 무엇이고, 무엇과 연결돼 있고, 요즘 어떤지.`,
-          ),
+        onClick: () => assistant.open(t('askAbout', { name })),
       };
     },
   },

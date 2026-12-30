@@ -46,7 +46,7 @@ describe('assistant plugin', () => {
     for (const name of ['read_screen', 'open_page', 'fill_template_form']) {
       expect(screen.getByText(name)).toBeInTheDocument();
     }
-    expect(screen.getByRole('heading', { name: '어시스턴트' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Assistant' })).toHaveFocus();
   });
 
   it('keeps the keyboard out of the page while it covers it', async () => {
@@ -55,14 +55,14 @@ describe('assistant plugin', () => {
     const page = document.body.appendChild(document.createElement('button'));
     page.focus();
     fireEvent.keyDown(window, { key: 'i', ctrlKey: true });
-    const full = await screen.findByRole('button', { name: '전체 화면' });
+    const full = await screen.findByRole('button', { name: 'Full screen' });
     expect(page).not.toHaveAttribute('inert');
 
     fireEvent.click(full);
     expect(page).toHaveAttribute('inert');
     expect(full.closest('[inert]')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(page).not.toHaveAttribute('inert');
     expect(page).toHaveFocus();
     page.remove();

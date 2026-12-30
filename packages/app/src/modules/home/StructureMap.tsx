@@ -3,8 +3,10 @@ import {
   parseEntityRef,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { useNavigate } from 'react-router-dom';
 import { pathOf } from '../entityPage/links';
+import { portalTranslationRef } from '../language';
 import { Diagram, elbow, useDiagramColors } from './Diagram';
 
 const COLUMN = 272;
@@ -77,6 +79,7 @@ export const StructureMap = ({
   repos: Entity[];
   apis: Entity[];
 }) => {
+  const { t } = useTranslationRef(portalTranslationRef);
   const color = useDiagramColors();
   const navigate = useNavigate();
   const id = 'portal-structure';
@@ -99,19 +102,19 @@ export const StructureMap = ({
   );
   const columns = [
     {
-      title: '템플릿',
+      title: t('diagrams.templates'),
       path: 'template',
       all: templates,
       shown: shownTemplates,
     },
     {
-      title: '리포지토리와 사이트',
+      title: t('diagrams.repositories'),
       path: 'component',
       all: repos,
       shown: shownRepos,
     },
     {
-      title: 'API',
+      title: t('diagrams.apis'),
       path: 'api',
       all: apis,
       shown: shownApis,
@@ -159,8 +162,12 @@ export const StructureMap = ({
   return (
     <Diagram
       id={id}
-      title="템플릿, 리포지토리, API 구조도"
-      description={`템플릿 ${templates.length}개, 리포지토리와 사이트 ${repos.length}개, API ${apis.length}개의 관계. 선은 템플릿으로 만든 리포지토리와 리포지토리가 제공하는 API를 잇습니다.`}
+      title={t('diagrams.map')}
+      description={t('diagrams.mapText', {
+        templates: String(templates.length),
+        repositories: String(repos.length),
+        apis: String(apis.length),
+      })}
       width={width}
       height={TOP + rows * STEP}
     >
@@ -222,7 +229,9 @@ export const StructureMap = ({
                 fontSize={12}
                 fill={color.muted}
               >
-                외 {column.all.length - MAX}개
+                {t('diagrams.more', {
+                  number: String(column.all.length - MAX),
+                })}
               </text>
             )}
           </g>

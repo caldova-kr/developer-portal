@@ -1,3 +1,4 @@
+import { announcementsTranslationRef } from '@backstage-community/plugin-announcements-react';
 import { coreComponentsTranslationRef } from '@backstage/core-components/alpha';
 import {
   createFrontendModule,
@@ -42,6 +43,7 @@ const korean = <TMessages extends { [key in string]: string }>(
 export const koreanModule = createFrontendModule({
   pluginId: 'app',
   extensions: [
+    korean('announcements', announcementsTranslationRef),
     korean('apiDocs', apiDocsTranslationRef),
     korean('catalog', catalogTranslationRef),
     korean('catalogGraph', catalogGraphTranslationRef),

@@ -2,7 +2,9 @@ import {
   discoveryApiRef,
   fetchApiRef,
   githubAuthApiRef,
+  translationApiRef,
 } from '@backstage/frontend-plugin-api';
+import { mockApis } from '@backstage/frontend-test-utils';
 import { scaffolderApiRef } from '@backstage/plugin-scaffolder-react';
 import { deleteRepository, runTemplate } from './tools';
 
@@ -53,6 +55,7 @@ function setup(
     [githubAuthApiRef, { getAccessToken: async () => 'gh-token' }],
     [discoveryApiRef, { getBaseUrl: async (id: string) => `http://b/${id}` }],
     [fetchApiRef, { fetch }],
+    [translationApiRef, mockApis.translation()],
   ]);
   const confirm = jest.fn(async (request: any) => ({
     confirmed,

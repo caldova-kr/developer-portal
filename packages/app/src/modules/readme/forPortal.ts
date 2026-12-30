@@ -1,13 +1,8 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { visit } from 'unist-util-visit';
 
-const CALLOUTS: Record<string, string> = {
-  NOTE: '참고',
-  TIP: '도움말',
-  IMPORTANT: '중요',
-  WARNING: '경고',
-  CAUTION: '주의',
-};
+export type Callout = 'note' | 'tip' | 'important' | 'warning' | 'caution';
+
 const CALLOUT = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?=[^\S\n]*(\n|$))/i;
 
 /** The branch may have slashes in its name. */
@@ -24,8 +19,12 @@ const DEFINED = /\]:\s*(<[^<>\n]*>|\S+)/;
  *
  * Only the addresses are replaced, where the parser found them, so that code and everything else keep every letter.
  */
-export function forPortal(markdown: string, source = ''): string {
-  const [, repo, branch] = SOURCE.exec(source) ?? [];
+export function forPortal(
+  markdown: string,
+  source: string | undefined,
+  nameOf: (callout: Callout) => string,
+): string {
+  const [, repo, branch] = SOURCE.exec(source ?? '') ?? [];
   if (!repo) return markdown;
   const picture = `https://raw.githubusercontent.com/${repo}/${branch}/`;
   const page = `https://github.com/${repo}/blob/${branch}/`;
@@ -76,7 +75,7 @@ export function forPortal(markdown: string, source = ''): string {
           start,
           end: end + (callout[2] ? space.length : 0),
           // The backslash is a line break, if a line follows
-          text: `**${CALLOUTS[callout[1].toUpperCase()]}**${
+          text: `**${nameOf(callout[1].toLowerCase() as Callout)}**${
             callout[2] ? '\\' : ''
           }`,
         });

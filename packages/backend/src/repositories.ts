@@ -64,6 +64,10 @@ function siteOf(repo: Repo): string | undefined {
     : undefined;
 }
 
+/** A link's title, which the catalog has only once for every language. */
+const addressOf = (url: string) =>
+  url.replace(/^https:\/\//, '').replace(/\/$/, '');
+
 /** What GitHub does not tell about a repository; from portal.components in the config. */
 export type Extras = Record<
   string,
@@ -113,12 +117,12 @@ export function toComponent(
         ...(image && { 'portal.caldova-kr/image': image }),
       },
       links: [
-        ...(site ? [{ url: site, title: '사이트', icon: 'web' }] : []),
+        ...(site ? [{ url: site, title: addressOf(site), icon: 'web' }] : []),
         ...(homepage && homepage !== site
-          ? [{ url: homepage, title: '관련 문서', icon: 'docs' }]
+          ? [{ url: homepage, title: addressOf(homepage), icon: 'docs' }]
           : []),
-        { url: repo.html_url, title: 'GitHub 레포', icon: 'github' },
-        { url: `${repo.html_url}/actions`, title: '배포 · 실행 기록' },
+        { url: repo.html_url, title: 'GitHub', icon: 'github' },
+        { url: `${repo.html_url}/actions`, title: 'GitHub Actions' },
       ],
     },
     spec: {

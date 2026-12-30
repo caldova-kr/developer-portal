@@ -49,7 +49,7 @@ function show(installedOn: string[]) {
 describe('RepoOwnerField', () => {
   it('uses the personal account once the app is installed there', async () => {
     const onChange = show(['caldova-kr', 'Someone']);
-    fireEvent.click(await screen.findByLabelText('내 개인 계정'));
+    fireEvent.click(await screen.findByLabelText('My personal account'));
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('someone'));
     expect(screen.getByRole('status')).toHaveTextContent(
       '"GITHUB_USER_TOKEN":"tok"',
@@ -58,12 +58,12 @@ describe('RepoOwnerField', () => {
 
   it('gives no answer, and no token, while the app is only on the organization', async () => {
     const onChange = show(['caldova-kr']);
-    fireEvent.click(await screen.findByLabelText('내 개인 계정'));
-    expect(await screen.findByText('설치하기')).toBeInTheDocument();
+    fireEvent.click(await screen.findByLabelText('My personal account'));
+    expect(await screen.findByText('Install it')).toBeInTheDocument();
     expect(onChange).toHaveBeenLastCalledWith(undefined);
     expect(screen.getByRole('status')).not.toHaveTextContent('tok');
 
-    fireEvent.click(screen.getByLabelText(/^조직/));
+    fireEvent.click(screen.getByLabelText(/^Organization/));
     expect(onChange).toHaveBeenLastCalledWith('caldova-kr');
   });
 });

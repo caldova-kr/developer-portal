@@ -102,7 +102,7 @@ const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <meta http-equiv="refresh" content="5">
-<title>포털 준비 중</title>
+<title>포털 준비 중 · Starting the portal</title>
 <style>
 :root { color-scheme: light dark; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: light-dark(#f5f8ff, #0e111b); color: light-dark(#121829, #f3f6ff); font: 16px/1.6 'Segoe UI', 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; }
@@ -110,6 +110,7 @@ main { max-width: 340px; padding: 32px; text-align: center; }
 i { display: block; width: 44px; height: 44px; margin: 0 auto 24px; border: 5px solid #2f8bff; border-right-color: transparent; border-radius: 50%; animation: turn 1.25s linear infinite; }
 h1 { margin: 0 0 12px; font-size: 21px; }
 p { margin: 0 0 12px; }
+div { margin-top: 28px; padding-top: 24px; border-top: 1px solid light-dark(#d5ddee, #2b3350); }
 small { color: light-dark(#525d78, #a9b5d0); }
 @keyframes turn { to { transform: rotate(1turn); } }
 </style>
@@ -120,6 +121,11 @@ small { color: light-dark(#525d78, #a9b5d0); }
 <h1>데이터베이스를 켜고 있습니다</h1>
 <p>보통 1~2분 걸립니다. 준비되면 GitHub 로그인으로 자동으로 넘어갑니다.</p>
 <small>이 창을 닫지 마세요. 5분이 지나도 그대로면 포털 관리자에게 알려 주세요.</small>
+<div lang="en">
+<h1>Starting the database</h1>
+<p>This usually takes a minute or two. GitHub sign-in opens by itself when it is ready.</p>
+<small>Keep this window open. If nothing changes after 5 minutes, tell the portal’s administrator.</small>
+</div>
 </main>
 </body>
 </html>

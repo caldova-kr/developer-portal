@@ -1,8 +1,13 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link } from '@backstage/core-components';
-import { githubAuthApiRef, useApi } from '@backstage/frontend-plugin-api';
+import {
+  githubAuthApiRef,
+  useApi,
+  useTranslationRef,
+} from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { ago } from '../home/ago';
+import { portalTranslationRef, useLanguage } from '../language';
 import { Activity, readActivity } from './activity';
 import { SLUG } from './links';
 import { lookOf } from './looks';
@@ -60,6 +65,8 @@ interface Shown {
 /** What goes on in the repository, before what it says about itself. */
 export function StatusCard() {
   const { entity } = useEntity();
+  const { t } = useTranslationRef(portalTranslationRef);
+  const { language } = useLanguage();
   const github = useApi(githubAuthApiRef);
   const slug = entity.metadata.annotations![SLUG];
   const [state, setState] = useState<Shown>({ slug });
@@ -82,9 +89,7 @@ export function StatusCard() {
   const shown: Shown = state.slug === slug ? state : { slug };
   const { activity, failed } = shown;
   if (failed) {
-    return (
-      <p className="portal-tile-label">GitHub 활동을 불러오지 못했습니다.</p>
-    );
+    return <p className="portal-tile-label">{t('entity.activityFailed')}</p>;
   }
   if (!activity) {
     return <div className="portal-tiles" data-loading="" aria-busy="true" />;
@@ -93,11 +98,11 @@ export function StatusCard() {
   const { weeks, run, pullRequests, issues, languages } = activity;
   const commits = sum(weeks);
   return (
-    <section className="portal-activity" aria-label="GitHub 활동">
+    <section className="portal-activity" aria-label={t('entity.activity')}>
       <div className="portal-tiles" data-look={lookOf(entity)}>
         <Tile
           wide
-          label="최근 6개월 커밋"
+          label={t('entity.commits')}
           value={commits}
           to={`${url}/commits`}
         >
@@ -105,18 +110,22 @@ export function StatusCard() {
         </Tile>
         {run && (
           <Tile
-            label="마지막 실행"
-            value={run.label}
-            note={ago(run.at)}
+            label={t('entity.lastRun')}
+            value={t(`entity.run.${run.result}`)}
+            note={ago(run.at, language)}
             to={run.url}
             tone={run.state}
           />
         )}
-        <Tile label="열린 PR" value={pullRequests} to={`${url}/pulls`} />
-        <Tile label="열린 이슈" value={issues} to={`${url}/issues`} />
+        <Tile
+          label={t('entity.pullRequests')}
+          value={pullRequests}
+          to={`${url}/pulls`}
+        />
+        <Tile label={t('entity.issues')} value={issues} to={`${url}/issues`} />
         {languages.length > 0 && (
           <Tile
-            label="언어"
+            label={t('entity.language')}
             value={languages[0].name}
             note={`${Math.round(languages[0].share * 100)}%`}
             to={url}

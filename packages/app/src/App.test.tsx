@@ -77,7 +77,10 @@ describe('App', () => {
         ),
     ) as any;
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    window.localStorage.removeItem('language');
+  });
 
   it('asks for GitHub sign-in first', async () => {
     renderAt('/', []);
@@ -114,6 +117,51 @@ describe('App', () => {
     },
     60000,
   );
+
+  // Whatever is still Korean here was written without a translation, or a title in app-config.yaml.
+  it.each([
+    '/',
+    '/catalog',
+    '/tech-radar',
+    '/create',
+    '/create/tasks',
+    '/create/editor',
+    '/settings',
+    '/search',
+    '/api-docs',
+    '/catalog-graph',
+    '/catalog-import',
+    '/announcements',
+  ])(
+    'shows %s in English',
+    async path => {
+      window.localStorage.setItem('language', 'en');
+      renderAt(path, [{ 'sign-in-page:app': false }]);
+      await screen.findByText('한국어', {}, { timeout: 20000 });
+      await new Promise(done => setTimeout(done, 1500));
+      expect(document.documentElement.lang).toBe('en');
+      const named = ['aria-label', 'title', 'placeholder'].flatMap(name =>
+        [...document.querySelectorAll(`[${name}]`)].map(e =>
+          e.getAttribute(name),
+        ),
+      );
+      const words = [document.body.textContent, ...named]
+        .join('\n')
+        .replaceAll('한국어', ''); // the way back
+      expect(words.match(/.{0,20}[가-힣]+.{0,20}/g)).toBeNull();
+    },
+    60000,
+  );
+
+  it('switches the language from the menu, titles too, and keeps it', async () => {
+    renderAt('/catalog', [{ 'sign-in-page:app': false }]);
+    fireEvent.click(await screen.findByText('English', {}, { timeout: 20000 }));
+    expect(await screen.findByText('Relations')).toBeInTheDocument();
+    expect(screen.queryByText('관계도')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('language')).toBe('en');
+    fireEvent.click(screen.getByText('한국어'));
+    expect(await screen.findByText('관계도')).toBeInTheDocument();
+  }, 60000);
 
   // The header is our own, and the catalog does not hand it the menu.
   it('shows the kind, the state and the whole menu of an entity', async () => {
@@ -279,7 +327,9 @@ describe('App', () => {
     renderAt('/', signedIn);
     fireEvent.click(await screen.findByLabelText('메뉴 접기', {}, wait));
     expect(await screen.findByLabelText('메뉴 펼쳐 두기')).toBeInTheDocument();
-    expect(screen.getByLabelText('홈')).toHaveAttribute('href', '/');
+    for (const home of screen.getAllByLabelText('홈')) {
+      expect(home).toHaveAttribute('href', '/');
+    }
     cleanup();
 
     renderAt('/', signedIn);

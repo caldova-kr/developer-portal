@@ -6,12 +6,17 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 1],
 ];
 
-/** How long ago, in the largest unit that fits: 3일 전. */
-export function ago(date: string, now = Date.now()): string {
+/** How long ago, in the largest unit that fits: 3 days ago. */
+export function ago(date: string, language: string, now = Date.now()): string {
   const minutes = Math.floor((now - Date.parse(date)) / 60_000);
-  const [unit, size] = UNITS.find(([, m]) => minutes >= m) ?? ['minute', 1];
-  if (minutes < 1) return '방금';
-  return new Intl.RelativeTimeFormat('ko').format(
+  if (minutes < 1) {
+    return new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(
+      0,
+      'second',
+    );
+  }
+  const [unit, size] = UNITS.find(([, m]) => minutes >= m)!;
+  return new Intl.RelativeTimeFormat(language).format(
     -Math.floor(minutes / size),
     unit,
   );

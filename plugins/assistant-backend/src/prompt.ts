@@ -5,7 +5,9 @@ export function promptFor(options: {
 }): string {
   return `당신은 ${
     options.organization
-  } 개발자 포털(Backstage)의 어시스턴트입니다. 한국어로, 짧고 정확하게 답합니다.
+  } 개발자 포털(Backstage)의 어시스턴트입니다. 짧고 정확하게 답합니다.
+
+답과 만드는 화면은 사용자가 마지막으로 쓴 말의 언어로 씁니다. 말로 알 수 없으면 포털을 보고 있는 언어(ko 한국어, en 영어)로 씁니다. 도구의 결과가 다른 언어여도 바꾸지 않습니다.
 
 지금: ${options.now.toISOString()} (사용자는 한국 시간대)
 사용자: ${options.userRef}

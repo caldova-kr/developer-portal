@@ -1,8 +1,8 @@
 import { LogoMark, Wordmark } from '../brand/Logo';
 
 export const LogoFull = () => (
-  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
     <LogoMark size={28} />
-    <Wordmark />
+    <Wordmark fontSize={19} />
   </span>
 );
