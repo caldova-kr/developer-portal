@@ -1,5 +1,11 @@
-import { ComponentType, createContext, useContext, useEffect } from 'react';
-import { useMemo, useState } from 'react';
+import {
+  ComponentType,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   Entity,
   RELATION_OWNED_BY,
@@ -29,6 +35,7 @@ import {
 } from '@backstage/plugin-catalog-react/alpha';
 import {
   ButtonIcon,
+  ButtonLink,
   Header,
   HeaderMetadataStatus,
   HeaderMetadataUsers,
@@ -40,6 +47,7 @@ import ApiIcon from '@material-ui/icons/Extension';
 import TemplateIcon from '@material-ui/icons/FileCopy';
 import WebsiteIcon from '@material-ui/icons/Language';
 import OtherIcon from '@material-ui/icons/Category';
+import OpenIcon from '@material-ui/icons/OpenInNew';
 import MoreIcon from '@material-ui/icons/MoreVert';
 import StarIcon from '@material-ui/icons/Star';
 import NoStarIcon from '@material-ui/icons/StarBorder';
@@ -87,6 +95,7 @@ function Actions({ entity }: { entity: Entity }) {
   const entries = useContext(MenuContext).filter(e => e.filter(entity));
   return (
     <>
+      <MainAction entity={entity} />
       <ButtonIcon
         variant="secondary"
         aria-label={tReact(
@@ -116,6 +125,44 @@ function Actions({ entity }: { entity: Entity }) {
         </Menu>
       </MenuTrigger>
     </>
+  );
+}
+
+/** The social preview set on GitHub, or else the site's own. */
+function useCover(entity: Entity) {
+  const { annotations = {} } = entity.metadata;
+  const site = annotations['portal.caldova-kr/site'];
+  const sources = [
+    annotations['portal.caldova-kr/image'],
+    site && new URL('assets/social-preview.png', site).href,
+  ].filter(Boolean);
+  const [failed, setFailed] = useState<string[]>([]);
+  const src = sources.find(source => !failed.includes(source!));
+  return { src, onError: () => src && setFailed([...failed, src]) };
+}
+
+/** The one thing most people come here for. */
+function MainAction({ entity }: { entity: Entity }) {
+  const { annotations = {}, name, namespace } = entity.metadata;
+  const site = annotations['portal.caldova-kr/site'];
+  const slug = annotations['github.com/project-slug'];
+  if (entity.kind === 'Template') {
+    return (
+      <ButtonLink href={`/create/templates/${namespace ?? 'default'}/${name}`}>
+        이 템플릿으로 만들기
+      </ButtonLink>
+    );
+  }
+  if (!site && !slug) return null;
+  return (
+    <ButtonLink
+      href={site ?? `https://github.com/${slug}`}
+      target="_blank"
+      rel="noopener"
+      iconEnd={<OpenIcon />}
+    >
+      {site ? '사이트 열기' : 'GitHub에서 열기'}
+    </ButtonLink>
   );
 }
 
@@ -160,49 +207,64 @@ export function EntityHeader({ tabs, activeTabId }: EntityHeaderLayoutProps) {
   const type = entity.spec?.type?.toString();
   const look = lookOf(entity);
   const Icon = ICONS[look];
+  const cover = useCover(entity);
   return (
     <div className="portal-entity" data-look={look}>
-      <span className="portal-entity-icon" aria-hidden="true">
-        <Icon fontSize="inherit" />
-      </span>
-      <Header
-        title={primaryTitle}
-        tags={[{ label: entity.kind }, ...(type ? [{ label: type }] : [])]}
-        tabs={tabs}
-        activeTabId={activeTabId}
-        metadata={[
-          ...(lifecycle
-            ? [
-                {
-                  label: t('entityLabels.lifecycleLabel'),
-                  value: (
-                    <HeaderMetadataStatus
-                      label={lifecycle}
-                      color={statusOf(lifecycle)}
-                    />
-                  ),
-                },
-              ]
-            : []),
-          ...(owners.length
-            ? [
-                {
-                  label: t('entityLabels.ownerLabel'),
-                  value: <HeaderMetadataUsers users={owners} />,
-                },
-              ]
-            : []),
-          ...(partOf.length
-            ? [
-                {
-                  label: t('entityLabels.partOfLabel'),
-                  value: <EntityRefLinks entityRefs={partOf} />,
-                },
-              ]
-            : []),
-        ]}
-        customActions={<Actions entity={entity} />}
-      />
+      <div className="portal-entity-hero">
+        <div className="portal-entity-glow" aria-hidden="true">
+          {cover.src && <img src={cover.src} alt="" />}
+        </div>
+        {cover.src && (
+          <img
+            className="portal-entity-cover"
+            src={cover.src}
+            alt=""
+            onError={cover.onError}
+          />
+        )}
+        <span className="portal-entity-icon" aria-hidden="true">
+          <Icon fontSize="inherit" />
+        </span>
+        <Header
+          title={primaryTitle}
+          description={entity.metadata.description}
+          tags={[{ label: entity.kind }, ...(type ? [{ label: type }] : [])]}
+          tabs={tabs}
+          activeTabId={activeTabId}
+          metadata={[
+            ...(lifecycle
+              ? [
+                  {
+                    label: t('entityLabels.lifecycleLabel'),
+                    value: (
+                      <HeaderMetadataStatus
+                        label={lifecycle}
+                        color={statusOf(lifecycle)}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+            ...(owners.length
+              ? [
+                  {
+                    label: t('entityLabels.ownerLabel'),
+                    value: <HeaderMetadataUsers users={owners} />,
+                  },
+                ]
+              : []),
+            ...(partOf.length
+              ? [
+                  {
+                    label: t('entityLabels.partOfLabel'),
+                    value: <EntityRefLinks entityRefs={partOf} />,
+                  },
+                ]
+              : []),
+          ]}
+          customActions={<Actions entity={entity} />}
+        />
+      </div>
     </div>
   );
 }

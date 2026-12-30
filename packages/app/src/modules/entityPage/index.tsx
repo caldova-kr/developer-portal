@@ -4,6 +4,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import {
+  EntityCardBlueprint,
   EntityContextMenuItemBlueprint,
   EntityHeaderLayoutBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
@@ -35,7 +36,19 @@ const header = EntityHeaderLayoutBlueprint.make({
   },
 });
 
+const status = EntityCardBlueprint.make({
+  name: 'status',
+  params: {
+    type: 'content',
+    filter: {
+      kind: 'component',
+      'metadata.annotations.github.com/project-slug': { $exists: true },
+    },
+    loader: () => import('./StatusCard').then(m => <m.StatusCard />),
+  },
+});
+
 export const entityPageModule = createFrontendModule({
   pluginId: 'catalog',
-  extensions: [page, header],
+  extensions: [page, header, status],
 });

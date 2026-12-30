@@ -4,66 +4,236 @@
  */
 [data-theme-mode='light'] {
   --portal-website: #0b5cad;
-  --portal-api: #7437c4;
+  --portal-api: #a82a7c;
   --portal-template: #9a4a00;
-  --portal-repository: #48576a;
+  --portal-repository: #6a3fc8;
 }
 
 [data-theme-mode='dark'] {
   --portal-website: #74b9ff;
-  --portal-api: #c6a0ff;
+  --portal-api: #f79bd8;
   --portal-template: #ffb36b;
-  --portal-repository: #b4c1d1;
+  --portal-repository: #bba6ff;
 }
 
-.portal-entity {
+.portal-entity,
+.portal-tiles {
   --look: var(--portal-repository);
-  position: relative;
 }
-.portal-entity[data-look='website'] {
+[data-look='website'] {
   --look: var(--portal-website);
 }
-.portal-entity[data-look='api'] {
+[data-look='api'] {
   --look: var(--portal-api);
 }
-.portal-entity[data-look='template'] {
+[data-look='template'] {
   --look: var(--portal-template);
 }
 
+/*
+ * The colours of the cover, or those of the kind, behind the title. They grow from left to right: any picture may be
+ * there, and the words are on the left.
+ */
+.portal-entity {
+  margin-bottom: 24px;
+  container-type: inline-size; /* the assistant takes room beside it, which the window does not tell */
+}
+.portal-entity-hero {
+  --cover: clamp(280px, 36cqw, 440px);
+  position: relative;
+  min-height: calc(var(--cover) / 2 + 44px);
+  padding-top: 26px;
+  isolation: isolate;
+}
+.portal-entity-glow {
+  position: absolute;
+  inset: -24px 0 0;
+  z-index: -1;
+  overflow: hidden;
+  background: radial-gradient(
+      60% 130% at 100% 0,
+      color-mix(in srgb, var(--look) 55%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      50% 120% at 62% 120%,
+      color-mix(in srgb, var(--bui-accent-bg) 26%, transparent),
+      transparent
+    );
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 20%) 55%, #000 90%);
+}
+.portal-entity-glow img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(48px) saturate(1.5);
+  transform: scale(1.25);
+}
+[data-theme-mode='light'] .portal-entity-glow {
+  opacity: 0.45;
+}
+.portal-entity-cover {
+  position: absolute;
+  top: 20px;
+  right: var(--bui-space-5, 20px);
+  width: var(--cover);
+  aspect-ratio: 2 / 1;
+  border-radius: 16px;
+  background: var(--bui-bg-neutral-2);
+  object-fit: cover;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 35%);
+}
+.portal-entity:has(.portal-entity-cover) .bui-Container {
+  padding-right: calc(var(--cover) + 52px);
+}
 .portal-entity-icon {
   position: absolute;
-  top: 2px;
+  top: 28px;
   left: var(--bui-space-5, 20px);
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--look) 16%, transparent);
-  color: var(--look);
-  font-size: 28px;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: var(--look);
+  color: var(--bui-bg-app);
+  font-size: 32px;
 }
 .portal-entity .bui-HeaderTop,
 .portal-entity .bui-HeaderContent {
-  padding-left: calc(var(--bui-space-5, 20px) + 68px);
+  padding-left: calc(var(--bui-space-5, 20px) + 78px);
 }
-/* The title needs the room more. The type keeps its colour. */
-@media (max-width: 639px) {
-  .portal-entity-icon {
-    display: none;
-  }
-  .portal-entity .bui-HeaderTop,
-  .portal-entity .bui-HeaderContent {
-    padding-left: var(--bui-space-4, 16px);
-  }
+.portal-entity .bui-HeaderTitle {
+  font-size: clamp(1.4rem, 2.8cqw, 2.125rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .portal-entity .bui-HeaderTag:last-child .bui-Text {
   color: var(--look);
   font-weight: 600;
 }
-
 .portal-entity .bui-HeaderControls svg {
   font-size: 18px;
+}
+@container (max-width: 900px) {
+  .portal-entity-hero {
+    min-height: 0;
+  }
+  .portal-entity-glow {
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / 20%), rgb(0 0 0 / 30%));
+  }
+  .portal-entity-cover {
+    display: none;
+  }
+  .portal-entity:has(.portal-entity-cover) .bui-Container {
+    padding-right: var(--bui-space-5, 20px);
+  }
+}
+/* The title needs the room more. The type keeps its colour. */
+@container (max-width: 560px) {
+  .portal-entity-icon {
+    display: none;
+  }
+  .portal-entity .bui-Container,
+  .portal-entity:has(.portal-entity-cover) .bui-Container {
+    padding-inline: var(--bui-space-4, 16px);
+  }
+  .portal-entity .bui-HeaderContent {
+    flex-wrap: wrap;
+  }
+  .portal-entity .bui-HeaderTitleStack {
+    flex-basis: 100%;
+  }
+}
+
+.portal-activity {
+  container-type: inline-size;
+}
+/* Six places, the commits taking two: one row, two of three, or three of two. */
+.portal-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+.portal-tiles[data-loading] {
+  min-height: 132px;
+}
+.portal-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 132px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bui-bg-neutral-1);
+  color: var(--bui-fg-primary);
+}
+.portal-tile[data-wide] {
+  grid-column: span 2;
+}
+.portal-tile:hover {
+  box-shadow: inset 0 0 0 1px var(--bui-border-2);
+}
+.portal-tile-label {
+  margin: 0;
+  color: var(--bui-fg-secondary);
+  font-size: 12px;
+}
+.portal-tile-value {
+  overflow: hidden;
+  color: var(--bui-fg-primary);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+}
+.portal-tile > :last-child:not(.portal-tile-value) {
+  margin-top: auto;
+}
+.portal-tile[data-tone='success'] {
+  background: var(--bui-bg-success);
+}
+.portal-tile[data-tone='danger'] {
+  background: var(--bui-bg-danger);
+}
+.portal-tile[data-tone='success'] > * {
+  color: var(--bui-fg-success-on-bg);
+}
+.portal-tile[data-tone='danger'] > * {
+  color: var(--bui-fg-danger-on-bg);
+}
+.portal-weeks {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 48px;
+}
+.portal-weeks i {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--look);
+}
+.portal-weeks i[data-empty] {
+  background: var(--bui-border-2);
+}
+.portal-languages {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+@container (max-width: 740px) {
+  .portal-tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@container (max-width: 420px) {
+  .portal-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 /* What is read comes first: the column of facts, which has the main one after it, is framed and not filled. */
@@ -73,6 +243,11 @@ main:has(> .portal-entity) div:has(+ div) > .bui-Card {
 }
 main:has(> .portal-entity) .bui-CardBody h2 + .MuiTypography-body2 {
   font-weight: 500;
+}
+
+/* The description is under the title already. */
+main:has(> .portal-entity) .bui-CardBody .bui-Grid > .bui-GridItem:first-child {
+  display: none;
 }
 
 /* Helpers, not the main thing to do here */

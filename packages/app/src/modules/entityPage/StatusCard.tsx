@@ -1,0 +1,133 @@
+import { ReactNode, useEffect, useState } from 'react';
+import { Link } from '@backstage/core-components';
+import { githubAuthApiRef, useApi } from '@backstage/frontend-plugin-api';
+import { useEntity } from '@backstage/plugin-catalog-react';
+import { ago } from '../home/ago';
+import { Activity, readActivity } from './activity';
+import { lookOf } from './looks';
+import './entityPage.css';
+
+export const SLUG = 'github.com/project-slug';
+
+function Tile(props: {
+  label: string;
+  value: ReactNode;
+  note?: ReactNode;
+  to: string;
+  tone?: string;
+  wide?: boolean;
+  children?: ReactNode;
+}) {
+  const { label, value, note, to, tone, wide, children } = props;
+  return (
+    <Link
+      to={to}
+      className="portal-tile"
+      data-tone={tone}
+      data-wide={wide || undefined}
+      underline="none"
+    >
+      <span className="portal-tile-label">{label}</span>
+      <span className="portal-tile-value">{value}</span>
+      {children}
+      {note && <span className="portal-tile-label">{note}</span>}
+    </Link>
+  );
+}
+
+const Weeks = ({ weeks }: { weeks: number[] }) => {
+  const most = Math.max(...weeks, 1);
+  return (
+    <span className="portal-weeks" aria-hidden="true">
+      {weeks.map((count, week) => (
+        <i
+          key={week}
+          data-empty={!count || undefined}
+          style={{ height: count ? `${20 + (80 * count) / most}%` : 3 }}
+        />
+      ))}
+    </span>
+  );
+};
+
+interface Shown {
+  slug: string;
+  activity?: Activity;
+  failed?: boolean;
+}
+
+/** What goes on in the repository, before what it says about itself. */
+export function StatusCard() {
+  const { entity } = useEntity();
+  const github = useApi(githubAuthApiRef);
+  const slug = entity.metadata.annotations![SLUG];
+  const [state, setState] = useState<Shown>({ slug });
+
+  useEffect(() => {
+    let current = true;
+    setState({ slug });
+    github
+      .getAccessToken()
+      .then(token => readActivity(slug, token))
+      .then(
+        activity => current && setState({ slug, activity }),
+        () => current && setState({ slug, failed: true }),
+      );
+    return () => {
+      current = false;
+    };
+  }, [github, slug]);
+
+  const shown: Shown = state.slug === slug ? state : { slug };
+  const { activity, failed } = shown;
+  if (failed) {
+    return (
+      <p className="portal-tile-label">GitHub 활동을 불러오지 못했습니다.</p>
+    );
+  }
+  if (!activity) {
+    return <div className="portal-tiles" data-loading="" aria-busy="true" />;
+  }
+  const url = `https://github.com/${slug}`;
+  const { weeks, run, pullRequests, issues, languages } = activity;
+  const commits = weeks.reduce((sum, count) => sum + count, 0);
+  return (
+    <section className="portal-activity" aria-label="GitHub 활동">
+      <div className="portal-tiles" data-look={lookOf(entity)}>
+        <Tile
+          wide
+          label="최근 6개월 커밋"
+          value={commits}
+          to={`${url}/commits`}
+        >
+          <Weeks weeks={weeks} />
+        </Tile>
+        {run && (
+          <Tile
+            label="마지막 실행"
+            value={run.label}
+            note={ago(run.at)}
+            to={run.url}
+            tone={run.state}
+          />
+        )}
+        <Tile label="열린 PR" value={pullRequests} to={`${url}/pulls`} />
+        <Tile label="열린 이슈" value={issues} to={`${url}/issues`} />
+        {languages.length > 0 && (
+          <Tile
+            label="언어"
+            value={languages[0].name}
+            note={`${Math.round(languages[0].share * 100)}%`}
+            to={url}
+          >
+            <span className="portal-languages" aria-hidden="true">
+              {languages.map(({ name, color, share }) => (
+                <i key={name} style={{ background: color, flexGrow: share }} />
+              ))}
+            </span>
+          </Tile>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -32,6 +32,8 @@ app:
         config:
           availableLanguages: [ko, en]
           defaultLanguage: ko
+    # Listed cards come in this order.
+    - entity-card:catalog/status
     - entity-card:readme:
         config:
           hideIfNotFound: true
