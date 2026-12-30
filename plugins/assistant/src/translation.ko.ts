@@ -23,7 +23,7 @@ const messages = {
   'screen.broken': '이 화면의 일부가 동작하지 않습니다.',
   'screen.askToFix': '고쳐 달라고 하기',
   'screen.fix':
-    '방금 만든 화면에서 오류가 났어. 고쳐서 다시 만들어 줘: {{error}}',
+    '방금 만든 화면에서 오류가 났어. 그 화면에 쓴 언어 그대로, 고쳐서 다시 만들어 줘: {{error}}',
   'chat.placeholder': '무엇을 도와드릴까요?',
   'chat.send': '보내기',
   'chat.stop': '멈추기',

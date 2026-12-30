@@ -33,7 +33,7 @@ export const assistantTranslationRef = createTranslationRef({
       enlarge: 'Enlarge',
       broken: 'Part of this screen does not work.',
       askToFix: 'Ask for a fix',
-      fix: 'The screen you just made has an error. Correct it and make it again: {{error}}',
+      fix: 'The screen you just made has an error. Correct it and make it again, in the language that screen is in: {{error}}',
     },
     chat: {
       placeholder: 'How can I help?',
