@@ -7,6 +7,7 @@ import WebsiteIcon from '@material-ui/icons/Language';
 import RepositoryIcon from '@material-ui/icons/Storage';
 import { Look, lookOf } from '../entityPage/looks';
 import { blocksOf } from './blocks';
+import { previewOf } from './previewOf';
 
 export const ICONS: Record<
   Look,
@@ -114,7 +115,7 @@ export function useCover(entity: Entity) {
   const site = annotations['portal.caldova-kr/site'];
   const sources = [
     annotations['portal.caldova-kr/image'],
-    site && `${site.replace(/\/*([?#].*)?$/, '')}/assets/social-preview.png`,
+    site && previewOf(site),
   ].filter(Boolean);
   const [failed, setFailed] = useState<string[]>([]);
   const src = sources.find(source => !failed.includes(source!));
