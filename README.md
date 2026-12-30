@@ -108,12 +108,13 @@ WAF 는 직접 만든 규칙(허용 메서드, 로그인 분당 60회, 전체 �
 | GitHub Actions | 항목 화면 | 공개 리포지토리는 불필요. 다시 실행은 Actions 쓰기 |
 | GitHub Issues | 항목 화면 | Issues 읽기 |
 | GitHub Pull Requests Board | 조직 그룹 화면 | Pull requests 읽기 |
+| GitHub Insights | 항목 화면의 언어 · 기여자 카드 | 추가 권한 불필요 |
 | README | 항목 화면 | - |
 | Announcements | 공지 메뉴, 상단 배너 | - |
 | Scaffolder Relation | 항목의 관계 | - |
 | Tech Radar | 테크 레이더 메뉴 | - |
 
-- README 플러그인은 이전 버전의 Backstage 패키지를 요구해 `package.json` 의 `resolutions` 로 현재 버전에 맞춥니다. 플러그인이 새 버전을 지원하면 지웁니다.
+- README · GitHub Insights 플러그인은 이전 버전의 Backstage 패키지를 요구해 `package.json` 의 `resolutions` 로 현재 버전에 맞춥니다. 플러그인이 새 버전을 지원하면 지웁니다.
 - 실시간 알림(signals · notifications)은 넣지 않았습니다. signals 의 WebSocket 은 Front Door ID 확인을 거치지 않을 수 있습니다. 공지는 화면을 새로 고치면 보입니다.
 - GitHub 로그인은 한 번만 합니다. GitHub App 에는 OAuth 범위가 없어 플러그인이 요구하는 범위를 무시합니다(`packages/app/src/modules/githubAuth/`).
 

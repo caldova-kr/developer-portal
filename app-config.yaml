@@ -51,6 +51,14 @@ app:
           filter:
             kind: component
             metadata.annotations.github.com/project-slug: { $exists: true }
+    # Only two of GitHub Insights' cards: there is a README card already, and its page repeats all of them.
+    - entity-card:code-insights/languages
+    - entity-card:code-insights/contributors
+    - entity-card:code-insights/compliance: false
+    - entity-card:code-insights/environments: false
+    - entity-card:code-insights/readme: false
+    - entity-card:code-insights/releases: false
+    - entity-content:code-insights: false
     - page:tech-radar:
         config:
           title: 테크 레이더
