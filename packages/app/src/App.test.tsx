@@ -3,7 +3,13 @@ import { resolve } from 'path';
 import { ConfigReader } from '@backstage/config';
 import { createApp } from '@backstage/frontend-defaults';
 import { JsonObject } from '@backstage/types';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { dependencies } from '../package.json';
 import { parse } from 'yaml';
 import { features } from './App';
@@ -126,10 +132,10 @@ describe('App', () => {
         {},
         { timeout: 20000 },
       );
-      expect(container.querySelector('.portal-entity')).toHaveAttribute(
-        'data-look',
-        'website',
-      );
+      const header = container.querySelector<HTMLElement>('.portal-entity')!;
+      expect(header).toHaveAttribute('data-look', 'website');
+      const state = within(header).getByText('deprecated');
+      expect(state.previousElementSibling?.className).toMatch(/dot-danger/);
       fireEvent.click(more);
       expect(
         (await screen.findAllByRole('menuitem')).map(item => item.textContent),
