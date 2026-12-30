@@ -103,6 +103,64 @@ describe('App', () => {
     60000,
   );
 
+  it('shows the languages and contributors of a repository', async () => {
+    const plain = window.fetch;
+    const answers: [RegExp, unknown][] = [
+      [/\/ancestry$/, { rootEntityRef: 'component:default/notes', items: [] }],
+      [
+        /\/entities\/by-name\/component\/default\/notes/,
+        {
+          apiVersion: 'backstage.io/v1alpha1',
+          kind: 'Component',
+          metadata: {
+            name: 'notes',
+            namespace: 'default',
+            annotations: {
+              'github.com/project-slug': 'caldova-kr/notes',
+              'backstage.io/source-location':
+                'url:https://github.com/caldova-kr/notes/tree/main/',
+            },
+          },
+          spec: { type: 'website', lifecycle: 'production', owner: 'someone' },
+        },
+      ],
+      [
+        /\/api\/auth\/github\/refresh/,
+        {
+          providerInfo: { accessToken: 'token', scope: 'read:user' },
+          profile: {},
+        },
+      ],
+      [/\/repos\/caldova-kr\/notes\/languages/, { Python: 3, CSS: 1 }],
+      [
+        /\/repos\/caldova-kr\/notes\/contributors/,
+        [{ id: 1, login: 'octocat', avatar_url: '', contributions: 5 }],
+      ],
+    ];
+    window.fetch = jest.fn(async (input: any, init: any) => {
+      const url = String(input.url ?? input);
+      const answer = answers.find(([pattern]) => pattern.test(url));
+      return answer
+        ? new Response(JSON.stringify(answer[1]), {
+            headers: { 'content-type': 'application/json' },
+          })
+        : plain(input, init);
+    }) as any;
+    try {
+      renderAt('/catalog/default/component/notes', [
+        { 'sign-in-page:app': false },
+      ]);
+      const wait = { timeout: 20000 };
+      expect(await screen.findByText(/75\.00/, {}, wait)).toBeInTheDocument();
+      expect(
+        await screen.findByText('Contributors', {}, wait),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('GitHub Insights')).not.toBeInTheDocument();
+    } finally {
+      window.fetch = plain;
+    }
+  }, 60000);
+
   it('folds the menu, and keeps it folded on the next visit', async () => {
     const signedIn = [{ 'sign-in-page:app': false }];
     const wait = { timeout: 20000 };
