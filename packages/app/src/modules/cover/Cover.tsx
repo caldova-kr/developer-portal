@@ -6,6 +6,7 @@ import TemplateIcon from '@material-ui/icons/FileCopy';
 import WebsiteIcon from '@material-ui/icons/Language';
 import RepositoryIcon from '@material-ui/icons/Storage';
 import { Look, lookOf } from '../entityPage/looks';
+import { Blocks } from './Drawing';
 import { blocksOf } from './blocks';
 import { previewOf } from './previewOf';
 
@@ -29,15 +30,11 @@ const COLORS: Record<Look, string> = {
   other: '#38d9f0',
 };
 
-const EDGE = 120;
-const [W, H, Z] = [EDGE * 0.866, EDGE * 0.5, EDGE * 0.62];
-
 /** For who has no picture: blocks as in the ones we make, in the colour and with the sign of the kind. */
 function DefaultCover(props: { entity: Entity; className?: string }) {
   const { entity, className } = props;
   const look = lookOf(entity);
   const color = COLORS[look];
-  const Icon = ICONS[look];
   const mix = (part: number, other: string) =>
     `color-mix(in srgb, ${color} ${part}%, ${other})`;
   return (
@@ -46,12 +43,7 @@ function DefaultCover(props: { entity: Entity; className?: string }) {
       viewBox="0 0 1280 640"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      style={{
-        background: `radial-gradient(70% 90% at 50% 42%, ${mix(
-          42,
-          '#0b1220',
-        )}, ${mix(9, '#0b1220')})`,
-      }}
+      style={{ background: mix(24, '#0b1220') }}
     >
       <g fill="none" stroke={mix(55, '#0b1220')} strokeWidth={2}>
         <path d="M60 96 210 183v84l118 68M1220 96 1070 183v84l-118 68M112 560l124-72v-60l74-43M1168 560l-124-72v-60l-74-43" />
@@ -64,46 +56,21 @@ function DefaultCover(props: { entity: Entity; className?: string }) {
           <circle key={`${x}-${y}`} cx={x} cy={y} r={7} fill={color} />
         ))}
       </g>
-      <g strokeLinejoin="round" strokeWidth={2} stroke={mix(60, '#ffffff')}>
-        {blocksOf(entity.metadata.name).map(({ x, y, height }) => {
-          const left = 640 + (x - y) * W;
-          const ground = 250 + (x + y) * H;
-          const top = ground - height * Z;
-          const middle = x === 1 && y === 1;
-          return (
-            <g key={`${x}-${y}`} transform={`translate(${left} 0)`}>
-              <path
-                fill={mix(middle ? 78 : 46, '#0b1220')}
-                d={`M${-W} ${top + H}L0 ${top + 2 * H}V${
-                  ground + 2 * H
-                }L${-W} ${ground + H}Z`}
-              />
-              <path
-                fill={mix(middle ? 56 : 30, '#0b1220')}
-                d={`M${W} ${top + H}L0 ${top + 2 * H}V${ground + 2 * H}L${W} ${
-                  ground + H
-                }Z`}
-              />
-              <path
-                fill={middle ? mix(52, '#ffffff') : mix(80, '#0b1220')}
-                d={`M0 ${top}L${W} ${top + H}L0 ${top + 2 * H}L${-W} ${
-                  top + H
-                }Z`}
-              />
-              {middle && (
-                <g
-                  transform={`matrix(.866 .5 -.866 .5 0 ${top})`}
-                  color={mix(38, '#0b1220')}
-                  stroke="none"
-                >
-                  <svg x={22} y={22} width={76} height={76}>
-                    <Icon style={{ width: 76, height: 76 }} />
-                  </svg>
-                </g>
-              )}
-            </g>
-          );
-        })}
+      <g transform="translate(640 250)">
+        <Blocks
+          blocks={blocksOf(entity.metadata.name).map(block => {
+            const middle = block.x === 1 && block.y === 1;
+            return {
+              ...block,
+              top: middle ? mix(52, '#ffffff') : mix(80, '#0b1220'),
+              left: mix(middle ? 78 : 46, '#0b1220'),
+              right: mix(middle ? 56 : 30, '#0b1220'),
+              edge: mix(60, '#ffffff'),
+              icon: middle ? ICONS[look] : undefined,
+              ink: mix(38, '#0b1220'),
+            };
+          })}
+        />
       </g>
     </svg>
   );

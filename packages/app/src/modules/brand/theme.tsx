@@ -103,6 +103,26 @@ function makeTheme(mode: 'light' | 'dark') {
         },
       },
       MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 12 } } },
+      MuiAccordion: {
+        styleOverrides: {
+          rounded: {
+            '&:first-child': {
+              borderTopLeftRadius: 16,
+              borderTopRightRadius: 16,
+            },
+            '&:last-child': {
+              borderBottomLeftRadius: 16,
+              borderBottomRightRadius: 16,
+            },
+          },
+        },
+      },
+      MuiChip: {
+        styleOverrides: {
+          root: { backgroundColor: c.hover, color: c.text },
+          outlined: { backgroundColor: 'transparent', borderColor: c.border },
+        },
+      },
       MuiListItem: {
         styleOverrides: {
           root: {

@@ -38,8 +38,6 @@
 :root,
 [data-theme-mode='light'],
 [data-theme-mode='dark'] {
-  /* The logo's own light, for the main button of a page. Dark words on it, in both themes. */
-  --portal-bright: linear-gradient(100deg, #45edbf, #4cd2f5 55%, #6fb6ff);
   --bui-font-regular: 'Pretendard Variable', 'Segoe UI', 'Apple SD Gothic Neo',
     -apple-system, BlinkMacSystemFont, sans-serif;
   --bui-radius-2: 0.5rem;
@@ -60,4 +58,22 @@ nav[aria-label='sidebar nav'] hr {
 /* Korean breaks between words, not between letters. */
 body {
   word-break: keep-all;
+}
+
+/*
+ * Tables gave every column the same room, an empty one too, and broke names after any letter. Now the contents say how
+ * wide a column is.
+ */
+.MuiTableCell-head {
+  white-space: nowrap;
+}
+.MuiTableCell-body.MuiTableCell-root {
+  word-break: keep-all;
+}
+table[style*='table-layout: auto']
+  .MuiTableCell-root:not([style*='width: 96px']) {
+  width: auto !important; /* an inline style */
+}
+table[style*='table-layout: auto'] .MuiTableCell-root {
+  padding-inline: 12px;
 }

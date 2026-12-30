@@ -17,8 +17,9 @@ import TemplatesIcon from '@material-ui/icons/FileCopy';
 import RegisterIcon from '@material-ui/icons/PlaylistAdd';
 import ReposIcon from '@material-ui/icons/Storage';
 import backstage from './icons/backstage.svg';
-import { GLOW } from '../brand/glow';
-import { LogoMark, Wordmark } from '../brand/Logo';
+import { Wordmark } from '../brand/Logo';
+import { PANEL } from '../brand/panel';
+import { PortalBlocks } from '../cover/Drawing';
 import { Cover, useCover } from '../cover/Cover';
 import {
   CATALOG_INFO,
@@ -46,6 +47,12 @@ const ICONS: Record<SectionId, ComponentType<{ fontSize?: 'small' }>> = {
   apis: ApisIcon,
   register: RegisterIcon,
   diagrams: DiagramsIcon,
+};
+
+/** Not the catalog's own order: by a field that templates and APIs do not have, it leaves them out. */
+const newestFirst = (items: Entity[]) => {
+  const pushed = (e: Entity) => e.metadata.annotations?.[PUSHED] ?? '';
+  return [...items].sort((a, b) => pushed(b).localeCompare(pushed(a)));
 };
 
 const useStyles = makeStyles(theme => {
@@ -92,10 +99,10 @@ const useStyles = makeStyles(theme => {
       justifyContent: 'space-between',
       gap: theme.spacing(4),
       marginTop: theme.spacing(3),
-      padding: theme.spacing(5.5, 6),
+      padding: theme.spacing(4.5, 6),
       borderRadius: 28,
       color: theme.palette.text.primary,
-      background: GLOW[theme.palette.type],
+      background: PANEL[theme.palette.type],
       [theme.breakpoints.down('xs')]: {
         margin: theme.spacing(2, 2, 0),
         padding: theme.spacing(4, 3),
@@ -134,8 +141,8 @@ const useStyles = makeStyles(theme => {
         padding: theme.spacing(1, 2.5),
         border: 0,
         borderRadius: 999,
-        background: 'var(--portal-bright)',
-        color: '#041a3d',
+        background: theme.palette.primary.main,
+        color: theme.palette.primary.contrastText,
         font: 'inherit',
         fontWeight: 600,
         cursor: 'pointer',
@@ -151,12 +158,12 @@ const useStyles = makeStyles(theme => {
     primary: {
       ...pill,
       padding: theme.spacing(1.5, 3),
-      background: 'var(--portal-bright)',
-      color: '#041a3d',
+      background: theme.palette.primary.main,
+      color: theme.palette.primary.contrastText,
       fontWeight: 700,
       '&:hover': {
-        filter: 'brightness(1.08)',
-        color: '#041a3d',
+        background: theme.palette.linkHover,
+        color: theme.palette.primary.contrastText,
         textDecoration: 'none',
       },
     },
@@ -191,7 +198,12 @@ const useStyles = makeStyles(theme => {
         textDecoration: 'underline',
       },
     },
-    mark: { [theme.breakpoints.down('sm')]: { display: 'none' } },
+    mark: {
+      flex: 'none',
+      marginRight: theme.spacing(-2),
+      '& svg': { display: 'block' },
+      [theme.breakpoints.down('md')]: { display: 'none' },
+    },
     jump: {
       ...gutter,
       position: 'sticky',
@@ -315,7 +327,7 @@ const useStyles = makeStyles(theme => {
       overflow: 'hidden',
       margin: theme.spacing(1.25, 1.25, 0),
       borderRadius: 14,
-      background: GLOW[theme.palette.type],
+      background: PANEL[theme.palette.type],
       '& > *': { width: '100%', height: '100%', objectFit: 'cover' },
     },
     body: { flex: 1, padding: theme.spacing(2.5, 2.5, 1) },
@@ -534,14 +546,10 @@ export const HomePage = () => {
           'spec.scaffoldedFrom',
           'spec.providesApis',
         ],
-        orderFields: {
-          field: `metadata.annotations.${PUSHED}`,
-          order: 'desc',
-        },
         limit: 500,
       })
       .then(
-        found => current && setItems(found.items),
+        found => current && setItems(newestFirst(found.items)),
         error => current && setItems(error),
       );
     return () => {
@@ -614,7 +622,7 @@ export const HomePage = () => {
           </div>
         </div>
         <div className={classes.mark}>
-          <LogoMark size={148} />
+          <PortalBlocks width={380} />
         </div>
       </header>
       <nav className={classes.jump} aria-label="이 페이지의 내용">

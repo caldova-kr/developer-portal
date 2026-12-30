@@ -147,7 +147,7 @@ describe('App', () => {
     }
   }, 60000);
 
-  it('shows the languages, contributors and checks of a repository', async () => {
+  it('shows the contributors and checks of a repository', async () => {
     const plain = window.fetch;
     const answers: [RegExp, unknown][] = [
       [/\/ancestry$/, { rootEntityRef: 'component:default/notes', items: [] }],
@@ -179,7 +179,6 @@ describe('App', () => {
           profile: {},
         },
       ],
-      [/\/repos\/caldova-kr\/notes\/languages/, { Python: 3, CSS: 1 }],
       [
         /\/repos\/caldova-kr\/notes\/contributors/,
         [{ id: 1, login: 'octocat', avatar_url: 'https://a.test/1' }],
@@ -215,7 +214,6 @@ describe('App', () => {
         { 'sign-in-page:app': false },
       ]);
       const wait = { timeout: 20000 };
-      expect(await screen.findByText(/75\.00/, {}, wait)).toBeInTheDocument();
       expect(
         await screen.findByRole('img', { name: 'octocat' }, wait),
       ).toHaveAttribute('src', 'https://a.test/1');

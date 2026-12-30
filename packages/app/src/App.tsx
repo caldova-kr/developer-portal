@@ -7,6 +7,7 @@ import { githubAuthModule } from './modules/githubAuth';
 import { homePlugin } from './modules/home';
 import { koreanModule } from './modules/korean';
 import { navModule } from './modules/nav';
+import { readmeModule } from './modules/readme';
 import { repoOwnerModule } from './modules/repoOwner';
 import { repositoryChecksModule } from './modules/repositoryChecks';
 import { signInModule } from './modules/signIn';
@@ -20,6 +21,7 @@ export const features = [
   homePlugin,
   koreanModule,
   navModule,
+  readmeModule,
   repoOwnerModule,
   repositoryChecksModule,
   signInModule,

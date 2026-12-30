@@ -47,53 +47,24 @@
   --shape: var(--portal-template-shape);
 }
 
-/*
- * The colours of the cover, or those of the kind, behind the title. They grow from left to right: any picture may be
- * there, and the words are on the left.
- */
 .portal-entity {
   margin-bottom: 24px;
   container-type: inline-size; /* the assistant takes room beside it, which the window does not tell */
 }
 .portal-entity-hero {
   --cover: clamp(280px, 36cqw, 440px);
-  --words: 68%;
   position: relative;
   min-height: calc(var(--cover) / 2 + 44px);
   padding-top: 26px;
   isolation: isolate;
 }
-.portal-entity-glow {
+/* Up to the line above */
+.portal-entity-hero::before {
   position: absolute;
   inset: -24px 0 0;
   z-index: -1;
-  overflow: hidden;
-  background: radial-gradient(
-      60% 130% at 100% 0,
-      color-mix(in srgb, var(--shape) 55%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      50% 120% at 62% 120%,
-      color-mix(in srgb, var(--bui-accent-bg) 26%, transparent),
-      transparent
-    );
-  /* No stronger than this behind words: they stay readable on a white cover, or a black one */
-  mask-image: linear-gradient(90deg, rgb(0 0 0 / 18%) var(--words), #000 95%);
-}
-.portal-entity-glow img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(48px) saturate(1.5);
-  transform: scale(1.25);
-}
-[data-theme-mode='light'] .portal-entity-glow {
-  opacity: 0.45;
-}
-/* Covers are mostly dark, and would turn the light theme grey */
-[data-theme-mode='light'] .portal-entity-glow img {
-  filter: blur(48px) brightness(2.6) saturate(2);
+  background: color-mix(in srgb, var(--shape) 13%, var(--bui-bg-app));
+  content: '';
 }
 .portal-entity-cover {
   position: absolute;
@@ -104,16 +75,10 @@
   border-radius: 16px;
   background: var(--bui-bg-neutral-2);
   object-fit: cover;
-  box-shadow: 0 12px 36px rgb(0 0 0 / 35%);
+  box-shadow: 0 6px 20px rgb(10 20 60 / 22%);
 }
 .portal-entity:has(.portal-entity-cover) .bui-Container {
   padding-right: calc(var(--cover) + 52px);
-}
-.portal-entity-hero:has(.portal-entity-cover) {
-  --words: calc(100% - var(--cover) - 52px);
-}
-.portal-entity-hero:not(:has(.portal-entity-cover)) .bui-HeaderBottom {
-  padding-right: 32%;
 }
 .portal-entity-icon {
   position: absolute;
@@ -155,25 +120,12 @@
   color: var(--look);
   font-weight: 600;
 }
-.portal-entity .bui-ButtonLink {
-  background: var(--portal-bright);
-  color: #041a3d;
-}
-.portal-entity .bui-ButtonLink:hover {
-  filter: brightness(1.08);
-}
 .portal-entity .bui-HeaderControls svg {
   font-size: 18px;
 }
 @container (max-width: 900px) {
   .portal-entity-hero {
     min-height: 0;
-  }
-  .portal-entity-glow {
-    mask-image: linear-gradient(rgb(0 0 0 / 18%), rgb(0 0 0 / 18%));
-  }
-  .portal-entity-hero:not(:has(.portal-entity-cover)) .bui-HeaderBottom {
-    padding-right: var(--bui-space-5, 20px);
   }
   .portal-entity-cover {
     display: none;
@@ -307,6 +259,14 @@ main:has(> .portal-entity) .bui-CardBody h2 + .MuiTypography-body2 {
 /* The description is under the title already. */
 main:has(> .portal-entity) .bui-CardBody .bui-Grid > .bui-GridItem:first-child {
   display: none;
+}
+
+/* In a third of the card, tags would stand one above the other. */
+main:has(> .portal-entity) .bui-CardBody .bui-Grid > :has(> .MuiChip-root) {
+  grid-column: 1 / -1;
+}
+main:has(> .portal-entity) .bui-CardBody .bui-Grid .MuiChip-root {
+  margin: 0 6px 6px 0;
 }
 
 /* Helpers, not the main thing to do here */

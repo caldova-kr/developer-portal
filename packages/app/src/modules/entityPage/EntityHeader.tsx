@@ -179,9 +179,6 @@ export function EntityHeader({ tabs, activeTabId }: EntityHeaderLayoutProps) {
   return (
     <div className="portal-entity" data-look={look}>
       <div className="portal-entity-hero">
-        <div className="portal-entity-glow" aria-hidden="true">
-          {cover.src && <img src={cover.src} alt="" />}
-        </div>
         {look !== 'other' && ( // people and teams have no cover
           <Cover
             className="portal-entity-cover"
