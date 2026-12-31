@@ -20,6 +20,12 @@ export function toPortalPath(path: string): string | undefined {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+/** Addresses stay in the browser's history, and reach the server's log when the page is loaded again. */
+const NOT_IN_ADDRESSES = {
+  error:
+    'This conversation has internal documents in it, so nothing is put into addresses. Tell the user where to go, or to start a new conversation.',
+};
+
 export const openPage = defineAssistantTool({
   name: 'open_page',
   description:
@@ -27,7 +33,8 @@ export const openPage = defineAssistantTool({
   parameters: z.object({ path: z.string().describe('Starts with /') }),
   inGeneratedUi: true,
   webmcp: true,
-  handler: async ({ path }, { navigate }) => {
+  handler: async ({ path }, { navigate, conversation }) => {
+    if (conversation.internal) return NOT_IN_ADDRESSES;
     const target = toPortalPath(path);
     if (!target) return { error: 'Only pages of this portal, starting with /' };
     navigate(target);
@@ -45,7 +52,8 @@ export const fillTemplateForm = defineAssistantTool({
   }),
   inGeneratedUi: true,
   webmcp: true,
-  handler: async ({ templateRef, values }, { navigate }) => {
+  handler: async ({ templateRef, values }, { navigate, conversation }) => {
+    if (conversation.internal) return NOT_IN_ADDRESSES;
     const { namespace, name } = parseEntityRef(templateRef, {
       defaultKind: 'template',
       defaultNamespace: 'default',

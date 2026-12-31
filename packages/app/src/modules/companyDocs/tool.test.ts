@@ -6,13 +6,18 @@ import { mockApis } from '@backstage/frontend-test-utils';
 import { searchCompanyDocs } from './tool';
 
 const client = {
-  getAllAccounts: jest.fn((): object[] => []),
+  getActiveAccount: jest.fn((): object | null => null),
+  setActiveAccount: jest.fn(),
   acquireTokenSilent: jest.fn(async () => ({ accessToken: 'ms-token' })),
-  acquireTokenPopup: jest.fn(async () => ({ accessToken: 'ms-token' })),
+  acquireTokenPopup: jest.fn(async () => ({
+    accessToken: 'ms-token',
+    account: { username: 'b' },
+  })),
 };
+const mockStart = jest.fn(async () => client);
 jest.mock('@azure/msal-browser', () => ({
   BrowserCacheLocation: { MemoryStorage: 'memoryStorage' },
-  createStandardPublicClientApplication: async () => client,
+  createStandardPublicClientApplication: () => mockStart(),
 }));
 
 const docs = { clientId: 'app', tenantId: 'tenant' };
@@ -22,7 +27,8 @@ function setup(confirmed: boolean, companyDocs: object = docs) {
     [translationApiRef, mockApis.translation()],
   ]);
   const confirm = jest.fn(async () => ({ confirmed, typed: '' }));
-  return { apis, confirm, navigate: jest.fn() } as any;
+  const conversation = { internal: false, askedByScreen: false };
+  return { apis, confirm, conversation, navigate: jest.fn() } as any;
 }
 
 /** Work IQ, as far as the search needs it. */
@@ -58,7 +64,7 @@ describe('search_company_docs', () => {
   const before = window.fetch;
   beforeEach(() => {
     jest.clearAllMocks();
-    client.getAllAccounts.mockReturnValue([]);
+    client.getActiveAccount.mockReturnValue(null);
   });
   afterEach(() => {
     window.fetch = before;
@@ -72,6 +78,14 @@ describe('search_company_docs', () => {
     expect(available({})).toBe(false);
   });
 
+  it('starts the sign-in anew after it could not', async () => {
+    workIq(retrieval({ stoppedReason: 'completed', results: [] }));
+    mockStart.mockRejectedValueOnce(new Error('offline'));
+    const search = () => searchCompanyDocs.handler({ query: 'x' }, setup(true));
+    await expect(search()).rejects.toThrow('offline');
+    expect(await search()).toEqual({ results: [] });
+  });
+
   it('asks before it signs anyone in, and searches nothing after a no', async () => {
     const asked = workIq(retrieval({ results: [] }));
     expect(
@@ -79,6 +93,19 @@ describe('search_company_docs', () => {
     ).toEqual({ declined: true });
     expect(client.acquireTokenPopup).not.toHaveBeenCalled();
     expect(asked).toEqual([]);
+  });
+
+  it('asks again, naming the search, once a generated screen has spoken', async () => {
+    client.getActiveAccount.mockReturnValue({});
+    const asked = workIq(retrieval({ results: [] }));
+    const ctx = setup(false);
+    ctx.conversation.askedByScreen = true;
+    expect(await searchCompanyDocs.handler({ query: 'pay' }, ctx)).toEqual({
+      declined: true,
+    });
+    expect(ctx.confirm.mock.calls[0][0].details[0].value).toBe('pay');
+    expect(asked).toEqual([]);
+    expect(ctx.conversation.internal).toBe(false);
   });
 
   it('looks in files only, and holds back what is protected', async () => {
@@ -105,6 +132,8 @@ describe('search_company_docs', () => {
       { title: 'h2', withheld: expect.any(String) },
       { title: 'h3', withheld: expect.any(String) },
     ]);
+    expect(ctx.conversation.internal).toBe(true);
+    expect(client.setActiveAccount).toHaveBeenCalledWith({ username: 'b' });
     expect(JSON.stringify(answer)).not.toMatch(/SECRET|ms-token/);
 
     const call = asked.find(({ body }) => body.method === 'tools/call')!;
@@ -123,7 +152,7 @@ describe('search_company_docs', () => {
   });
 
   it('does not ask again while signed in, and tells why a search failed', async () => {
-    client.getAllAccounts.mockReturnValue([{}]);
+    client.getActiveAccount.mockReturnValue({});
     workIq({
       isError: true,
       content: [{ type: 'text', text: 'Blocked by policy' }],
@@ -133,5 +162,13 @@ describe('search_company_docs', () => {
       searchCompanyDocs.handler({ query: 'x' }, ctx),
     ).rejects.toThrow('Blocked by policy');
     expect(ctx.confirm).not.toHaveBeenCalled();
+  });
+
+  it('does not pass a search that was cut off for one that found nothing', async () => {
+    client.getActiveAccount.mockReturnValue({});
+    workIq(retrieval({ stoppedReason: 'cancelled', results: [] }));
+    await expect(
+      searchCompanyDocs.handler({ query: 'x' }, setup(true)),
+    ).rejects.toThrow('cancelled');
   });
 });

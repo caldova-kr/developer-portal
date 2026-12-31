@@ -33,6 +33,7 @@ import '@copilotkit/react-core/v2/styles.css';
 import type {
   AssistantTool,
   AssistantToolContext,
+  ConversationState,
 } from '@internal/plugin-assistant-react';
 import { z } from 'zod';
 import { callTool, toCamelCase } from './callTool';
@@ -68,6 +69,16 @@ const labelsIn = (t: Translate) => ({
   welcomeMessageText: t('chat.welcome'),
   chatDisclaimerText: t('chat.disclaimer'),
 });
+
+/**
+ * No pictures in answers: a document could tell the model to put what it read into a picture's address, and showing
+ * the answer would send it there.
+ */
+export const PLAIN_ANSWERS = {
+  markdownRenderer: {
+    components: { img: ({ alt }: { alt?: string }) => <>{alt}</> },
+  },
+};
 
 /** What the assistant is doing, in words. Tools of other plugins show by their own name. */
 const DOING = {
@@ -313,6 +324,13 @@ export function Chat(props: {
   shared.current = sharing;
   const current = useRef(conversation);
   current.current = conversation;
+  const state = useRef<{ id: string; is: ConversationState }>();
+  if (state.current?.id !== conversation) {
+    state.current = {
+      id: conversation,
+      is: { internal: false, askedByScreen: false },
+    };
+  }
   useEffect(() => declineAll, [conversation, declineAll]);
 
   // A tool still at work when the user begins a new conversation has nobody to ask any more, and nothing to show.
@@ -321,6 +339,7 @@ export function Chat(props: {
     const stale = () => current.current !== began;
     return {
       apis,
+      conversation: state.current!.is,
       confirm: async request =>
         stale() ? { confirmed: false, typed: '' } : confirm(request),
       navigate: path => {
@@ -365,6 +384,7 @@ export function Chat(props: {
           }
           if (!submit.current) return { error: 'Not ready yet' };
           collapseScreens();
+          state.current!.is.askedByScreen = true;
           submit.current(text);
           return { asked: true };
         },
@@ -395,7 +415,11 @@ export function Chat(props: {
   const screens = useMemo(
     () => ({
       frameUrl: `${baseUrl}/frame`,
-      ask: (text: string) => submit.current?.(text),
+      ask: (text: string) => {
+        // The person pressed it, but the error in it is the screen's.
+        state.current!.is.askedByScreen = true;
+        submit.current?.(text);
+      },
     }),
     [baseUrl],
   );
@@ -427,7 +451,10 @@ export function Chat(props: {
             labels={labels}
             className="portal-assistant-chat"
             input={{ addMenuButton: NoMenu }}
-            messageView={{ reasoningMessage: NoReasoning as any }}
+            messageView={{
+              reasoningMessage: NoReasoning as any,
+              assistantMessage: PLAIN_ANSWERS as any,
+            }}
             chatView={ChatView}
           />
         </QuestionsContext.Provider>

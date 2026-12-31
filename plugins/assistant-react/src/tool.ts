@@ -18,7 +18,16 @@ export interface ConfirmRequest {
 
 export type ConfirmResult = { confirmed: boolean; typed: string };
 
+/** What tools have to know of the conversation they are called in. A new one starts over. */
+export interface ConversationState {
+  /** It has internal documents in it. Nothing of it may go where others or a log could read it. */
+  internal: boolean;
+  /** A generated screen has asked something in the user's name, so not every request is their own. */
+  askedByScreen: boolean;
+}
+
 export interface AssistantToolContext {
+  conversation: ConversationState;
   apis: ApiHolder;
   /** Shows another page of the portal. */
   navigate: (path: string) => void;

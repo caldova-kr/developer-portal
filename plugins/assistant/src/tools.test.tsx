@@ -12,6 +12,7 @@ const context = () => ({
   apis: { get: jest.fn() } as any,
   navigate: jest.fn(),
   confirm: jest.fn(),
+  conversation: { internal: false, askedByScreen: false },
 });
 
 describe('screen tools', () => {
@@ -60,6 +61,22 @@ describe('screen tools', () => {
     document.body.innerHTML =
       '<h1>제목</h1><div data-portal-assistant><p>대화</p><a href="/settings">설정</a></div>';
     expect(readPage(document)).toMatchObject({ text: '제목', links: [] });
+  });
+
+  it('puts nothing into an address once internal documents were read', async () => {
+    const ctx = context();
+    ctx.conversation.internal = true;
+    expect(await callTool(openPage, { path: '/catalog' }, ctx)).toHaveProperty(
+      'error',
+    );
+    expect(
+      await callTool(
+        fillTemplateForm,
+        { templateRef: 'template:default/x', values: { name: 'excerpt' } },
+        ctx,
+      ),
+    ).toHaveProperty('error');
+    expect(ctx.navigate).not.toHaveBeenCalled();
   });
 
   it('answers wrong arguments and failures instead of throwing', async () => {

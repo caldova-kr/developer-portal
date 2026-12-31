@@ -39,10 +39,13 @@ export async function microsoftAccount(
       cache: { cacheLocation: m.BrowserCacheLocation.MemoryStorage },
     }),
   );
-  const client = await app;
+  const client = await app.catch(error => {
+    app = undefined; // so that the next search can try again
+    throw error;
+  });
   return {
     async current() {
-      const [account] = client.getAllAccounts();
+      const account = client.getActiveAccount();
       if (!account) return undefined;
       return client.acquireTokenSilent({ account, scopes: SCOPES }).then(
         result => result.accessToken,
@@ -54,6 +57,7 @@ export async function microsoftAccount(
         scopes: SCOPES,
         prompt: 'select_account',
       });
+      client.setActiveAccount(result.account); // there may be an earlier one
       return result.accessToken;
     },
   };

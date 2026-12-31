@@ -43,9 +43,11 @@ export async function searchFiles(
     );
     const found =
       reply.structuredContent?.['application/vnd.ms-workiq.retrieval'];
-    if (reply.isError || !found || found.stoppedReason === 'error') {
+    if (reply.isError || found?.stoppedReason !== 'completed') {
       throw new Error(
-        found?.error ?? reply.content?.[0]?.text ?? 'Work IQ gave no answer',
+        found?.error ??
+          reply.content?.[0]?.text ??
+          `Work IQ did not finish (${found?.stoppedReason ?? 'no answer'})`,
       );
     }
     return (found.results ?? []).slice(0, MOST).map(toFound);

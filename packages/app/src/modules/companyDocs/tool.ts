@@ -19,24 +19,27 @@ export const searchCompanyDocs = defineAssistantTool({
       .describe('What to look for, in plain language'),
   }),
   available: apis => Boolean(settingsOf(apis.get(configApiRef)!)),
-  handler: async ({ query }, { apis, confirm }) => {
+  handler: async ({ query }, { apis, confirm, conversation }) => {
     const [account, { searchFiles }] = await Promise.all([
       microsoftAccount(apis.get(configApiRef)!),
       import('./workIq'),
     ]);
+    const { t } = apis
+      .get(translationApiRef)!
+      .getTranslation(portalTranslationRef);
     let token = await account.current();
-    if (!token) {
-      const { t } = apis
-        .get(translationApiRef)!
-        .getTranslation(portalTranslationRef);
+    // Also when a generated screen may be the one asking: it can speak in the user's name.
+    if (!token || conversation.askedByScreen) {
       const { confirmed } = await confirm({
-        title: t('companyDocs.connect'),
+        title: t(token ? 'companyDocs.search' : 'companyDocs.connect'),
         message: t('companyDocs.text'),
-        confirmLabel: t('companyDocs.confirm'),
+        details: [{ label: t('companyDocs.query'), value: query }],
+        confirmLabel: t(token ? 'companyDocs.go' : 'companyDocs.confirm'),
       });
       if (!confirmed) return { declined: true };
-      token = await account.signIn();
+      token ??= await account.signIn();
     }
+    conversation.internal = true;
     return { results: await searchFiles(token, query) };
   },
 });

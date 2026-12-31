@@ -96,6 +96,9 @@ const messages = {
   'companyDocs.text':
     '어시스턴트가 본인 권한으로 SharePoint와 OneDrive를 검색합니다. 읽기만 합니다. 찾은 내용은 답을 만들기 위해 포털의 AI 모델로 전달되고, 어시스턴트가 다시 시작될 때까지 이 대화에 남습니다. 로그인 정보는 이 탭에만 있습니다.',
   'companyDocs.confirm': '연결',
+  'companyDocs.search': '사내 문서를 검색할까요?',
+  'companyDocs.go': '검색',
+  'companyDocs.query': '검색어',
   'confirm.run': '{{template}} 실행',
   'confirm.runText':
     '아래 값으로 실행합니다. 템플릿은 GitHub 에 리포지토리를 만들 수 있습니다.',
