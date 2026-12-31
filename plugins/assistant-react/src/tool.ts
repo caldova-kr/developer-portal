@@ -35,6 +35,8 @@ export interface AssistantTool<T = any> {
   parameters: z.ZodType<T>;
   /** What it returns goes to the model. Return `{ error }` for something the model can put right. */
   handler: (args: T, context: AssistantToolContext) => Promise<unknown>;
+  /** Left out where this says no, such as without the settings it needs. */
+  available?: (apis: ApiHolder) => boolean;
   /** Also for screens the model generates, as camelCase. Only for what may happen without asking. */
   inGeneratedUi?: boolean;
   /** Also for agents of the browser (WebMCP). Only for what may happen without asking. */

@@ -12,8 +12,13 @@ backend:
   csp:
     # api.github.com: the form checks where the signed-in person can create repositories
     # caldova-kr.github.io: "try it" on the session data API
+    # the last two: the assistant's search in SharePoint and OneDrive, from the browser
     connect-src:
-      ["'self'", 'https://api.github.com', 'https://caldova-kr.github.io']
+      - "'self'"
+      - https://api.github.com
+      - https://caldova-kr.github.io
+      - https://login.microsoftonline.com
+      - https://workiq.svc.cloud.microsoft
     img-src: [
         "'self'",
         'data:',

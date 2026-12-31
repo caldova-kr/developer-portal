@@ -17,6 +17,9 @@ param frontDoorRanges array
 param postgresPassword string
 @secure()
 param githubAppId string = ''
+@description('App registration and tenant for the search in SharePoint and OneDrive. Empty: no such search.')
+param companyDocsClientId string = ''
+param companyDocsTenantId string = ''
 @secure()
 param githubClientId string = ''
 @secure()
@@ -51,6 +54,8 @@ module portal 'portal.bicep' = {
     image: image
     assistantImage: assistantImage
     assistantOn: assistantOn
+    companyDocsClientId: companyDocsClientId
+    companyDocsTenantId: companyDocsTenantId
     frontDoorRanges: frontDoorRanges
     postgresPassword: postgresPassword
     githubAppId: githubAppId

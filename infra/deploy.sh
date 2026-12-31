@@ -72,6 +72,7 @@ assert len(ranges) >= 50, "unexpectedly short Front Door range list"
 values = {
     "location": os.environ["LOCATION"], "resourceGroupName": os.environ["RG"], "hostname": os.environ["PORTAL_HOST"],
     "image": os.environ["IMAGE"], "assistantImage": os.environ["ASSISTANT_IMAGE"], "assistantOn": os.environ["ASSISTANT_ON"] == "true", "frontDoorRanges": ranges,
+    "companyDocsClientId": os.environ.get("COMPANY_DOCS_CLIENT_ID", ""), "companyDocsTenantId": os.environ.get("COMPANY_DOCS_TENANT_ID", ""),
     "postgresPassword": have.get("postgres-password") or secrets.token_urlsafe(32) + "aA1!",
     "githubAppId": str(app.get("id") or have.get("github-app-id") or ""),
     "githubClientId": app.get("client_id") or have.get("github-client-id") or "",

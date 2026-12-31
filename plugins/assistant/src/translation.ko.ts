@@ -51,6 +51,7 @@ const messages = {
   'step.runTemplate': '템플릿 실행',
   'step.watchTask': '진행 지켜보기',
   'step.deleteRepository': '리포지토리 삭제',
+  'step.companyDocs': '사내 문서 검색',
   'step.retry': '다시 시도',
   'place.home': '홈',
   'place.catalog': '카탈로그',

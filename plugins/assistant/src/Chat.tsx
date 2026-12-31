@@ -85,6 +85,7 @@ const DOING = {
   run_template: 'step.runTemplate',
   watch_task: 'step.watchTask',
   delete_repository: 'step.deleteRepository',
+  search_company_docs: 'step.companyDocs',
 } as const;
 
 function Step({ name, status, result }: any) {
@@ -274,11 +275,15 @@ export function Chat(props: {
   prompt: string | undefined;
   onAsked: () => void;
 }) {
-  const { tools, conversation, place, prompt, onAsked } = props;
+  const { conversation, place, prompt, onAsked } = props;
   const { t } = useTranslationRef(assistantTranslationRef);
   const labels = useMemo(() => labelsIn(t), [t]);
   const [sharing, setSharing] = useState(true);
   const apis = useApiHolder();
+  const tools = useMemo(
+    () => props.tools.filter(tool => tool.available?.(apis) ?? true),
+    [apis, props.tools],
+  );
   const discovery = useApi(discoveryApiRef);
   const identity = useApi(identityApiRef);
   const { confirm, declineAll, dialog } = useConfirm();

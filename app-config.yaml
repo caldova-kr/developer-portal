@@ -62,6 +62,10 @@ organization:
   name: caldova-kr
 
 portal:
+  # The assistant's search in SharePoint and OneDrive. Without both there is none: see README.
+  companyDocs:
+    clientId: ${COMPANY_DOCS_CLIENT_ID}
+    tenantId: ${COMPANY_DOCS_TENANT_ID}
   # What GitHub does not tell about the organization's repositories. The APIs are in catalog/apis.yaml.
   components:
     developer-portal:

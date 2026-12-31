@@ -69,6 +69,16 @@
 - 브라우저에서 하는 일: `@internal/plugin-assistant-react` 의 `AssistantToolBlueprint`. 예는 `packages/app/src/modules/assistantTools/`. `webmcp: true` 로 둔 도구는 WebMCP 를 지원하는 브라우저의 에이전트도 쓸 수 있습니다(어시스턴트를 한 번 연 뒤부터).
 - 여는 곳: `useApi(assistantApiRef).open('질문')`
 
+### 사내 문서 검색 (SharePoint · OneDrive)
+
+설정하면 어시스턴트가 [Work IQ](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/api-overview)로 질문한 사람의 SharePoint 와 OneDrive 를 검색합니다. 설정하지 않으면 도구가 아예 없습니다. 코드는 `packages/app/src/modules/companyDocs/` 에 있습니다.
+
+1. Entra 에 앱을 등록합니다. 플랫폼은 **Single-page application**, 리디렉션 주소는 `https://<포털 주소>/microsoft-sign-in`. 문서가 있는 테넌트에 등록하거나, 다른 테넌트라면 multitenant 로 등록합니다. 비밀값은 만들지 않습니다
+2. 위임된 권한 **Work IQ → `WorkIQAgent.Ask`** 를 추가하고, **문서가 있는 테넌트의 관리자**가 동의합니다. 그 테넌트에 Work IQ 와 Copilot Credits 결제도 켜져 있어야 합니다
+3. `portal.env` 에 `COMPANY_DOCS_CLIENT_ID` 와 `COMPANY_DOCS_TENANT_ID`(문서가 있는 테넌트)를 적고 배포합니다
+
+처음 물을 때 확인 창을 거쳐 회사 계정을 연결합니다. 검색은 브라우저가 본인 토큰으로 직접 하므로 토큰은 포털 서버로 가지 않습니다. **찾은 내용은 어시스턴트의 모델과 대화에 들어갑니다.** 모델이 문서와 다른 테넌트에 있다면 그래도 되는지 먼저 확인합니다.
+
 로컬에서는 포털과 따로 띄웁니다. 모델은 `az login` 한 계정이 쓸 수 있는 Azure OpenAI 입니다.
 
 ```bash

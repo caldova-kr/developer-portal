@@ -65,6 +65,7 @@ export const assistantTranslationRef = createTranslationRef({
       runTemplate: 'Running a template',
       watchTask: 'Watching the run',
       deleteRepository: 'Deleting a repository',
+      companyDocs: 'Searching company documents',
       retry: 'trying again',
     },
     place: {

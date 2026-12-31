@@ -15350,6 +15350,7 @@ __metadata:
   resolution: "app@workspace:packages/app"
   dependencies:
     "@axis-backstage/plugin-readme": "npm:^0.19.5"
+    "@azure/msal-browser": "npm:^5.5.0"
     "@backstage-community/plugin-announcements": "npm:^3.0.1"
     "@backstage-community/plugin-announcements-react": "npm:^0.33.1"
     "@backstage-community/plugin-github-actions": "npm:^1.7.1"
@@ -15386,6 +15387,7 @@ __metadata:
     "@internal/plugin-assistant-react": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
+    "@modelcontextprotocol/sdk": "npm:^1.29.0"
     "@roadiehq/backstage-plugin-github-insights": "npm:^3.7.0"
     "@testing-library/dom": "npm:^9.0.0"
     "@testing-library/jest-dom": "npm:^6.0.0"

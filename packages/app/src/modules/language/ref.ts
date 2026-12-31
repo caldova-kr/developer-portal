@@ -113,6 +113,11 @@ export const portalTranslationRef = createTranslationRef({
       failed: 'Your account could not be checked ({{message}}). {{retry}}',
       retry: 'Try again',
     },
+    companyDocs: {
+      connect: 'Connect your company account',
+      text: 'The assistant will search SharePoint and OneDrive with your own access, read-only. What it finds goes to the portal’s AI model to answer you, and stays in this conversation until the assistant restarts. Your sign-in is kept in this tab only.',
+      confirm: 'Connect',
+    },
     confirm: {
       run: 'Run {{template}}',
       runText:

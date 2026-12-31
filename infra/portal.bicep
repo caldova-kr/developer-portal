@@ -3,6 +3,8 @@ param hostname string
 param image string
 param assistantImage string
 param assistantOn bool
+param companyDocsClientId string
+param companyDocsTenantId string
 @description('The model the assistant uses. It has to be available in the location.')
 param assistantModel object = { name: 'gpt-6.2-sol', version: '2026-11-17', sku: 'GlobalStandard', capacity: 100 }
 param frontDoorRanges array
@@ -20,6 +22,10 @@ param githubPrivateKey string
 var suffix = take(uniqueString(resourceGroup().id), 6)
 var appName = 'ca-portal'
 var ready = !empty(image)
+var companyDocs = empty(companyDocsClientId) || empty(companyDocsTenantId) ? [] : [
+  { name: 'COMPANY_DOCS_CLIENT_ID', value: companyDocsClientId }
+  { name: 'COMPANY_DOCS_TENANT_ID', value: companyDocsTenantId }
+]
 var withAssistant = !empty(assistantImage)
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
@@ -370,7 +376,7 @@ resource portal 'Microsoft.App/containerApps@2024-10-02-preview' = {
           image: ready ? '${acr.properties.loginServer}/${image}' : 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
           resources: { cpu: json('0.75'), memory: '1.5Gi' }
           env: ready
-            ? [
+            ? concat(companyDocs, [
                 { name: 'PORTAL_BASE_URL', value: 'https://${hostname}' }
                 { name: 'FRONT_DOOR_ID', value: frontDoor.properties.frontDoorId }
                 { name: 'POSTGRES_HOST', value: postgres.properties.fullyQualifiedDomainName }
@@ -382,7 +388,7 @@ resource portal 'Microsoft.App/containerApps@2024-10-02-preview' = {
                 { name: 'GITHUB_APP_CLIENT_ID', secretRef: 'github-client-id' }
                 { name: 'GITHUB_APP_CLIENT_SECRET', secretRef: 'github-client-secret' }
                 { name: 'GITHUB_APP_PRIVATE_KEY', secretRef: 'github-private-key' }
-              ]
+              ])
             : []
           probes: ready
             ? [
