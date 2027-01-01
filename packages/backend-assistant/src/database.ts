@@ -1,6 +1,7 @@
 import { Client } from 'pg';
 
 interface Database {
+  /** Whether tables can be made there. */
   isReady(): Promise<boolean>;
 }
 
@@ -22,7 +23,11 @@ export function databaseFromEnv(env = process.env): Database | undefined {
       client.on('error', () => {});
       try {
         await client.connect();
-        await client.query('SELECT 1');
+        // On Azure even the owner of a database may not make tables in its schema `public`. One named like the
+        // account comes before that one.
+        await client.query(
+          'CREATE SCHEMA IF NOT EXISTS AUTHORIZATION CURRENT_USER',
+        );
         return true;
       } catch {
         return false;

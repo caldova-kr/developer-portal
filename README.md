@@ -53,7 +53,7 @@
 
 ## 어시스턴트
 
-왼쪽 메뉴의 **어시스턴트**나 `⌘I`(`Ctrl+I`), 홈의 입력창, 항목 화면의 **어시스턴트에게 묻기**로 엽니다. 카탈로그를 읽고, 화면을 옮기고, 템플릿을 실행하고, 결과를 그 자리에서 만든 화면으로 보여 줍니다. 설계와 이유는 [docs/design/2026-12-29-assistant.md](docs/design/2026-12-29-assistant.md)에 있습니다. 채팅은 [AI Assistants 로 옮기는 중](docs/design/2027-01-01-assistants-migration.md)입니다.
+왼쪽 메뉴의 **어시스턴트**나 `⌘I`(`Ctrl+I`), 홈의 입력창, 항목 화면의 **어시스턴트에게 묻기**로 엽니다. 카탈로그를 읽고, 화면을 옮기고, 템플릿을 실행하고, 결과를 그 자리에서 만든 화면으로 보여 줍니다. 설계와 이유는 [docs/design/2026-12-29-assistant.md](docs/design/2026-12-29-assistant.md)에 있습니다. 채팅은 [AI Assistants 로 옮겼고](docs/design/2027-01-01-assistants-migration.md), 옛 어시스턴트는 되돌릴 때를 위해 당분간 남겨 둡니다.
 
 할 수 있는 일은 프롬프트가 아니라 코드가 정합니다.
 
@@ -61,7 +61,7 @@
 - 템플릿 실행과 리포지토리 삭제는 포털의 확인 창에서 승인해야 합니다. 삭제는 이름을 직접 입력합니다.
 - 리포지토리는 **포털에서 본인이 만든 것만** 지울 수 있습니다. 누가 만들었는지는 만들 때 기록하므로(`packages/backend/src/ownRepositories.ts`), 이 기능보다 먼저 만든 것은 지울 수 없습니다.
 - 템플릿은 누구도 포털에서 지울 수 없습니다(`packages/backend/src/permissionPolicy.ts`).
-- 생성된 화면은 네트워크가 막힌 샌드박스에서 돌고(`plugins/screens`, `plugins/screens-backend`), 대화는 시작한 사람만 볼 수 있습니다. 대화는 메모리에만 있어 다시 배포하면 사라집니다.
+- 생성된 화면은 네트워크가 막힌 샌드박스에서 돌고(`plugins/screens`, `plugins/screens-backend`), 대화는 시작한 사람만 볼 수 있습니다. 30일 동안 쓰지 않은 대화는 지웁니다.
 
 기능을 더하려면:
 
@@ -69,7 +69,7 @@
 - 브라우저에서 하는 일: `@internal/plugin-assistant-react` 의 `AssistantToolBlueprint`. 예는 `packages/app/src/modules/assistantTools/`. `webmcp: true` 로 둔 도구는 WebMCP 를 지원하는 브라우저의 에이전트도 쓸 수 있습니다(어시스턴트를 한 번 연 뒤부터).
 - 여는 곳: `useApi(assistantApiRef).open('질문')`
 
-옮겨 갈 AI Assistants 는 `ASSISTANTS_ON=true` 일 때만 지금 어시스턴트를 대신합니다. 포털과 어시스턴트의 백엔드에 모두 주고, 되돌릴 때는 뺍니다. 화면의 연결은 `packages/app/src/modules/assistants/` 에 있습니다. 프롬프트와 도구는 `packages/backend-assistant/src/assistants/definition.ts` 에 있고, 시작할 때마다 데이터베이스에 덮어씁니다. 30일 동안 쓰지 않은 대화는 지웁니다.
+배포하면 AI Assistants 가 켜집니다. 옛 어시스턴트로 되돌리려면 `ASSISTANTS_ON=false infra/deploy.sh` 로 다시 배포합니다. 이미지는 그대로 씁니다. 로컬에서는 포털과 어시스턴트의 백엔드에 모두 `ASSISTANTS_ON=true` 를 주어야 켜집니다. 화면의 연결은 `packages/app/src/modules/assistants/` 에 있습니다. 프롬프트와 도구는 `packages/backend-assistant/src/assistants/definition.ts` 에 있고, 시작할 때마다 데이터베이스에 덮어씁니다. 생성된 화면에서 쓸 수 있는 것과 디자인은 `plugins/screens/src/design.ts` 와 `kit.ts` 에 있습니다.
 
 로컬에서는 포털과 따로 띄웁니다. 모델은 `az login` 한 계정이 쓸 수 있는 Azure OpenAI 입니다.
 

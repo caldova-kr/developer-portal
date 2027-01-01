@@ -60,5 +60,7 @@ assistants:
       type: azure-entra
       baseUrl: ${ASSISTANT_ENDPOINT}
       identityClientId: ${ASSISTANT_IDENTITY_CLIENT_ID}
+      # With low, screens were boxes and buttons. This draws, and takes about half as long again.
+      reasoningEffort: medium
       models:
         - name: ${ASSISTANT_DEPLOYMENT}

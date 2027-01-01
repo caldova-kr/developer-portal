@@ -4,7 +4,7 @@
 #   infra/deploy.sh --build               build both images from this folder in the registry, then roll them out
 #   infra/deploy.sh --image portal:TAG    roll out (or back to) an image already in the registry
 #   infra/deploy.sh --github-app FILE     also set the GitHub App credentials (JSON from infra/github-app.mjs)
-# ASSISTANTS_ON=true puts AI Assistants in the place of the assistant of before (docs/design/2027-01-01-assistants-migration.md). Say so on every rollout.
+# ASSISTANTS_ON=false brings back the assistant from before AI Assistants (docs/design/2027-01-01-assistants-migration.md). Say so on every rollout.
 # Needs az (logged in, Owner on the subscription) and access to the DNS zone.
 set -euo pipefail
 
@@ -63,7 +63,7 @@ fi
 
 az network list-service-tags --location "$LOCATION" --subscription "$SUBSCRIPTION" \
   --query "values[?name=='AzureFrontDoor.Backend'].properties.addressPrefixes[]" -o json > "$work/ranges.json"
-WORK="$work" APP_FILE="$app_file" PORTAL_HOST="$PORTAL_HOST" IMAGE="$image" ASSISTANT_IMAGE="$assistant" ASSISTANT_ON="$assistant_on" ASSISTANTS_ON="${ASSISTANTS_ON:-false}" RG="$RG" LOCATION="$LOCATION" python3 - <<'PY'
+WORK="$work" APP_FILE="$app_file" PORTAL_HOST="$PORTAL_HOST" IMAGE="$image" ASSISTANT_IMAGE="$assistant" ASSISTANT_ON="$assistant_on" ASSISTANTS_ON="${ASSISTANTS_ON:-true}" RG="$RG" LOCATION="$LOCATION" python3 - <<'PY'
 import json, os, secrets
 w = os.environ["WORK"]
 have = {s["name"]: s.get("value") for s in json.load(open(f"{w}/secrets.json"))}
