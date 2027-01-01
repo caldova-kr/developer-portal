@@ -78,4 +78,39 @@ describe('the helpers of generated screens', () => {
     expect(click()).toBe(false);
     expect(sent).toHaveBeenCalledTimes(1);
   });
+
+  it('sends a form without a button on Enter, as browsers do', () => {
+    const sent = jest.fn();
+    const enter = (fields: string, init = {}) => {
+      document.body.innerHTML = `<form>${fields}</form>`;
+      document.querySelector('form')!.addEventListener('submit', sent);
+      document.querySelector('input')!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        }),
+      );
+      return sent.mock.calls.length;
+    };
+    expect(enter('<input required />')).toBe(0);
+    expect(enter('<input /><input />')).toBe(0);
+    // Enter that only finishes a Korean letter.
+    expect(enter('<input />', { isComposing: true })).toBe(0);
+    // The browser clicks the button itself.
+    expect(enter('<input /><button>Send</button>')).toBe(0);
+    expect(enter('<input /><input type="checkbox" />')).toBe(1);
+  });
+
+  it('lets Tab reach what has a tooltip, but not hundreds of them', () => {
+    const marks = (count: number) => {
+      document.body.innerHTML = `<svg>${'<circle />'.repeat(count)}</svg>`;
+      const nodes = [...document.querySelectorAll('circle')];
+      w.tip({ nodes: () => nodes }, 'a');
+      return nodes.filter(node => node.getAttribute('tabindex') === '0').length;
+    };
+    expect(marks(3)).toBe(3);
+    expect(marks(365)).toBe(0);
+  });
 });

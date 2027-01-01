@@ -48,12 +48,14 @@ export const KIT = `(() => {
     bubble.style.display = 'block';
     const { width, height } = bubble.getBoundingClientRect();
     bubble.style.left = Math.max(4, Math.min(x + 12, innerWidth - width - 4)) + 'px';
-    bubble.style.top = (y - height - 12 > 4 ? y - height - 12 : y + 16) + 'px';
+    bubble.style.top = (y - height - 12 > 4 ? y - height - 12 : Math.max(4, Math.min(y + 16, innerHeight - height - 4))) + 'px';
   };
   // A tooltip for each element of a d3 selection, or one element. text gets the datum.
   window.tip = (target, text) => {
     const nodes = target && target.nodes ? target.nodes() : [find(target)];
     for (const node of nodes) {
+      // By Tab as well, unless that would mean hundreds of stops: a calendar's days, say.
+      if (nodes.length <= 40 && node.tabIndex < 0 && !node.hasAttribute('tabindex')) node.setAttribute('tabindex', '0');
       const say = () => String(typeof text === 'function' ? text(node.__data__) : text);
       node.setAttribute('aria-label', say());
       node.addEventListener('pointermove', event => show(say(), event.clientX, event.clientY));
@@ -73,5 +75,17 @@ export const KIT = `(() => {
     if (event.defaultPrevented || !button || !button.form || !['submit', 'image'].includes(button.type)) return;
     event.preventDefault();
     button.form.requestSubmit(button);
+  });
+  // Without a button there is no click. Browsers then send a form on Enter if it has one field to type in.
+  const typed = ['text', 'search', 'tel', 'url', 'email', 'password', 'number', 'date', 'month', 'week', 'time', 'datetime-local'];
+  document.addEventListener('keydown', event => {
+    const field = event.target;
+    if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented || field.tagName !== 'INPUT' || !field.form) return;
+    if (!typed.includes(field.type) && !['checkbox', 'radio'].includes(field.type)) return;
+    const parts = [...field.form.elements, ...field.form.querySelectorAll('input[type=image]')];
+    if (parts.some(part => ['submit', 'image'].includes(part.type))) return;
+    if (parts.filter(part => part.tagName === 'INPUT' && typed.includes(part.type)).length > 1) return;
+    event.preventDefault();
+    field.form.requestSubmit();
   });
 })()`;
