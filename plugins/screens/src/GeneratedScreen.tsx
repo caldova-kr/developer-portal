@@ -10,8 +10,15 @@ import Websandbox from '@jetbrains/websandbox';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Theme, useTheme } from '@material-ui/core/styles';
 import { themeVariables } from './design';
+import { KIT } from './kit';
 import { screenResults } from './screenResults';
-import { collapseScreens, listenToFrame, onlyHere, SCREEN } from './screens';
+import {
+  collapseOnEscape,
+  collapseScreens,
+  listenToFrame,
+  onlyHere,
+  SCREEN,
+} from './screens';
 import { screensTranslationRef } from './translation';
 import './screen.css';
 
@@ -47,7 +54,8 @@ const PREPARE = `(() => {
   const remote = Websandbox.default?.connection.remote ?? Websandbox.connection.remote;
   window.Websandbox = Websandbox.default ?? Websandbox;
   const tell = message => remote.reportError(String(message).slice(0, 300));
-  addEventListener('error', e => tell(e.message));
+  // Browsers say this when a size changes while sizes are watched. Nothing is wrong with the screen.
+  addEventListener('error', e => /^ResizeObserver loop/.test(e.message) || tell(e.message));
   addEventListener('unhandledrejection', e => tell(e.reason?.message ?? e.reason));
   addEventListener('securitypolicyviolation', e => tell('Blocked by the sandbox: ' + e.effectiveDirective + ' ' + e.blockedURI));
   for (const id of ['theme', 'given', 'page']) {
@@ -162,7 +170,7 @@ export function GeneratedScreen(props: {
     let alive = true;
     // One after another: each piece of code may need what the one before it made.
     let queue: Promise<unknown> = sandbox.promise.then(() =>
-      sandbox.run(PREPARE),
+      sandbox.run(`${PREPARE};${KIT}`),
     );
     queue.then(() => {
       if (!alive) return;
@@ -238,13 +246,11 @@ export function GeneratedScreen(props: {
     element?.setAttribute('popover', 'manual');
     const onToggle = (event: Event) =>
       setLarge((event as ToggleEvent).newState === 'open');
-    const onKey = (event: KeyboardEvent) =>
-      event.key === 'Escape' && collapseScreens();
     element?.addEventListener('toggle', onToggle);
-    window.addEventListener('keydown', onKey);
+    const stop = collapseOnEscape();
     return () => {
       element?.removeEventListener('toggle', onToggle);
-      window.removeEventListener('keydown', onKey);
+      stop();
     };
   }, []);
 
