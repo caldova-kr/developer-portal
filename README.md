@@ -69,7 +69,7 @@
 - 브라우저에서 하는 일: `@internal/plugin-assistant-react` 의 `AssistantToolBlueprint`. 예는 `packages/app/src/modules/assistantTools/`. `webmcp: true` 로 둔 도구는 WebMCP 를 지원하는 브라우저의 에이전트도 쓸 수 있습니다(어시스턴트를 한 번 연 뒤부터).
 - 여는 곳: `useApi(assistantApiRef).open('질문')`
 
-옮겨 갈 AI Assistants 는 `ASSISTANTS_ON=true` 일 때만 같은 백엔드에서 함께 돕니다. 프롬프트와 도구는 `packages/backend-assistant/src/assistants/definition.ts` 에 있고, 시작할 때마다 데이터베이스에 덮어씁니다. 30일 동안 쓰지 않은 대화는 지웁니다.
+옮겨 갈 AI Assistants 는 `ASSISTANTS_ON=true` 일 때만 지금 어시스턴트를 대신합니다. 포털과 어시스턴트의 백엔드에 모두 주고, 되돌릴 때는 뺍니다. 화면의 연결은 `packages/app/src/modules/assistants/` 에 있습니다. 프롬프트와 도구는 `packages/backend-assistant/src/assistants/definition.ts` 에 있고, 시작할 때마다 데이터베이스에 덮어씁니다. 30일 동안 쓰지 않은 대화는 지웁니다.
 
 로컬에서는 포털과 따로 띄웁니다. 모델은 `az login` 한 계정이 쓸 수 있는 Azure OpenAI 입니다.
 

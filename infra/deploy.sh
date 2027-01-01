@@ -4,7 +4,7 @@
 #   infra/deploy.sh --build               build both images from this folder in the registry, then roll them out
 #   infra/deploy.sh --image portal:TAG    roll out (or back to) an image already in the registry
 #   infra/deploy.sh --github-app FILE     also set the GitHub App credentials (JSON from infra/github-app.mjs)
-# ASSISTANTS_ON=true also runs AI Assistants (docs/design/2027-01-01-assistants-migration.md). Say so on every rollout.
+# ASSISTANTS_ON=true puts AI Assistants in the place of the assistant of before (docs/design/2027-01-01-assistants-migration.md). Say so on every rollout.
 # Needs az (logged in, Owner on the subscription) and access to the DNS zone.
 set -euo pipefail
 

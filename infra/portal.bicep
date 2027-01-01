@@ -3,7 +3,7 @@ param hostname string
 param image string
 param assistantImage string
 param assistantOn bool
-@description('Whether it runs AI Assistants too.')
+@description('Whether AI Assistants takes the place of the assistant of before.')
 param assistantsOn bool
 @description('The model the assistant uses. It has to be available in the location.')
 param assistantModel object = { name: 'gpt-6.2-sol', version: '2026-11-17', sku: 'GlobalStandard', capacity: 100 }
@@ -393,6 +393,7 @@ resource portal 'Microsoft.App/containerApps@2024-10-02-preview' = {
                 { name: 'POSTGRES_USER', value: 'portal' }
                 { name: 'POSTGRES_PASSWORD', secretRef: 'postgres-password' }
                 { name: 'ASSISTANTS_DB_PASSWORD', secretRef: 'assistants-db-password' } // to make that account
+                { name: 'ASSISTANTS_ON', value: assistantsOn ? 'true' : 'false' }
                 { name: 'GITHUB_APP_ID', secretRef: 'github-app-id' }
                 { name: 'GITHUB_APP_CLIENT_ID', secretRef: 'github-client-id' }
                 { name: 'GITHUB_APP_CLIENT_SECRET', secretRef: 'github-client-secret' }

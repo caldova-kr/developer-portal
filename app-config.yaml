@@ -2,7 +2,11 @@
 app:
   title: 개발자 포털
   baseUrl: http://localhost:3000
-  packages: all
+  packages:
+    # Which of the two assistants is there is decided in packages/app/src/modules/assistants.
+    exclude:
+      - '@internal/plugin-assistant'
+      - '@drewswiredin/backstage-plugin-assistants'
   extensions:
     # Everything, not only what you own: a new repository should be there without changing a filter.
     - catalog-filter:catalog/list:
@@ -62,6 +66,8 @@ organization:
   name: caldova-kr
 
 portal:
+  # true: AI Assistants in place of the assistant of before, here and in its backend
+  assistants: ${ASSISTANTS_ON}
   # What GitHub does not tell about the organization's repositories. The APIs are in catalog/apis.yaml.
   components:
     developer-portal:

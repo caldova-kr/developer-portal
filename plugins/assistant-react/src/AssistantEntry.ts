@@ -1,4 +1,4 @@
-import type { AssistantApi } from '@internal/plugin-assistant-react';
+import type { AssistantApi } from './api';
 
 type Listener = Parameters<AssistantApi['subscribe']>[0];
 

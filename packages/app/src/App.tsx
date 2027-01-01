@@ -1,6 +1,6 @@
 import { createApp } from '@backstage/frontend-defaults';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
-import { assistantToolsModule } from './modules/assistantTools';
+import { assistantLoader } from './modules/assistants';
 import { themeModule } from './modules/brand/theme';
 import { entityPageModule } from './modules/entityPage';
 import { githubAuthModule } from './modules/githubAuth';
@@ -16,7 +16,7 @@ import { signInModule } from './modules/signIn';
 import { techRadarModule } from './modules/techRadar';
 
 export const features = [
-  assistantToolsModule,
+  assistantLoader,
   catalogPlugin,
   entityPageModule,
   githubAuthModule,

@@ -28,12 +28,51 @@ import { screensTranslationRef } from './translation';
 
 // Everything that knows of AI Assistants is in this file.
 
+type Call = Pick<
+  ClientToolRenderProps<any, unknown>,
+  'status' | 'result' | 'addResult' | 'toolCallId'
+>;
+
+/**
+ * For a tool that answers from what it shows. `answer` runs once, when the model has written the whole call, and its
+ * result goes back only while someone still waits for it: not for a call from an earlier conversation, and not once the
+ * user has stopped the turn. Either would set the model to work again, unasked.
+ */
+export function useAnswer(
+  call: Call,
+  answer: (signal: AbortSignal) => Promise<unknown>,
+) {
+  const { status, result, addResult, toolCallId } = call;
+  const aui = useAui();
+  const current = { addResult, answer };
+  const now = useRef(current);
+  now.current = current;
+
+  let progress: Progress = 'complete';
+  if (status.type === 'running') progress = 'writing';
+  if (status.type === 'incomplete') progress = 'stopped';
+  const [live] = useState(
+    () => progress === 'writing' || aui.thread().getState().isRunning,
+  );
+  const waiting = live && progress === 'complete' && result === undefined;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const controller = new AbortController();
+    const { signal } = controller;
+    now.current.answer(signal).then(given => {
+      if (!signal.aborted) now.current.addResult(given);
+    });
+    return () => controller.abort();
+  }, [toolCallId, waiting]);
+  return { progress, live };
+}
+
 export function Screen(props: ClientToolRenderProps<any, unknown>) {
-  const { args, status, result, addResult, toolCallId } = props;
+  const { args, toolCallId } = props;
   const apis = useApiHolder();
   const discovery = useApi(discoveryApiRef);
   // Kept aside, because these may be others on every page, and a screen starts over when its functions change.
-  const current = { aui: useAui(), navigate: useNavigate(), addResult };
+  const current = { aui: useAui(), navigate: useNavigate() };
   const now = useRef(current);
   now.current = current;
   const { t } = useTranslationRef(screensTranslationRef);
@@ -43,30 +82,11 @@ export function Screen(props: ClientToolRenderProps<any, unknown>) {
     discovery.getBaseUrl('screens').then(setBaseUrl, () => setFailed(true));
   }, [discovery]);
 
-  let progress: Progress = 'complete';
-  if (status.type === 'running') progress = 'writing';
-  if (status.type === 'incomplete') progress = 'stopped';
-  // Not one from an earlier conversation. Answering for that would set the model to work again, unasked.
-  const [live] = useState(
-    () =>
-      progress === 'writing' || now.current.aui.thread().getState().isRunning,
-  );
-  const waiting = live && progress === 'complete' && result === undefined;
-  useEffect(() => {
-    if (!waiting) return undefined;
-    // So would an answer that comes after the user stopped the turn.
-    let wanted = true;
-    const asked = now.current.aui
-      .thread()
-      .getState()
-      .messages.filter(m => m.role === 'user');
-    checkScreen(toolCallId, asked.at(-1)?.id ?? '').then(answer => {
-      if (wanted) now.current.addResult(answer);
-    });
-    return () => {
-      wanted = false;
-    };
-  }, [toolCallId, waiting]);
+  const { progress, live } = useAnswer(props, () => {
+    const { messages } = now.current.aui.thread().getState();
+    const asked = messages.filter(m => m.role === 'user');
+    return checkScreen(toolCallId, asked.at(-1)?.id ?? '');
+  });
 
   const ask = useMemo(
     () => (text: string) => {
