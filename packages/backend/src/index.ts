@@ -2,6 +2,7 @@ import { createBackend } from '@backstage/backend-defaults';
 import { rootHttpRouterServiceFactory } from '@backstage/backend-defaults/rootHttpRouter';
 import { requireFrontDoor } from '@internal/front-door';
 import { limitAssistant } from './assistantAccess';
+import { offerAssistantsDatabase } from './assistantsDatabase';
 import { databaseFromEnv, waitForDatabase, wakeOnSignIn } from './database';
 
 const backend = createBackend();
@@ -74,6 +75,7 @@ async function main() {
   // Before there is a logger
   if (database) await waitForDatabase(database, console);
   await backend.start();
+  await offerAssistantsDatabase(console);
 }
 
 main().catch(error => {

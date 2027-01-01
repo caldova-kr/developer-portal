@@ -12,6 +12,20 @@ backend:
     origin: ${PORTAL_BASE_URL}
     methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
     credentials: true
+  database:
+    # Conversations. An account of its own: packages/backend/src/assistantsDatabase.ts
+    plugin:
+      assistants:
+        client: pg
+        ensureExists: false
+        connection:
+          host: ${ASSISTANTS_DB_HOST}
+          port: 5432
+          user: assistants
+          password: ${ASSISTANTS_DB_PASSWORD}
+          database: assistants
+          ssl:
+            rejectUnauthorized: true
 
 # The two backends reach each other the way everyone does, through Front Door: neither has a way in around it.
 discovery:

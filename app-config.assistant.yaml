@@ -6,6 +6,10 @@ app:
 organization:
   name: caldova-kr
 
+portal:
+  # AI Assistants, next to the assistant of today: docs/design/2027-01-01-assistants-migration.md
+  assistants: ${ASSISTANTS_ON}
+
 backend:
   baseUrl: http://localhost:7008
   listen:
@@ -14,6 +18,11 @@ backend:
     origin: http://localhost:3000
     methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
     credentials: true
+  # The assistant of today needs no database, and goes on if AI Assistants has none.
+  startup:
+    plugins:
+      assistants:
+        onPluginBootFailure: continue
   # Only for the keys it signs its requests with. New ones after a restart are fine.
   database:
     client: better-sqlite3
@@ -27,8 +36,8 @@ backend:
 
 discovery:
   endpoints:
-    - target: http://localhost:7008/api/assistant
-      plugins: [assistant]
+    - target: http://localhost:7008/api/{{pluginId}}
+      plugins: [assistant, assistants, screens]
     - target: http://localhost:7007/api/{{pluginId}}
       plugins: ['*']
 
@@ -39,3 +48,17 @@ assistant:
   # For local use: an Azure OpenAI resource you may use (az login). Empty: the assistant answers that it has no model.
   endpoint: ${ASSISTANT_ENDPOINT}
   deployment: ${ASSISTANT_DEPLOYMENT}
+
+# Its prompt and tools are in packages/backend-assistant/src/assistants/definition.ts.
+assistants:
+  defaultModel: azure:${ASSISTANT_DEPLOYMENT}
+  maxSteps: 12
+  # Asked each time. Nothing of the page people are on goes to the model without it.
+  requireApproval: [read_current_page]
+  providers:
+    azure:
+      type: azure-entra
+      baseUrl: ${ASSISTANT_ENDPOINT}
+      identityClientId: ${ASSISTANT_IDENTITY_CLIENT_ID}
+      models:
+        - name: ${ASSISTANT_DEPLOYMENT}
