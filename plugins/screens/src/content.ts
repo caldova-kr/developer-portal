@@ -1,6 +1,6 @@
 import type { ScreenContent } from './GeneratedScreen';
 
-/** What the model gives the tool, in this order. While it writes, all of it may be missing or half there. */
+/** What the model gives the tool. While it writes, all of it may be missing or half there. */
 export interface ScreenArgs {
   initialHeight?: number;
   css?: string;
@@ -9,21 +9,26 @@ export interface ScreenArgs {
   jsExpressions?: string[];
 }
 
-/** While the model writes, a part is complete once the next one has begun. */
-export function contentFrom(args: ScreenArgs, writing: boolean): ScreenContent {
+/** Stopped is when the user ended the turn: what is there stays as it was, and may end anywhere. */
+export type Progress = 'writing' | 'complete' | 'stopped';
+
+/**
+ * The page can be shown while it is written. Code only runs once the call is complete: the parts come in whatever order
+ * the model chose, and half a function is an error.
+ */
+export function contentFrom(
+  args: ScreenArgs,
+  progress: Progress,
+): ScreenContent {
   const { initialHeight, css, html, jsFunctions, jsExpressions } = args;
-  const begun = (...parts: unknown[]) =>
-    !writing || parts.some(part => part !== undefined);
+  const complete = progress === 'complete';
   return {
     initialHeight,
-    generating: writing,
+    generating: progress === 'writing',
     css,
-    cssComplete: begun(html, jsFunctions, jsExpressions),
+    cssComplete: complete || html !== undefined,
     html: html === undefined ? undefined : [html],
-    htmlComplete: begun(jsFunctions, jsExpressions),
-    jsFunctions,
-    jsFunctionsComplete: begun(jsExpressions),
-    // Each runs as soon as it is here, and the last may be half an expression.
-    jsExpressions: writing ? jsExpressions?.slice(0, -1) : jsExpressions,
+    htmlComplete: complete,
+    ...(complete && { jsFunctions, jsFunctionsComplete: true, jsExpressions }),
   };
 }

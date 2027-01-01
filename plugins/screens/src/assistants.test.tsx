@@ -33,11 +33,15 @@ const running = { type: 'running' };
 const waiting = { type: 'requires-action', reason: 'tool-calls' };
 const stopped = { type: 'incomplete', reason: 'cancelled' };
 
-function start(first: object) {
+function start(first: object, discovery: object = mockApis.discovery()) {
   const addResult = jest.fn();
   const element = (props: object) => (
     <TestApiProvider
-      apis={[[discoveryApiRef, mockApis.discovery()], mockApis.translation()]}
+      apis={[
+        [discoveryApiRef, discovery],
+        mockApis.translation(),
+        mockApis.error(),
+      ]}
     >
       <MemoryRouter>
         <Page>
@@ -59,6 +63,9 @@ describe('the screen tool', () => {
   it('fits what AI Assistants takes', () => {
     expect(showScreen.name).toMatch(/^[a-z][a-z0-9-]{1,30}__[a-z0-9_]{1,40}$/);
     expect(showScreen.description.length).toBeLessThanOrEqual(4000);
+    // The only place the model learns how to call these.
+    expect(showScreen.description).toContain('queryCatalog({ filter: {');
+    expect(showScreen.description).toContain('fillTemplateForm({ templateRef:');
   });
 
   it('answers once the screen has settled, and only once', async () => {
@@ -102,6 +109,32 @@ describe('the screen tool', () => {
     if (second) next(second);
     await new Promise(resolve => setTimeout(resolve, 200));
     expect(addResult).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['stops', { status: stopped }],
+    ['gets another answer', { status: waiting, result: 'x' }],
+  ])(
+    'keeps its answer to itself when the turn %s meanwhile',
+    async (_, then) => {
+      const { addResult, next } = start({ status: running });
+      await screen.findByText('a screen');
+      next({ status: waiting });
+      next(then);
+      screenResults.settle('call');
+      await new Promise(resolve => setTimeout(resolve, 300));
+      expect(addResult).not.toHaveBeenCalled();
+    },
+  );
+
+  it('says so when it cannot find its backend', async () => {
+    start(
+      { status: running },
+      { getBaseUrl: () => Promise.reject(new Error('no')) },
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The screen could not be loaded.',
+    );
   });
 
   it('keeps the screen while the user goes to another page', async () => {

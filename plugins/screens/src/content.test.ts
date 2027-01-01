@@ -1,32 +1,51 @@
 import { contentFrom } from './content';
 
+const whole = {
+  css: 'a{}',
+  html: '<p>',
+  jsFunctions: 'function draw() {}',
+  jsExpressions: ['draw()'],
+};
+
 describe('contentFrom', () => {
-  it('takes a part for complete once the next has begun', () => {
-    expect(contentFrom({ css: 'a{' }, true)).toMatchObject({
-      cssComplete: false,
-      htmlComplete: false,
-    });
-    expect(contentFrom({ css: 'a{}', html: '<p>' }, true)).toMatchObject({
+  it('shows what is there while the model writes, but runs nothing yet', () => {
+    expect(contentFrom({ css: 'a{' }, 'writing').cssComplete).toBe(false);
+    // In whatever order the parts come, none of the code is known to be complete.
+    const content = contentFrom(whole, 'writing');
+    expect(content).toMatchObject({
+      generating: true,
       cssComplete: true,
       html: ['<p>'],
       htmlComplete: false,
     });
-    expect(
-      contentFrom({ css: '', html: '<p>', jsFunctions: 'function' }, true),
-    ).toMatchObject({ htmlComplete: true, jsFunctionsComplete: false });
+    expect(content.jsFunctions).toBeUndefined();
+    expect(content.jsExpressions).toBeUndefined();
   });
 
-  it('holds back the expression being written', () => {
-    const args = { jsFunctions: '', jsExpressions: ['draw()', 'wi'] };
-    expect(contentFrom(args, true).jsExpressions).toEqual(['draw()']);
-    expect(contentFrom(args, false)).toMatchObject({
-      jsExpressions: ['draw()', 'wi'],
-      jsFunctionsComplete: true,
+  it('runs all of it once the call is complete', () => {
+    expect(contentFrom(whole, 'complete')).toMatchObject({
       generating: false,
+      htmlComplete: true,
+      jsFunctions: whole.jsFunctions,
+      jsExpressions: ['draw()'],
     });
   });
 
+  it('never runs what the user stopped', () => {
+    const content = contentFrom(
+      { ...whole, jsFunctions: 'function draw() {' },
+      'stopped',
+    );
+    expect(content).toMatchObject({
+      generating: false,
+      html: ['<p>'],
+      htmlComplete: false,
+    });
+    expect(content.jsFunctions).toBeUndefined();
+    expect(content.jsExpressions).toBeUndefined();
+  });
+
   it('takes a call without anything in it', () => {
-    expect(contentFrom({}, false)).toMatchObject({ generating: false });
+    expect(contentFrom({}, 'complete').generating).toBe(false);
   });
 });

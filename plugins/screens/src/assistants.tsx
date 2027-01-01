@@ -5,6 +5,7 @@ import {
   discoveryApiRef,
   useApi,
   useApiHolder,
+  useTranslationRef,
 } from '@backstage/frontend-plugin-api';
 import {
   AssistantClientToolBlueprint,
@@ -12,7 +13,7 @@ import {
 } from '@drewswiredin/backstage-plugin-assistants';
 import { useNavigate } from 'react-router-dom';
 import { callTool, toCamelCase } from './callTool';
-import { contentFrom, ScreenArgs } from './content';
+import { contentFrom, Progress, ScreenArgs } from './content';
 import { DESIGN, SCREEN_TOOL } from './design';
 import {
   askAssistant,
@@ -23,6 +24,7 @@ import {
 import { GeneratedScreen, ScreenContext } from './GeneratedScreen';
 import { checkScreen } from './screenResults';
 import { collapseScreens } from './screens';
+import { screensTranslationRef } from './translation';
 
 // Everything that knows of AI Assistants is in this file.
 
@@ -31,31 +33,40 @@ export function Screen(props: ClientToolRenderProps<any, unknown>) {
   const apis = useApiHolder();
   const discovery = useApi(discoveryApiRef);
   // Kept aside, because these may be others on every page, and a screen starts over when its functions change.
-  const current = { aui: useAui(), navigate: useNavigate() };
+  const current = { aui: useAui(), navigate: useNavigate(), addResult };
   const now = useRef(current);
   now.current = current;
+  const { t } = useTranslationRef(screensTranslationRef);
   const [baseUrl, setBaseUrl] = useState<string>();
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    discovery.getBaseUrl('screens').then(setBaseUrl);
+    discovery.getBaseUrl('screens').then(setBaseUrl, () => setFailed(true));
   }, [discovery]);
 
-  const writing = status.type === 'running';
+  let progress: Progress = 'complete';
+  if (status.type === 'running') progress = 'writing';
+  if (status.type === 'incomplete') progress = 'stopped';
   // Not one from an earlier conversation. Answering for that would set the model to work again, unasked.
   const [live] = useState(
-    () => writing || now.current.aui.thread().getState().isRunning,
+    () =>
+      progress === 'writing' || now.current.aui.thread().getState().isRunning,
   );
-  const answered = useRef(false);
-  const finished =
-    live && !writing && status.type !== 'incomplete' && result === undefined;
+  const waiting = live && progress === 'complete' && result === undefined;
   useEffect(() => {
-    if (!finished || answered.current) return;
-    answered.current = true;
+    if (!waiting) return undefined;
+    // So would an answer that comes after the user stopped the turn.
+    let wanted = true;
     const asked = now.current.aui
       .thread()
       .getState()
       .messages.filter(m => m.role === 'user');
-    checkScreen(toolCallId, asked.at(-1)?.id ?? '').then(addResult);
-  }, [addResult, finished, toolCallId]);
+    checkScreen(toolCallId, asked.at(-1)?.id ?? '').then(answer => {
+      if (wanted) now.current.addResult(answer);
+    });
+    return () => {
+      wanted = false;
+    };
+  }, [toolCallId, waiting]);
 
   const ask = useMemo(
     () => (text: string) => {
@@ -85,11 +96,12 @@ export function Screen(props: ClientToolRenderProps<any, unknown>) {
     [ask, baseUrl],
   );
 
+  if (failed) return <div role="alert">{t('unreachable')}</div>;
   if (!baseUrl) return null;
   return (
     <ScreenContext.Provider value={screens}>
       <GeneratedScreen
-        content={contentFrom((args ?? {}) as ScreenArgs, writing)}
+        content={contentFrom((args ?? {}) as ScreenArgs, progress)}
         toolCallId={toolCallId}
         functions={functions}
         live={live}

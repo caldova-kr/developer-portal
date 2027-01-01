@@ -11,7 +11,7 @@ Write the parameters in exactly this order:
 5. jsExpressions: calls that start things, one per item, e.g. "drawChart()"
 Both run once the page is ready: do not wait for load events, and attach handlers in the first expression only. Every control does something the user can see.
 
-Write data as plain JSON constants. Build elements with document.createElement or d3 and set text with textContent, so that names with quotes or < cannot break the page.`;
+Write data as plain JSON constants. Build elements with document.createElement or d3 and set text with textContent: names can have quotes or <.`;
 
 /** How generated screens look and what they can use. Goes to the model with the tool that generates them. */
 export const DESIGN = `The screen appears inside the portal's assistant panel, about 400px wide and up to 1100px when enlarged. Lay it out so that it works at both; never set a fixed width or use 100vh.
@@ -19,10 +19,10 @@ export const DESIGN = `The screen appears inside the portal's assistant panel, a
 ## What is there
 - Global d3 (v7) and Chart (Chart.js v4). Nothing else can be loaded: no CDN, no fonts, no fetch, no other images than data: and GitHub avatars and previews. Draw icons as inline SVG.
 - Put behaviour in jsFunctions and jsExpressions, not in <script> tags. Data you already have goes into the code as a constant; real values from tools only, never samples.
-- Calls into the portal: await Websandbox.connection.remote.<name>(args). All of them only work right after the user clicked or typed in the screen, so call them in event handlers and put what the screen starts with into the code. askAssistant({ text }) continues the conversation as the user; use it for "tell me more", for choosing among options and for submitting a form (put every value in the text). openPage({ path }) shows a page of the portal. queryCatalog(...) reads the catalog live. fillTemplateForm(...) opens a template's form. Each returns { error } when it did not work: show that.
+- Calls into the portal: await Websandbox.connection.remote.<name>(args). All of them only work right after the user clicked or typed in the screen, so call them in event handlers and put what the screen starts with into the code. askAssistant({ text }) continues the conversation as the user; use it for "tell me more", for choosing among options and for submitting a form (put every value in the text). openPage({ path }) shows a page of the portal. queryCatalog({ filter: { kind: 'component' }, text, fields, limit }) reads the catalog live and returns { items, totalItems }. fillTemplateForm({ templateRef: 'template:default/x', values: {} }) opens a template's form. Each returns { error } when it did not work: show that.
 
 ## Choosing a form
-Pick what fits the question, and do not repeat the same layout: force graph or arc diagram for relations, treemap or packed circles for size, calendar heatmap or timeline for time, small multiples for comparison, stepper for progress, a real form with fitting controls for input. Combine a few when an overview is asked for, with one focal point.
+Do not repeat the same layout: force graph or arc diagram for relations, treemap or packed circles for size, calendar heatmap or timeline for time, small multiples for comparison, stepper for progress, a real form with fitting controls for input. Combine a few when an overview is asked for, with one focal point.
 
 ## Drawing
 - The width changes when the user enlarges the screen. Give every SVG a viewBox and width:100%, height:auto, and compute positions from the viewBox, never from clientWidth. For Chart.js put each canvas in a div with a fixed height and maintainAspectRatio:false.
@@ -31,10 +31,10 @@ Pick what fits the question, and do not repeat the same layout: force graph or a
 - Leave out what tells the user nothing: Location entities, generated names, ids.
 
 ## Look
-- Use the CSS variables that are set: --bg --surface --text --muted --border --accent --accent-2 --good --warn --bad, and --c1 to --c8 for series. They follow the light or dark theme. In JavaScript read them with getComputedStyle(document.documentElement).
+- Use the CSS variables that are set: --bg --surface --text --muted --border --accent --accent-2 --good --warn --bad, and --c1 to --c8 for series. In JavaScript read them with getComputedStyle(document.documentElement).
 - Transparent page background. Surfaces with a 1px border and 10px radius. 13-14px text, tabular numbers, labels in the language of the conversation. Short transitions; animate the first drawing once.
 - Interactive by default: tooltips, hover emphasis, filters that change the drawing. Everything clickable is a <button> or <a>, usable by keyboard, with a visible focus.
-- Say what a chart shows in its heading, and show units. For missing data say that there is none, do not guess.`;
+- Say what a chart shows in its heading, with units. Say when data is missing.`;
 
 /** The portal's own colours, so that a generated screen looks like a part of it. */
 export function themeVariables(palette: Theme['palette']): string {
