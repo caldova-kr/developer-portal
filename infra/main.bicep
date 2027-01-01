@@ -10,11 +10,15 @@ param image string = ''
 param assistantImage string = ''
 @description('Whether Front Door sends requests to the assistant.')
 param assistantOn bool = true
+@description('Whether the assistant\'s backend also runs AI Assistants, which keeps conversations in the database.')
+param assistantsOn bool = false
 @description('IPv4 ranges of the AzureFrontDoor.Backend service tag.')
 param frontDoorRanges array
 
 @secure()
 param postgresPassword string
+@secure()
+param assistantsDbPassword string
 @secure()
 param githubAppId string = ''
 @secure()
@@ -53,6 +57,8 @@ module portal 'portal.bicep' = {
     assistantOn: assistantOn
     frontDoorRanges: frontDoorRanges
     postgresPassword: postgresPassword
+    assistantsOn: assistantsOn
+    assistantsDbPassword: assistantsDbPassword
     githubAppId: githubAppId
     githubClientId: githubClientId
     githubClientSecret: githubClientSecret

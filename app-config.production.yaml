@@ -36,11 +36,11 @@ backend:
       ssl:
         rejectUnauthorized: true
 
-# Front Door sends /api/assistant to the assistant's backend. Its address is the public one from here too.
+# Front Door sends these to the assistants' backend. Its address is the public one from here too.
 discovery:
   endpoints:
-    - target: ${PORTAL_BASE_URL}/api/assistant
-      plugins: [assistant]
+    - target: ${PORTAL_BASE_URL}/api/{{pluginId}}
+      plugins: [assistant, assistants, screens]
 
 auth:
   environment: production

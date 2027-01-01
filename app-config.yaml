@@ -87,8 +87,8 @@ backend:
 # The assistant runs in a backend of its own: yarn workspace backend-assistant start
 discovery:
   endpoints:
-    - target: http://localhost:7008/api/assistant
-      plugins: [assistant]
+    - target: http://localhost:7008/api/{{pluginId}}
+      plugins: [assistant, assistants, screens]
 
 integrations:
   github:

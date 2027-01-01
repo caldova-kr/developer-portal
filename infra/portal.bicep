@@ -3,11 +3,16 @@ param hostname string
 param image string
 param assistantImage string
 param assistantOn bool
+@description('Whether it runs AI Assistants too.')
+param assistantsOn bool
 @description('The model the assistant uses. It has to be available in the location.')
 param assistantModel object = { name: 'gpt-6.2-sol', version: '2026-11-17', sku: 'GlobalStandard', capacity: 100 }
 param frontDoorRanges array
 @secure()
 param postgresPassword string
+@secure()
+@description('Of the account that only has the database of AI Assistants.')
+param assistantsDbPassword string
 @secure()
 param githubAppId string
 @secure()
@@ -214,7 +219,14 @@ resource frontDoor 'Microsoft.Cdn/profiles@2024-09-01' = {
       properties: {
         customDomains: [{ id: domain.id }]
         originGroup: { id: assistantOrigins.id }
-        patternsToMatch: ['/api/assistant', '/api/assistant/*']
+        patternsToMatch: [
+          '/api/assistant'
+          '/api/assistant/*'
+          '/api/assistants'
+          '/api/assistants/*'
+          '/api/screens'
+          '/api/screens/*'
+        ]
         supportedProtocols: ['Http', 'Https']
         httpsRedirect: 'Enabled'
         forwardingProtocol: 'HttpsOnly'
@@ -353,6 +365,7 @@ resource portal 'Microsoft.App/containerApps@2024-10-02-preview' = {
       secrets: ready
         ? [
             { name: 'postgres-password', value: postgresPassword }
+            { name: 'assistants-db-password', value: assistantsDbPassword }
             { name: 'github-app-id', value: githubAppId }
             { name: 'github-client-id', value: githubClientId }
             { name: 'github-client-secret', value: githubClientSecret }
@@ -360,6 +373,7 @@ resource portal 'Microsoft.App/containerApps@2024-10-02-preview' = {
           ]
         : [
             { name: 'postgres-password', value: postgresPassword }
+            { name: 'assistants-db-password', value: assistantsDbPassword }
           ]
     }
     template: {
@@ -378,6 +392,7 @@ resource portal 'Microsoft.App/containerApps@2024-10-02-preview' = {
                 { name: 'PORTAL_IDENTITY_CLIENT_ID', value: appIdentity.properties.clientId }
                 { name: 'POSTGRES_USER', value: 'portal' }
                 { name: 'POSTGRES_PASSWORD', secretRef: 'postgres-password' }
+                { name: 'ASSISTANTS_DB_PASSWORD', secretRef: 'assistants-db-password' } // to make that account
                 { name: 'GITHUB_APP_ID', secretRef: 'github-app-id' }
                 { name: 'GITHUB_APP_CLIENT_ID', secretRef: 'github-client-id' }
                 { name: 'GITHUB_APP_CLIENT_SECRET', secretRef: 'github-client-secret' }
@@ -450,6 +465,7 @@ resource assistant 'Microsoft.App/containerApps@2024-10-02-preview' = if (withAs
     configuration: {
       activeRevisionsMode: 'Single'
       registries: [{ server: acr.properties.loginServer, identity: assistantIdentity.id }]
+      secrets: [{ name: 'assistants-db-password', value: assistantsDbPassword }]
       ingress: {
         external: true
         targetPort: 7007
@@ -474,6 +490,9 @@ resource assistant 'Microsoft.App/containerApps@2024-10-02-preview' = if (withAs
             { name: 'ASSISTANT_ENDPOINT', value: 'https://oai-portal-${suffix}.openai.azure.com/openai/v1' }
             { name: 'ASSISTANT_DEPLOYMENT', value: assistantModel.name }
             { name: 'ASSISTANT_IDENTITY_CLIENT_ID', value: assistantIdentity.properties.clientId }
+            { name: 'ASSISTANTS_ON', value: assistantsOn ? 'true' : 'false' }
+            { name: 'ASSISTANTS_DB_HOST', value: postgres.properties.fullyQualifiedDomainName }
+            { name: 'ASSISTANTS_DB_PASSWORD', secretRef: 'assistants-db-password' }
           ]
           probes: [
             { type: 'Startup', httpGet: { path: '/.backstage/health/v1/readiness', port: 7007 }, periodSeconds: 5, failureThreshold: 30 }

@@ -69,6 +69,8 @@
 - 브라우저에서 하는 일: `@internal/plugin-assistant-react` 의 `AssistantToolBlueprint`. 예는 `packages/app/src/modules/assistantTools/`. `webmcp: true` 로 둔 도구는 WebMCP 를 지원하는 브라우저의 에이전트도 쓸 수 있습니다(어시스턴트를 한 번 연 뒤부터).
 - 여는 곳: `useApi(assistantApiRef).open('질문')`
 
+옮겨 갈 AI Assistants 는 `ASSISTANTS_ON=true` 일 때만 같은 백엔드에서 함께 돕니다. 프롬프트와 도구는 `packages/backend-assistant/src/assistants/definition.ts` 에 있고, 시작할 때마다 데이터베이스에 덮어씁니다. 30일 동안 쓰지 않은 대화는 지웁니다.
+
 로컬에서는 포털과 따로 띄웁니다. 모델은 `az login` 한 계정이 쓸 수 있는 Azure OpenAI 입니다.
 
 ```bash
@@ -88,7 +90,7 @@ ASSISTANT_ENDPOINT=https://<리소스>.openai.azure.com/openai/v1 ASSISTANT_DEPL
 - 로그인은 GitHub App 인증이고, 카탈로그에 있는 `caldova-kr` 구성원만 됩니다. 구성원 목록은 30분마다 조직에서 가져옵니다.
 - 조직에서 GitHub App 은 `event-notes-template` 과 **포털이 만든 리포지토리**에만 쓸 수 있습니다. 다른 공개 리포지토리는 읽기만 합니다.
 - 포털에서 쓸 수 있는 GitHub 동작은 리포지토리 만들기, Pages 켜기, 리포지토리 변수 하나 넣기(`packages/backend/src/githubActions.ts`), 본인이 만든 리포지토리 지우기(`packages/backend/src/ownRepositories.ts`)뿐입니다.
-- 어시스턴트의 백엔드는 GitHub App 키와 데이터베이스 없이 따로 돕니다. 쓸 수 있는 것은 Azure OpenAI 모델과, 묻는 사람의 권한으로 읽는 것뿐입니다.
+- 어시스턴트의 백엔드는 GitHub App 키와 포털의 데이터베이스 없이 따로 돕니다. 쓸 수 있는 것은 Azure OpenAI 모델과, 묻는 사람의 권한으로 읽는 것, AI Assistants 의 대화를 담는 자기 데이터베이스뿐입니다. 그 계정은 포털이 시작할 때 만들고, 다른 데이터베이스에는 접속하지 못합니다(`packages/backend/src/assistantsDatabase.ts`).
 
 ## Container Apps 의 공개 주소를 막는 방법
 

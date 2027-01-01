@@ -4,6 +4,7 @@
 #   infra/deploy.sh --build               build both images from this folder in the registry, then roll them out
 #   infra/deploy.sh --image portal:TAG    roll out (or back to) an image already in the registry
 #   infra/deploy.sh --github-app FILE     also set the GitHub App credentials (JSON from infra/github-app.mjs)
+# ASSISTANTS_ON=true also runs AI Assistants (docs/design/2027-01-01-assistants-migration.md). Say so on every rollout.
 # Needs az (logged in, Owner on the subscription) and access to the DNS zone.
 set -euo pipefail
 
@@ -62,7 +63,7 @@ fi
 
 az network list-service-tags --location "$LOCATION" --subscription "$SUBSCRIPTION" \
   --query "values[?name=='AzureFrontDoor.Backend'].properties.addressPrefixes[]" -o json > "$work/ranges.json"
-WORK="$work" APP_FILE="$app_file" PORTAL_HOST="$PORTAL_HOST" IMAGE="$image" ASSISTANT_IMAGE="$assistant" ASSISTANT_ON="$assistant_on" RG="$RG" LOCATION="$LOCATION" python3 - <<'PY'
+WORK="$work" APP_FILE="$app_file" PORTAL_HOST="$PORTAL_HOST" IMAGE="$image" ASSISTANT_IMAGE="$assistant" ASSISTANT_ON="$assistant_on" ASSISTANTS_ON="${ASSISTANTS_ON:-false}" RG="$RG" LOCATION="$LOCATION" python3 - <<'PY'
 import json, os, secrets
 w = os.environ["WORK"]
 have = {s["name"]: s.get("value") for s in json.load(open(f"{w}/secrets.json"))}
@@ -73,6 +74,8 @@ values = {
     "location": os.environ["LOCATION"], "resourceGroupName": os.environ["RG"], "hostname": os.environ["PORTAL_HOST"],
     "image": os.environ["IMAGE"], "assistantImage": os.environ["ASSISTANT_IMAGE"], "assistantOn": os.environ["ASSISTANT_ON"] == "true", "frontDoorRanges": ranges,
     "postgresPassword": have.get("postgres-password") or secrets.token_urlsafe(32) + "aA1!",
+    "assistantsOn": os.environ["ASSISTANTS_ON"] == "true",
+    "assistantsDbPassword": have.get("assistants-db-password") or secrets.token_urlsafe(32) + "aA1!",
     "githubAppId": str(app.get("id") or have.get("github-app-id") or ""),
     "githubClientId": app.get("client_id") or have.get("github-client-id") or "",
     "githubClientSecret": app.get("client_secret") or have.get("github-client-secret") or "",
