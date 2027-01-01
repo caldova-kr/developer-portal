@@ -11,10 +11,10 @@ import { EntityIconLinkBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import ForumIcon from '@material-ui/icons/ForumOutlined';
 import {
   assistantApiRef,
+  AssistantEntry,
   AssistantToolBlueprint,
 } from '@internal/plugin-assistant-react';
 import { Assistant } from './Assistant';
-import { AssistantEntry } from './AssistantEntry';
 import { fillTemplateForm, openPage, readScreen } from './tools';
 import { assistantTranslationRef } from './translation';
 

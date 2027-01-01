@@ -8,6 +8,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react';
 import { DateTime } from 'luxon';
@@ -42,16 +43,17 @@ function discoverPlugins() {
 }
 
 // A fresh app each time: an app keeps the config it first loaded.
-function renderAt(path: string, extensions: object[]) {
+function renderAt(path: string, extensions: object[], assistants = false) {
   window.history.pushState({}, '', path);
   const config = new ConfigReader({
     app: {
       title: 'Test',
       baseUrl: 'http://localhost',
-      packages: 'all',
+      packages: shared.app.packages,
       extensions: [...shared.app.extensions, ...extensions],
     },
     organization: shared.organization,
+    portal: { assistants },
     backend: { baseUrl: 'http://localhost:7007' },
   } as JsonObject);
   const app = createApp({
@@ -210,6 +212,54 @@ describe('App', () => {
         (await screen.findAllByRole('menuitem')).map(item => item.textContent),
       ).toEqual(
         expect.arrayContaining(['등록 해제', '항목 상세 데이터', '주소 복사']),
+      );
+    } finally {
+      window.fetch = answer;
+    }
+  }, 60000);
+
+  it('asks AI Assistants from the home page, where that is the assistant', async () => {
+    const answer = window.fetch;
+    const asked: any[] = [];
+    const assistant = { id: 'portal', title: '어시스턴트', isDefault: true };
+    window.fetch = jest.fn(async (input: any, init: any) => {
+      const url = String(input.url ?? input);
+      if (!url.includes('/api/assistants/')) return answer(input, init);
+      if (url.endsWith('/status')) {
+        return Response.json({
+          assistants: [{ ...assistant, defaultModel: 'a:m', tools: [] }],
+          models: [{ id: 'a:m', provider: 'a', model: 'm' }],
+          defaultModel: 'a:m',
+          defaultAssistant: 'portal',
+          requireApproval: ['read_current_page'],
+        });
+      }
+      if (
+        url.endsWith('/threads') &&
+        (init?.method ?? input.method) === 'POST'
+      ) {
+        return Response.json({ id: 't1', title: 'x' }, { status: 201 });
+      }
+      if (url.endsWith('/chat')) {
+        asked.push(JSON.parse(init?.body ?? (await input.text())));
+      }
+      return Response.json({ threads: [], messages: [] });
+    }) as any;
+    try {
+      renderAt('/', [{ 'sign-in-page:app': false }], true);
+      const box = await screen.findByLabelText(
+        '어시스턴트에게 묻기',
+        {},
+        { timeout: 20000 },
+      );
+      expect(screen.getByText('대화')).toBeInTheDocument(); // the page of its own, in the menu
+      await screen.findByLabelText('Ask an assistant', {}, { timeout: 10000 });
+      fireEvent.change(box, { target: { value: '무엇이 있어?' } });
+      fireEvent.submit(box);
+      await waitFor(() => expect(asked).toHaveLength(1), { timeout: 20000 });
+      expect(JSON.stringify(asked[0].messages)).toContain('무엇이 있어?');
+      expect(Object.keys(asked[0].tools)).toEqual(
+        expect.arrayContaining(['ui__show_screen', 'templates__run']),
       );
     } finally {
       window.fetch = answer;

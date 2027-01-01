@@ -101,6 +101,19 @@ const messages = {
     '코드, 이슈, 사이트가 모두 지워지고 되돌릴 수 없습니다. 본인이 이 포털에서 만든 리포지토리만 지워집니다.',
   'confirm.deleteLabel': '삭제',
   'confirm.repository': '리포지토리',
+  'confirm.type': '계속하려면 {{text}} 를 입력하세요',
+  'confirm.cancel': '취소',
+  'tools.run': '템플릿 실행',
+  'tools.watch': '실행 지켜보기',
+  'tools.delete': '리포지토리 삭제',
+  'tools.fill': '입력 화면 열기',
+  'tools.done': '완료',
+  'tools.declined': '승인하지 않음',
+  'tools.failed': '되지 않음',
+  'tools.stopped': '멈춤',
+  askAbout:
+    '{{name}}({{ref}}) 을 알기 쉽게 보여 줘. 무엇이고, 무엇과 연결돼 있고, 요즘 어떤지.',
+  'pages.conversations': '대화',
 };
 
 export default messages;

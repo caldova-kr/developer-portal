@@ -10,7 +10,7 @@ param image string = ''
 param assistantImage string = ''
 @description('Whether Front Door sends requests to the assistant.')
 param assistantOn bool = true
-@description('Whether the assistant\'s backend also runs AI Assistants, which keeps conversations in the database.')
+@description('Whether AI Assistants, which keeps conversations in the database, takes the place of the assistant of before.')
 param assistantsOn bool = false
 @description('IPv4 ranges of the AzureFrontDoor.Backend service tag.')
 param frontDoorRanges array
