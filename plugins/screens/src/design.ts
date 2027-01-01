@@ -1,10 +1,10 @@
 import type { Theme } from '@material-ui/core/styles';
 
 /** For the model: the tool that generates screens. CopilotKit's own text offers libraries from CDNs, which are blocked. */
-export const SCREEN_TOOL = `Show the user a screen you write yourself: a dashboard, chart, graph, comparison, timeline, form or anything else that fits. It runs in a sandboxed frame and stays in the conversation. The result says whether your code ran; if it did not, correct it and call this again.
+export const SCREEN_TOOL = `Show the user a screen you write yourself: a dashboard, chart, graph, timeline, form or anything else that fits. It runs in a sandboxed frame and stays in the conversation. The result says whether your code ran; if it did not, correct it and call this again.
 
 Write the parameters in exactly this order:
-1. initialHeight and placeholderMessages (one or two short lines, shown meanwhile, in the language of the conversation)
+1. initialHeight
 2. css: all styles
 3. html: the content of the body, without <script>, <style> or <link>. Put lang="ko" or lang="en" on the first element, the language of the conversation
 4. jsFunctions: function and const declarations only, no calls. Valid JavaScript: check every template literal, quote and bracket.
@@ -17,12 +17,12 @@ Write data as plain JSON constants. Build elements with document.createElement o
 export const DESIGN = `The screen appears inside the portal's assistant panel, about 400px wide and up to 1100px when enlarged. Lay it out so that it works at both; never set a fixed width or use 100vh.
 
 ## What is there
-- Global d3 (v7) and Chart (Chart.js v4). Nothing else can be loaded: no CDN, no fonts, no fetch, no other images than data: and GitHub avatars and previews. Draw icons and diagrams as inline SVG.
-- Put behaviour in jsFunctions and jsExpressions, not in <script> tags. Data you already have goes into the code as a constant; use real values from tools only, never samples.
+- Global d3 (v7) and Chart (Chart.js v4). Nothing else can be loaded: no CDN, no fonts, no fetch, no other images than data: and GitHub avatars and previews. Draw icons as inline SVG.
+- Put behaviour in jsFunctions and jsExpressions, not in <script> tags. Data you already have goes into the code as a constant; real values from tools only, never samples.
 - Calls into the portal: await Websandbox.connection.remote.<name>(args). All of them only work right after the user clicked or typed in the screen, so call them in event handlers and put what the screen starts with into the code. askAssistant({ text }) continues the conversation as the user; use it for "tell me more", for choosing among options and for submitting a form (put every value in the text). openPage({ path }) shows a page of the portal. queryCatalog(...) reads the catalog live. fillTemplateForm(...) opens a template's form. Each returns { error } when it did not work: show that.
 
 ## Choosing a form
-Pick what fits the question, and do not repeat the same layout: force graph or arc diagram for relations, treemap or packed circles for size, calendar heatmap or timeline for time, small multiples for comparison, stepper for progress, a real form with fitting controls for input. Combine a few when an overview is asked for, with one clear focal point.
+Pick what fits the question, and do not repeat the same layout: force graph or arc diagram for relations, treemap or packed circles for size, calendar heatmap or timeline for time, small multiples for comparison, stepper for progress, a real form with fitting controls for input. Combine a few when an overview is asked for, with one focal point.
 
 ## Drawing
 - The width changes when the user enlarges the screen. Give every SVG a viewBox and width:100%, height:auto, and compute positions from the viewBox, never from clientWidth. For Chart.js put each canvas in a div with a fixed height and maintainAspectRatio:false.

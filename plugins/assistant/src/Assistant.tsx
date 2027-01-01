@@ -20,7 +20,7 @@ import {
   AssistantTool,
 } from '@internal/plugin-assistant-react';
 import { placeOf } from './place';
-import { onlyHere } from './screens';
+import { onlyHere } from '@internal/plugin-screens';
 import { ASSISTANT_ROOT } from './tools';
 import { assistantTranslationRef } from './translation';
 import './assistant.css';

@@ -3,7 +3,7 @@ import {
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
 import { actionsServiceRef } from '@backstage/backend-plugin-api/alpha';
-import { createFrameRouter } from './frame';
+import { createFrameRouter } from '@internal/plugin-screens-backend';
 import { modelFromConfig } from './model';
 import { createRouter } from './router';
 

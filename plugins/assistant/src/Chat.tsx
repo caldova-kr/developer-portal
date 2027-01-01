@@ -28,20 +28,28 @@ import {
   useConfigureSuggestions,
   useCopilotKit,
   useFrontendTool,
+  useSandboxFunctions,
 } from '@copilotkit/react-core/v2';
 import '@copilotkit/react-core/v2/styles.css';
 import type {
   AssistantTool,
   AssistantToolContext,
 } from '@internal/plugin-assistant-react';
+import {
+  askAssistant,
+  callTool,
+  checkScreen,
+  collapseScreens,
+  DESIGN,
+  GeneratedScreen,
+  SCREEN_TOOL,
+  ScreenContent,
+  ScreenContext,
+  toCamelCase,
+} from '@internal/plugin-screens';
 import { z } from 'zod';
-import { callTool, toCamelCase } from './callTool';
 import { useConfirm } from './ConfirmDialog';
-import { DESIGN, SCREEN_TOOL } from './design';
-import { GeneratedScreen, ScreenContext } from './GeneratedScreen';
 import { Place, suggestionsFor } from './place';
-import { checkScreen } from './screenResults';
-import { collapseScreens } from './screens';
 import { queryCatalog, readScreen } from './tools';
 import { assistantTranslationRef, Translate } from './translation';
 
@@ -110,7 +118,6 @@ const renderTools = [
 
 const screenParameters = z.object({
   initialHeight: z.number().optional(),
-  placeholderMessages: z.array(z.string()).optional(),
   css: z.string().optional(),
   html: z.string().optional(),
   jsFunctions: z.string().optional(),
@@ -232,7 +239,11 @@ function Working(props: {
     description: SCREEN_TOOL,
     parameters: screenParameters as any,
     webmcp: false,
-    handler: checkScreen,
+    handler: (_args, context) => {
+      // The agent of this call. The one this component sees is a stand-in without messages.
+      const asked = context.agent?.messages.filter(m => m.role === 'user');
+      return checkScreen(context.toolCall.id, asked?.at(-1)?.id ?? '');
+    },
     render: () => <></>,
   });
   return (
@@ -247,22 +258,22 @@ function Working(props: {
   );
 }
 
+function Screen(props: { content: ScreenContent; message: { id: string } }) {
+  const { content, message } = props;
+  return (
+    <GeneratedScreen
+      content={content}
+      toolCallId={message.id.replace(/-activity$/, '')}
+      functions={useSandboxFunctions()}
+    />
+  );
+}
+
 const renderScreens = [
   {
     activityType: 'open-generative-ui',
     content: z.any(),
-    render: ({
-      content,
-      message,
-    }: {
-      content: any;
-      message: { id: string };
-    }) => (
-      <GeneratedScreen
-        content={content}
-        toolCallId={message.id.replace(/-activity$/, '')}
-      />
-    ),
+    render: (props: any) => <Screen {...props} />,
   },
 ];
 
@@ -347,32 +358,21 @@ export function Chat(props: {
 
   // Screens start over when these change, so on nothing the user switches.
   const sandboxFunctions = useMemo(
-    () => [
-      {
-        name: 'askAssistant',
-        description:
-          'Continue the conversation with this text as if the user had typed it.',
-        parameters: z.object({ text: z.string().min(1).max(4000) }),
-        handler: async (args: unknown) => {
-          const text = (args as { text?: unknown })?.text;
-          if (typeof text !== 'string' || !text.trim() || text.length > 4000) {
-            return { error: 'text is missing or too long' };
-          }
-          if (!submit.current) return { error: 'Not ready yet' };
+    () =>
+      [
+        askAssistant(text => {
+          if (!submit.current) return false;
           collapseScreens();
           submit.current(text);
-          return { asked: true };
-        },
-      },
-      ...[...tools, queryCatalog]
-        .filter(tool => tool.inGeneratedUi)
-        .map(tool => ({
-          name: toCamelCase(tool.name),
-          description: tool.description,
-          parameters: tool.parameters as any,
-          handler: (args: unknown) => callTool(tool, args, contextNow()),
-        })),
-    ],
+          return true;
+        }),
+        ...[...tools, queryCatalog].filter(tool => tool.inGeneratedUi),
+      ].map(tool => ({
+        name: toCamelCase(tool.name),
+        description: tool.description,
+        parameters: tool.parameters as any,
+        handler: (args: unknown) => callTool(tool, args, contextNow()),
+      })),
     [contextNow, tools],
   );
 

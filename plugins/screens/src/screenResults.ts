@@ -32,23 +32,16 @@ export const screenResults = {
 
 let failures = { question: '', count: 0 };
 
-/** What the model hears of the screen it made. It may correct one twice for each question, then has to use words. */
-export async function checkScreen(
-  _args: unknown,
-  // The agent of this call. The one a component sees when it registers the tool is a stand-in without messages.
-  context: {
-    toolCall: { id: string };
-    agent?: { messages: { id: string; role: string }[] };
-  },
-) {
-  const errors = await screenResults.wait(context.toolCall.id);
+/**
+ * What the model hears of the screen it made. It may correct one twice for each question, then has to use words: every
+ * answer starts a turn of its own, so no limit on the steps of a turn would end this.
+ */
+export async function checkScreen(toolCallId: string, question: string) {
+  const errors = await screenResults.wait(toolCallId);
   if (errors === 'unknown') {
     return 'The screen could not be checked. Do not claim that it works; say what it should show.';
   }
   if (!errors.length) return 'The screen is shown and ran without errors.';
-  const question =
-    [...(context.agent?.messages ?? [])].reverse().find(m => m.role === 'user')
-      ?.id ?? '';
   const count = failures.question === question ? failures.count + 1 : 1;
   failures = { question, count };
   return {

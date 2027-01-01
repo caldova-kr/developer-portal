@@ -112,48 +112,6 @@
   width: min(1100px, 100%);
   margin: 0 auto;
 }
-.portal-assistant-screen {
-  position: static;
-  display: block;
-  width: 100%;
-  margin: 8px 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--assistant-border);
-  border-radius: 10px;
-  background: var(--assistant-paper);
-  color: inherit;
-}
-.portal-assistant-screen:popover-open {
-  position: fixed;
-  inset: 24px;
-  display: flex;
-  flex-direction: column;
-  width: auto;
-  height: auto;
-  margin: 0;
-  box-shadow: 0 0 0 100vmax rgb(11 31 58 / 55%);
-}
-.portal-assistant-screen:popover-open .portal-assistant-screen-frame {
-  flex: 1;
-}
-.portal-assistant-screen-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 6px 4px 12px;
-  font-size: 12px;
-}
-.portal-assistant-screen-bar button {
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--assistant-accent);
-  font: inherit;
-  cursor: pointer;
-}
 /* Narrower than this, tables next to it would be squeezed until nobody can read them. */
 @media (min-width: 1700px) {
   body.portal-assistant-beside {

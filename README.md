@@ -45,7 +45,7 @@
 - 언어: 한국어와 영어. 처음에는 한국어이고(`app-config.yaml` 의 `api:app/app-language`), 왼쪽 메뉴와 로그인 화면의 **English** · **한국어**나 **설정 → 일반**에서 바꿉니다. 고른 언어는 브라우저가 기억합니다
   - 포털이 만든 화면의 문구와 메뉴 이름: `packages/app/src/modules/language/` 의 `ref.ts`(영어)와 `ko.ts`(한국어). `ko.ts` 에 빠진 문구는 타입 검사에서 걸리지만, 내용이 서로 다른지는 검사하지 않으므로 두 파일을 함께 고칩니다. 메뉴 이름을 `app-config.yaml` 의 `title` 로 적으면 두 언어에서 똑같이 나오므로 `titles.ts` 에 적습니다
   - 홈 안내, 구성도, 테크 레이더처럼 긴 내용: 그 파일 안에 `{ ko, en }` 으로 나란히 적습니다
-  - 어시스턴트: `plugins/assistant/src/translation.ts` 와 `translation.ko.ts`. 답은 질문한 언어로 합니다
+  - 어시스턴트: `plugins/assistant/src/translation.ts` 와 `translation.ko.ts`, 생성된 화면의 틀은 `plugins/screens/src/` 의 같은 파일. 답은 질문한 언어로 합니다
   - 리포지토리 점검: 한국어는 `app-config.yaml`, 영어는 `packages/app/src/modules/repositoryChecks/`
   - 리포지토리 설명, README, 템플릿, API 설명은 쓴 그대로 나옵니다. 브라우저 탭의 포털 이름(`app.title`)도 하나입니다. GitHub Issues · Actions 같은 일부 플러그인은 번역을 지원하지 않아 영어로 나옵니다
 - Backstage 기본 화면의 한국어: `packages/app/src/modules/korean/messages.ts`. 없는 문구는 영어로 나옵니다. 문체는 `writing-korean-tech-decks` 스킬의 `korean-style.md` 를 따릅니다
@@ -53,7 +53,7 @@
 
 ## 어시스턴트
 
-왼쪽 메뉴의 **어시스턴트**나 `⌘I`(`Ctrl+I`), 홈의 입력창, 항목 화면의 **어시스턴트에게 묻기**로 엽니다. 카탈로그를 읽고, 화면을 옮기고, 템플릿을 실행하고, 결과를 그 자리에서 만든 화면으로 보여 줍니다. 설계와 이유는 [docs/design/2026-12-29-assistant.md](docs/design/2026-12-29-assistant.md)에 있습니다.
+왼쪽 메뉴의 **어시스턴트**나 `⌘I`(`Ctrl+I`), 홈의 입력창, 항목 화면의 **어시스턴트에게 묻기**로 엽니다. 카탈로그를 읽고, 화면을 옮기고, 템플릿을 실행하고, 결과를 그 자리에서 만든 화면으로 보여 줍니다. 설계와 이유는 [docs/design/2026-12-29-assistant.md](docs/design/2026-12-29-assistant.md)에 있습니다. 채팅은 [AI Assistants 로 옮기는 중](docs/design/2027-01-01-assistants-migration.md)입니다.
 
 할 수 있는 일은 프롬프트가 아니라 코드가 정합니다.
 
@@ -61,7 +61,7 @@
 - 템플릿 실행과 리포지토리 삭제는 포털의 확인 창에서 승인해야 합니다. 삭제는 이름을 직접 입력합니다.
 - 리포지토리는 **포털에서 본인이 만든 것만** 지울 수 있습니다. 누가 만들었는지는 만들 때 기록하므로(`packages/backend/src/ownRepositories.ts`), 이 기능보다 먼저 만든 것은 지울 수 없습니다.
 - 템플릿은 누구도 포털에서 지울 수 없습니다(`packages/backend/src/permissionPolicy.ts`).
-- 생성된 화면은 네트워크가 막힌 샌드박스에서 돌고, 대화는 시작한 사람만 볼 수 있습니다. 대화는 메모리에만 있어 다시 배포하면 사라집니다.
+- 생성된 화면은 네트워크가 막힌 샌드박스에서 돌고(`plugins/screens`, `plugins/screens-backend`), 대화는 시작한 사람만 볼 수 있습니다. 대화는 메모리에만 있어 다시 배포하면 사라집니다.
 
 기능을 더하려면:
 

@@ -28,17 +28,20 @@ describe('limitAssistant', () => {
   // AI Assistants signs as `assistants`, and the generated screens as `screens`.
   const names = ['assistant', 'assistants', 'screens'];
 
-  it.each(names)('lets %s list actions and use the ones that read', async name => {
-    const as = token(name);
-    expect(await ask('get', actions, as)).toBe(200);
-    expect(
-      await ask(
-        'post',
-        `${actions}/catalog%3Aquery-catalog-entities/invoke`,
-        as,
-      ),
-    ).toBe(200);
-  });
+  it.each(names)(
+    'lets %s list actions and use the ones that read',
+    async name => {
+      const as = token(name);
+      expect(await ask('get', actions, as)).toBe(200);
+      expect(
+        await ask(
+          'post',
+          `${actions}/catalog%3Aquery-catalog-entities/invoke`,
+          as,
+        ),
+      ).toBe(200);
+    },
+  );
 
   it.each([
     ['delete', '/api/catalog/entities/by-uid/1'],
