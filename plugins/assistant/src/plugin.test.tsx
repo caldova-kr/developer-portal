@@ -7,7 +7,7 @@ import {
 } from '@internal/plugin-assistant-react';
 import { z } from 'zod';
 import plugin from './index';
-import { listenToFrame } from './screens';
+import { listenToFrame } from '@internal/plugin-screens';
 
 jest.mock('./Chat', () => ({
   Chat: ({ tools }: { tools: Array<{ name: string }> }) => (

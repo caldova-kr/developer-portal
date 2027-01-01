@@ -12,6 +12,8 @@ COPY packages/front-door/package.json packages/front-door/
 COPY plugins/assistant/package.json plugins/assistant/
 COPY plugins/assistant-backend/package.json plugins/assistant-backend/
 COPY plugins/assistant-react/package.json plugins/assistant-react/
+COPY plugins/screens/package.json plugins/screens/
+COPY plugins/screens-backend/package.json plugins/screens-backend/
 RUN yarn install --immutable
 COPY . .
 RUN yarn tsc

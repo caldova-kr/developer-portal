@@ -16,14 +16,6 @@ const messages = {
   'failure.limit':
     '짧은 시간에 너무 많이 물었습니다. 몇 분 뒤에 다시 물어봐 주세요.',
   'failure.answer': '답을 받지 못했습니다. 잠시 뒤 다시 물어봐 주세요.',
-  'screen.title': '어시스턴트가 만든 화면',
-  'screen.making': '화면을 만드는 중…',
-  'screen.back': '대화로 돌아가기',
-  'screen.enlarge': '크게 보기',
-  'screen.broken': '이 화면의 일부가 동작하지 않습니다.',
-  'screen.askToFix': '고쳐 달라고 하기',
-  'screen.fix':
-    '방금 만든 화면에서 오류가 났어. 그 화면에 쓴 언어 그대로, 고쳐서 다시 만들어 줘: {{error}}',
   'chat.placeholder': '무엇을 도와드릴까요?',
   'chat.send': '보내기',
   'chat.stop': '멈추기',

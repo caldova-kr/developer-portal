@@ -3,9 +3,9 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { defineAssistantTool } from '@internal/plugin-assistant-react';
 import { z } from 'zod';
-import { callTool } from './callTool';
+import { callTool } from '@internal/plugin-screens';
 import { useConfirm } from './ConfirmDialog';
-import { languageOf } from './GeneratedScreen';
+import { languageOf } from '@internal/plugin-screens';
 import { fillTemplateForm, openPage, readPage } from './tools';
 
 const context = () => ({

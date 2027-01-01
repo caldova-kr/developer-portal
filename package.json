@@ -61,7 +61,11 @@
     "@roadiehq/backstage-plugin-github-insights/@backstage/plugin-catalog-react": "^4.1.0",
     "@backstage-community/plugin-tech-insights-backend/@backstage/plugin-catalog-node": "^4.0.0",
     "@backstage-community/plugin-tech-insights-backend-module-jsonfc/@backstage/plugin-catalog-node": "^4.0.0",
-    "@backstage-community/plugin-tech-insights-backend/@backstage/backend-defaults": "^0.20.0"
+    "@backstage-community/plugin-tech-insights-backend/@backstage/backend-defaults": "^0.20.0",
+    "@drewswiredin/backstage-plugin-assistants/@backstage/frontend-plugin-api": "^1.1.0",
+    "@drewswiredin/backstage-plugin-assistants/@backstage/plugin-app-react": "^0.3.1",
+    "@drewswiredin/backstage-plugin-assistants/@backstage/plugin-catalog-react": "^4.1.0",
+    "@drewswiredin/backstage-plugin-assistants/@backstage/plugin-scaffolder-react": "^3.1.0"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

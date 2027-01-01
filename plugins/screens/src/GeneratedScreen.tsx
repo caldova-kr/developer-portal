@@ -1,12 +1,19 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  CSSProperties,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import Websandbox from '@jetbrains/websandbox';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Theme, useTheme } from '@material-ui/core/styles';
-import { useSandboxFunctions } from '@copilotkit/react-core/v2';
 import { themeVariables } from './design';
 import { screenResults } from './screenResults';
 import { collapseScreens, listenToFrame, onlyHere, SCREEN } from './screens';
-import { assistantTranslationRef } from './translation';
+import { screensTranslationRef } from './translation';
+import './screen.css';
 
 const MAX_HEIGHT = 1600;
 
@@ -21,6 +28,11 @@ export interface ScreenContent {
   jsFunctions?: string;
   jsFunctionsComplete?: boolean;
   jsExpressions?: string[];
+}
+
+export interface ScreenFunction {
+  name: string;
+  handler: (args: any) => unknown;
 }
 
 export const ScreenContext = createContext<{
@@ -86,15 +98,18 @@ const setPage = (html: string, css: string, final: boolean) => `(() => {
 export function GeneratedScreen(props: {
   content: ScreenContent;
   toolCallId: string;
+  /** What its code can call, by name. The screen starts over when this changes. */
+  functions: readonly ScreenFunction[];
+  /** Whether someone waits for how it turns out. Not so for one from earlier, shown again. */
+  live?: boolean;
 }) {
-  const { content, toolCallId } = props;
-  const { t } = useTranslationRef(assistantTranslationRef);
+  const { content, toolCallId, functions } = props;
+  const { t } = useTranslationRef(screensTranslationRef);
   const { frameUrl, ask } = useContext(ScreenContext);
   const { palette } = useTheme();
-  const functions = useSandboxFunctions();
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
-  const [live] = useState(content.generating !== false); // not one from earlier, shown again
+  const [live] = useState(props.live ?? content.generating !== false);
   const [run, setRun] = useState<(code: string) => void>();
   const [height, setHeight] = useState<number>();
   const [error, setError] = useState<string>();
@@ -169,7 +184,7 @@ export function GeneratedScreen(props: {
   // Not where the frame is made: another language would load it again.
   useEffect(() => {
     const iframe = frame.current?.querySelector('iframe');
-    if (iframe) iframe.title = t('screen.title');
+    if (iframe) iframe.title = t('title');
   }, [run, t]);
 
   const html = content.html?.join('') ?? '';
@@ -245,32 +260,39 @@ export function GeneratedScreen(props: {
       <div
         ref={box}
         role="group"
-        aria-label={t('screen.title')}
-        className="portal-assistant-screen"
+        aria-label={t('title')}
+        className="portal-screen"
+        style={
+          {
+            '--screen-paper': palette.background.paper,
+            '--screen-border': palette.divider,
+            '--screen-accent': palette.primary.main,
+          } as CSSProperties
+        }
         {...{ [SCREEN]: '' }}
       >
-        <div className="portal-assistant-screen-bar">
-          <span role="status">{busy ? t('screen.making') : ''}</span>
+        <div className="portal-screen-bar">
+          <span role="status">{busy ? t('making') : ''}</span>
           <button type="button" onClick={enlarge}>
-            {t(large ? 'screen.back' : 'screen.enlarge')}
+            {t(large ? 'back' : 'enlarge')}
           </button>
         </div>
         <div
           ref={frame}
-          className="portal-assistant-screen-frame"
+          className="portal-screen-frame"
           style={large ? undefined : { height: shown }}
         />
         {error && !busy && (
-          <div className="portal-assistant-screen-bar" role="alert">
-            <span title={error}>{t('screen.broken')}</span>
+          <div className="portal-screen-bar" role="alert">
+            <span title={error}>{t('broken')}</span>
             <button
               type="button"
               onClick={() => {
                 collapseScreens();
-                ask(t('screen.fix', { error }));
+                ask(t('fix', { error }));
               }}
             >
-              {t('screen.askToFix')}
+              {t('askToFix')}
             </button>
           </div>
         )}

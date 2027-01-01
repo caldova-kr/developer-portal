@@ -15,6 +15,10 @@ const ACTIONS = new Set([
   'scaffolder:list-scaffolder-tasks',
   'search:query',
 ]);
+/** The assistant of today, AI Assistants, and the screens its answers are drawn in. All run in that other backend. */
+const PLUGINS = new Set(['assistant', 'assistants', 'screens']);
+/** Answers whether the person asking may do something, and does nothing. */
+const AUTHORIZE = '/api/permission/authorize';
 const PATH =
   /^\/api\/[a-z-]+\/\.backstage\/actions\/v1\/actions(?:\/([^/]+)\/invoke)?$/;
 
@@ -32,7 +36,7 @@ export function isAssistants(token: string): boolean {
   }
   try {
     const { sub } = decodeJwt(token) as { sub?: unknown };
-    return typeof sub !== 'string' || sub === 'assistant';
+    return typeof sub !== 'string' || PLUGINS.has(sub);
   } catch {
     return true;
   }
@@ -51,7 +55,7 @@ function tokensOf(req: Request): string[] {
 
 /**
  * Backstage trusts its plugins with everything, permissions aside. The assistant runs in a backend of its own and
- * needs very little, so tokens it signs are good for reading through those actions only. The signature is checked
+ * needs very little, so tokens it signs are good for reading through those actions and for asking about permissions only. The signature is checked
  * later: a token that names another plugin to get past this fails there, for want of that plugin's key.
  */
 export function limitAssistant(
@@ -59,6 +63,10 @@ export function limitAssistant(
 ): RequestHandler {
   return (req, res, next) => {
     if (!tokensOf(req).some(isAssistants)) {
+      next();
+      return;
+    }
+    if (req.method === 'POST' && req.path === AUTHORIZE) {
       next();
       return;
     }

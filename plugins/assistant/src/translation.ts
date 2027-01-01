@@ -26,15 +26,6 @@ export const assistantTranslationRef = createTranslationRef({
         'That was a lot of questions in a short time. Try again in a few minutes.',
       answer: 'No answer came back. Try again in a moment.',
     },
-    screen: {
-      title: 'A screen made by the assistant',
-      making: 'Making the screen…',
-      back: 'Back to the conversation',
-      enlarge: 'Enlarge',
-      broken: 'Part of this screen does not work.',
-      askToFix: 'Ask for a fix',
-      fix: 'The screen you just made has an error. Correct it and make it again, in the language that screen is in: {{error}}',
-    },
     chat: {
       placeholder: 'How can I help?',
       send: 'Send',

@@ -11,7 +11,7 @@ import type {
   ConfirmRequest,
   ConfirmResult,
 } from '@internal/plugin-assistant-react';
-import { collapseScreens } from './screens';
+import { collapseScreens } from '@internal/plugin-screens';
 import { assistantTranslationRef } from './translation';
 
 type Pending = {
