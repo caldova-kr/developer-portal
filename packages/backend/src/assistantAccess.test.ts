@@ -25,8 +25,11 @@ describe('limitAssistant', () => {
   ) => (await request(app)[method](path).set('authorization', as)).status;
   const actions = '/api/catalog/.backstage/actions/v1/actions';
 
-  it('lets the assistant list actions and use the ones that read', async () => {
-    const as = token('assistant');
+  // AI Assistants signs as `assistants`, and the generated screens as `screens`.
+  const names = ['assistant', 'assistants', 'screens'];
+
+  it.each(names)('lets %s list actions and use the ones that read', async name => {
+    const as = token(name);
     expect(await ask('get', actions, as)).toBe(200);
     expect(
       await ask(
@@ -45,11 +48,22 @@ describe('limitAssistant', () => {
     ['post', '/api/scaffolder/v2/tasks'],
     ['post', `${actions}/%E0%A4%A/invoke`],
     ['post', '/api/repositories/created'],
+    ['get', '/api/permission/authorize'],
+    ['post', '/api/permission/authorize/x'],
+    ['post', '/api/permission/policies'],
   ] as const)('refuses it %s %s', async (method, path) => {
-    expect(await ask(method, path, token('assistant'))).toBe(403);
+    for (const name of names) {
+      expect(await ask(method, path, token(name))).toBe(403);
+    }
     expect(await ask(method, path, token('scaffolder'))).toBe(200);
     expect(
       await ask(method, path, token('user:default/a', 'vnd.backstage.user')),
+    ).toBe(200);
+  });
+
+  it('lets it ask what the person may do', async () => {
+    expect(
+      await ask('post', '/api/permission/authorize', token('assistants')),
     ).toBe(200);
   });
 
