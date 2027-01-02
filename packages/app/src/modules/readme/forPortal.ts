@@ -1,4 +1,5 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
+import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 import { visit } from 'unist-util-visit';
 
 export type Callout = 'note' | 'tip' | 'important' | 'warning' | 'caution';
@@ -13,10 +14,8 @@ const ELSEWHERE = /^([a-z][a-z0-9+.-]*:|\/\/|#)/i;
 const INLINE =
   /\]\(\s*(<[^<>\n]*>|[^\s]+?)(\s+("[^]*"|'[^]*'|\([^]*\)))?\s*\)$/;
 const DEFINED = /\]:\s*(<[^<>\n]*>|\S+)/;
-/** In HTML, which READMEs have much of: that is how a picture gets a size. */
-const TAG = /<(img|a)\b[^>]*>/gi;
-const ATTRIBUTE = /\s(src|href)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/gi;
-
+/** What a picture ends with that has its address in a definition: ][label], ][] or ] */
+const LABEL = /\](\[(\\[^]|[^\]\\])*\])?$/;
 interface Edit {
   start: number;
   end: number;
@@ -32,6 +31,38 @@ const apply = (markdown: string, edits: Edit[]) =>
       markdown,
     );
 
+type Change = (url: string, isPicture: boolean) => string | undefined;
+
+/** In HTML, which READMEs have much of: that is how a picture gets a size. */
+function changeHtml(html: string, offset: number, change: Change): Edit[] {
+  const edits: Edit[] = [];
+  const look = (node: DefaultTreeAdapterTypes.Node) => {
+    if ('tagName' in node) {
+      const isPicture = node.tagName === 'img';
+      const name = isPicture ? 'src' : 'href';
+      const value = node.attrs.find(a => a.name === name)?.value.trim();
+      const place = node.sourceCodeLocation?.attrs?.[name];
+      const url =
+        (isPicture || node.tagName === 'a') &&
+        value &&
+        place &&
+        change(value, isPicture);
+      if (url) {
+        edits.push({
+          start: offset + place.startOffset,
+          end: offset + place.endOffset,
+          text: `${name}="${url
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')}"`,
+        });
+      }
+    }
+    if ('childNodes' in node) node.childNodes.forEach(look);
+  };
+  look(parseFragment(html, { sourceCodeLocationInfo: true }));
+  return edits;
+}
+
 /**
  * Every address of a picture or a link, for `change` to give another one. Only the addresses are replaced, where the
  * parser found them, so that code and everything else keep every letter.
@@ -39,9 +70,11 @@ const apply = (markdown: string, edits: Edit[]) =>
 function changeAddresses(
   tree: ReturnType<typeof fromMarkdown>,
   markdown: string,
-  change: (url: string, isPicture: boolean) => string | undefined,
+  change: Change,
 ): Edit[] {
   const edits: Edit[] = [];
+  const escape = (url: string) =>
+    url.replace(/\(/g, '%28').replace(/\)/g, '%29');
   const move = (
     node: { url: string; position?: any },
     isPicture: boolean,
@@ -53,16 +86,15 @@ function changeAddresses(
     const found = place.exec(markdown.slice(from, node.position.end.offset));
     if (!found) return;
     const start = from + found.index + found[0].indexOf(found[1]);
-    edits.push({
-      start,
-      end: start + found[1].length,
-      text: url.replace(/\(/g, '%28').replace(/\)/g, '%29'),
-    });
+    edits.push({ start, end: start + found[1].length, text: escape(url) });
   };
 
-  const pictures = new Set<string>();
-  visit(tree, 'imageReference', node => {
-    pictures.add(node.identifier);
+  const definitions = new Map<string, { url: string; title?: string | null }>();
+  visit(tree, 'definition', node => {
+    // The first one counts
+    if (!definitions.has(node.identifier)) {
+      definitions.set(node.identifier, node);
+    }
   });
   visit(tree, node => {
     if (node.type === 'image') move(node, true, INLINE);
@@ -70,30 +102,22 @@ function changeAddresses(
       // After what it contains, which may be a picture with an address of its own
       move(node, false, INLINE, node.children.at(-1)?.position?.end.offset);
     }
-    if (node.type === 'definition') {
-      move(node, pictures.has(node.identifier), DEFINED);
+    if (node.type === 'definition') move(node, false, DEFINED);
+    if (node.type === 'imageReference') {
+      // Gets the address itself: links can go by the same definition, and to somewhere else than the picture
+      const { url: known, title } = definitions.get(node.identifier) ?? {};
+      const url = known && change(known, true);
+      if (!url) return;
+      const start = node.position!.start.offset!;
+      const end = node.position!.end.offset!;
+      const text = markdown.slice(start, end).replace(LABEL, '');
+      const quoted = title ? ` "${title.replace(/["\\]/g, '\\$&')}"` : '';
+      edits.push({ start, end, text: `${text}](${escape(url)}${quoted})` });
     }
     if (node.type === 'html') {
-      const from = node.position!.start.offset!;
-      const html = markdown.slice(from, node.position!.end.offset);
-      for (const tag of html.matchAll(TAG)) {
-        for (const attribute of tag[0].matchAll(ATTRIBUTE)) {
-          const [all, name, value] = attribute;
-          const isPicture = tag[1].toLowerCase() === 'img';
-          if (isPicture !== (name.toLowerCase() === 'src')) continue;
-          const url = change(
-            value
-              .replace(/^["']|["']$/g, '')
-              .trim()
-              .replace(/&amp;/g, '&'),
-            isPicture,
-          );
-          if (!url) continue;
-          const end = from + tag.index! + attribute.index! + all.length;
-          const text = `"${url.replace(/&/g, '&amp;').replace(/"/g, '%22')}"`;
-          edits.push({ start: end - value.length, end, text });
-        }
-      }
+      const start = node.position!.start.offset!;
+      const html = markdown.slice(start, node.position!.end.offset);
+      edits.push(...changeHtml(html, start, change));
     }
   });
   return edits;
@@ -117,6 +141,7 @@ export function forPortal(
   const edits = changeAddresses(tree, markdown, (url, isPicture) => {
     // The page about a picture on GitHub, which shows it there
     if (isPicture && BLOB.test(url)) return url.replace(BLOB, '$1/raw/');
+    if (isPicture && url.startsWith('//')) return `https:${url}`;
     if (!url || ELSEWHERE.test(url)) return undefined;
     return new URL(url.replace(/^\/+/, ''), isPicture ? picture : page).href;
   });

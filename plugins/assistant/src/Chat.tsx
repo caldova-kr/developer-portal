@@ -1,4 +1,5 @@
 import {
+  ComponentProps,
   createContext,
   MutableRefObject,
   useCallback,
@@ -277,6 +278,25 @@ const renderScreens = [
   },
 ];
 
+/**
+ * Nothing in an answer is loaded from elsewhere: which picture it is could tell what the assistant knows to who made the
+ * address. Diagrams can have pictures too, so code stays text.
+ */
+export const ANSWER = {
+  markdownRenderer: {
+    components: {
+      img: ({ src, alt }: ComponentProps<'img'>) => (
+        <a href={src} target="_blank" rel="noopener noreferrer">
+          {alt || src}
+        </a>
+      ),
+      code: ({ className, children }: ComponentProps<'code'>) => (
+        <code className={className}>{children}</code>
+      ),
+    },
+  },
+};
+
 export function Chat(props: {
   tools: AssistantTool[];
   conversation: string;
@@ -422,7 +442,10 @@ export function Chat(props: {
             labels={labels}
             className="portal-assistant-chat"
             input={{ addMenuButton: NoMenu }}
-            messageView={{ reasoningMessage: NoReasoning as any }}
+            messageView={{
+              assistantMessage: ANSWER as any,
+              reasoningMessage: NoReasoning as any,
+            }}
             chatView={ChatView}
           />
         </QuestionsContext.Provider>

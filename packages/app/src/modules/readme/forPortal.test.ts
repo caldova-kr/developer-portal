@@ -18,11 +18,20 @@ it.each([
   ['[![b](b.svg)](LICENSE)', `[![b](${RAW}/b.svg)](${BLOB}/LICENSE)`],
   [
     '![l][l] [g]\n\n[l]: l.svg\n[g]: g.md',
-    `![l][l] [g]\n\n[l]: ${RAW}/l.svg\n[g]: ${BLOB}/g.md`,
+    `![l](${RAW}/l.svg) [g]\n\n[l]: ${BLOB}/l.svg\n[g]: ${BLOB}/g.md`,
   ],
   [
     '<p align="center"><img width="9" src="x.png"> <a href=LICENSE>l</a></p>',
     `<p align="center"><img width="9" src="${RAW}/x.png"> <a href="${BLOB}/LICENSE">l</a></p>`,
+  ],
+  [
+    '<img alt="a > b src=x.png" src="a&#32;b.png?x=1&amp;y=2">',
+    `<img alt="a > b src=x.png" src="${RAW}/a%20b.png?x=1&amp;y=2">`,
+  ],
+  ['![x](//cdn.example/x.png)', '![x](https://cdn.example/x.png)'],
+  [
+    '![a \\] b][x\\]y]\n\n[x\\]y]: z.png',
+    `![a \\] b](${RAW}/z.png)\n\n[x\\]y]: ${BLOB}/z.png`,
   ],
   [
     "See <img\n  src='./a b.svg#gh-dark-mode-only'> here",
@@ -83,14 +92,16 @@ it('shows pictures from elsewhere through GitHub', async () => {
       '&',
       '&amp;',
     )}"></a>`,
-    '![two][t]\n\n[t]: http://t.example/t.png',
+    '![two][t] [there][t]\n\n[t]: http://t.example/t.png "T"',
     '![not](https://not.example/github.com/x.png)',
+    '![dark](https://d.example/d.svg#gh-dark-mode-only)',
   ].join('\n\n');
   const pictures = picturesElsewhere(text);
   expect(pictures).toEqual([
     badge,
     'http://t.example/t.png',
     'https://not.example/github.com/x.png',
+    'https://d.example/d.svg#gh-dark-mode-only',
   ]);
 
   const before = window.fetch;
@@ -100,7 +111,8 @@ it('shows pictures from elsewhere through GitHub', async () => {
       new Response(
         // One it has no answer for, and one that is not its own
         `<p><img alt="1" src="${camo}/t"></p><p><img alt="0" src="${camo}/b"></p>
-         <p><img alt="2" src="https://not.example/github.com/x.png"></p>`,
+         <p><img alt="2" src="https://not.example/github.com/x.png"></p>
+         <p><img alt="3" src="${camo}/d"></p>`,
       ),
   );
   window.fetch = fetch as any;
@@ -114,7 +126,11 @@ it('shows pictures from elsewhere through GitHub', async () => {
     expect(shown).toContain(
       `<a href="https://site.example/"><img src="${camo}/b"></a>`,
     );
-    expect(shown).toContain(`[t]: ${camo}/t`);
+    // The link still goes to where it did
+    expect(shown).toContain(
+      `![two](${camo}/t "T") [there][t]\n\n[t]: http://t.example/t.png`,
+    );
+    expect(shown).toContain(`![dark](${camo}/d#gh-dark-mode-only)`);
     expect(shown).toContain('![not](https://not.example/github.com/x.png)');
   } finally {
     window.fetch = before;

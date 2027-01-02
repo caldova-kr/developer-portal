@@ -6,9 +6,10 @@ const escape = (text: string) =>
 /**
  * Where GitHub's proxy has these pictures, which is how READMEs there show them too.
  *
- * The portal could let pictures from everywhere through instead. But the assistant reads READMEs of others, and one of
- * them could talk it into showing a picture whose address takes what it knows along. An address of the proxy is signed
- * by GitHub, so nobody can make one up. `token` may be empty: GitHub answers a few times an hour without one.
+ * The portal could let pictures from everywhere through instead. But then whatever gets into one of its pages could send
+ * data along in the address of a picture. GitHub signs the proxy's addresses, so none can be made up on the spot. One
+ * can have them made beforehand, though, and let the assistant choose: that is why its answers show no pictures at all
+ * (.yarn/patches, and plugins/assistant/src/Chat.tsx). `token` may be empty: GitHub answers a few times an hour without.
  */
 export async function throughGithub(
   urls: string[],
@@ -34,7 +35,10 @@ export async function throughGithub(
     [...page.querySelectorAll('img')].flatMap(img => {
       const url = urls[Number(img.alt)];
       const src = img.getAttribute('src') ?? '';
-      return url && src.startsWith(PROXY) ? [[url, src] as const] : [];
+      if (!url || !src.startsWith(PROXY)) return [];
+      // For the browser, and which theme a picture is for (readme.css). The proxy does not keep it.
+      const [fragment = ''] = /#.*$/.exec(url) ?? [];
+      return [[url, src + fragment] as const];
     }),
   );
 }
