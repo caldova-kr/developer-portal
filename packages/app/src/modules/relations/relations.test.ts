@@ -149,3 +149,32 @@ it('puts names together that would cover each other, and those that one then cov
   expect(gather(close, 40)).toEqual([['a', 'b']]);
   expect(gather([at('a', 0), { ...at('b', 0), y: 20 }], 200)).toEqual([]);
 });
+
+it('keeps what is from elsewhere apart from ours, with who it belongs to', () => {
+  const from = (source: string, e: Entity): Entity => ({
+    ...e,
+    metadata: {
+      ...e.metadata,
+      annotations: { 'portal.caldova-kr/source': source },
+    },
+  });
+  const relations = readRelations(
+    [
+      ...ships,
+      from('abroad', entity('Ship:default/x', 'paidBy bank:default/y')),
+      from('abroad', entity('Bank:default/y', 'pays ship:default/x')),
+    ],
+    background,
+  );
+  const { groups, ties } = relations;
+  expect(
+    groups.map(({ kind, items }) => `${kind} ${items.map(i => i.name)}`),
+  ).toEqual(['bank b', 'from:abroad x,y', 'port p,q', 'sea s', 'ship a,b,c']);
+  expect(ties).toEqual([{ from: 'bank', to: 'ship' }]);
+  const { at, groupAt } = place(relations, all);
+  const circle = groupAt('from:abroad');
+  const ship = at('ship:default/x');
+  expect(Math.hypot(ship.x - circle.x, ship.y - circle.y)).toBeLessThan(
+    circle.r,
+  );
+});

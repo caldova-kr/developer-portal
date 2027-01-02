@@ -82,6 +82,21 @@ portal:
       providesApis: [event-session-data]
     event-notes-template:
       providesApis: [github-login-relay]
+  # Public repositories of others, to look things up in, by where they come from: that is their type in the catalog.
+  # Only which ones: the rest is read from GitHub.
+  references:
+    microsoft:
+      - repository: Azure-Samples/azure-search-openai-demo
+      - repository: Azure-Samples/aks-store-demo
+      - repository: Azure-Samples/AI-Gateway
+      - repository: Azure/aks-baseline
+      - repository: Azure/AKS
+        links:
+          - url: https://aka.ms/aks/roadmap
+            title: AKS Roadmap
+    external:
+      - repository: backstage/backstage
+      - repository: CopilotKit/CopilotKit
 
 backend:
   baseUrl: http://localhost:7007

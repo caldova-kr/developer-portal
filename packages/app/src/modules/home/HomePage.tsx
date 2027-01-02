@@ -1,6 +1,7 @@
 import {
   ComponentType,
   CSSProperties,
+  Fragment,
   ReactNode,
   useEffect,
   useState,
@@ -14,6 +15,7 @@ import { makeStyles, useTheme } from '@material-ui/core/styles';
 import DiagramsIcon from '@material-ui/icons/AccountTree';
 import ApisIcon from '@material-ui/icons/Extension';
 import TemplatesIcon from '@material-ui/icons/FileCopy';
+import ReferenceIcon from '@material-ui/icons/MenuBook';
 import RegisterIcon from '@material-ui/icons/PlaylistAdd';
 import ReposIcon from '@material-ui/icons/Storage';
 import backstage from './icons/backstage.svg';
@@ -34,7 +36,7 @@ import {
 import { PortalDiagrams } from './PortalDiagrams';
 import { edgesOf, refOf, StructureMap } from './StructureMap';
 import { ago } from './ago';
-import { PUSHED, readAll } from './readAll';
+import { bySource, PUSHED, readAll, sourceOf } from './readAll';
 
 const OPEN = 'portal.caldova-kr/open-issues';
 
@@ -45,6 +47,7 @@ const ICONS: Record<SectionId, ComponentType<{ fontSize?: 'small' }>> = {
   repos: ReposIcon,
   templates: TemplatesIcon,
   apis: ApisIcon,
+  reference: ReferenceIcon,
   register: RegisterIcon,
   diagrams: DiagramsIcon,
 };
@@ -265,6 +268,21 @@ const useStyles = makeStyles(theme => {
       color: theme.palette.text.secondary,
       fontSize: '0.95rem',
       lineHeight: 1.6,
+    },
+    source: {
+      display: 'flex',
+      alignItems: 'baseline',
+      gap: theme.spacing(1),
+      margin: theme.spacing(0, 0, 1.5),
+      fontSize: '0.9rem',
+      color: theme.palette.text.secondary,
+      '$grid + &': { marginTop: theme.spacing(4) },
+      '& h3': {
+        margin: 0,
+        fontSize: '1.08rem',
+        color: theme.palette.text.primary,
+      },
+      '& a': { marginLeft: 'auto' },
     },
     grid: {
       ...list,
@@ -558,7 +576,9 @@ export const HomePage = () => {
   const starter = all.find(
     e => e.kind === 'Template' && e.metadata.name === STARTER,
   );
-  const repos = all.filter(e => e.kind === 'Component');
+  const components = all.filter(e => e.kind === 'Component');
+  const repos = components.filter(e => !sourceOf(e));
+  const sources = bySource(components);
   const apis = all.filter(e => e.kind === 'API');
   const { made, provided } = edgesOf(repos);
   const used = (template: Entity) =>
@@ -567,10 +587,24 @@ export const HomePage = () => {
     const edge = provided.find(e => e.to === refOf(api));
     return repos.find(e => refOf(e) === edge?.from);
   };
+  // Lists are named in the config: a new one goes by that name until it has one in modules/language.
+  const nameOf = (source: string) => {
+    const key = `home.sources.${source}`;
+    const said = t(key as 'home.sources.microsoft');
+    return said === key ? source : said;
+  };
   const loaded = Array.isArray(items);
   const totals: Partial<Record<SectionId, number>> = loaded
-    ? { repos: repos.length, templates: templates.length, apis: apis.length }
+    ? {
+        repos: repos.length,
+        templates: templates.length,
+        apis: apis.length,
+        reference: components.length - repos.length,
+      }
     : {};
+  const sections = (Object.keys(SECTIONS) as SectionId[]).filter(
+    id => id !== 'reference' || sources.length > 0,
+  );
   const status = (
     <>
       {!items && <Progress />}
@@ -619,7 +653,7 @@ export const HomePage = () => {
         </div>
       </header>
       <nav className={classes.jump} aria-label={t('home.contents')}>
-        {(Object.keys(SECTIONS) as SectionId[]).map(id => (
+        {sections.map(id => (
           <a key={id} href={`#${id}`} style={tone(id)}>
             {say(SECTIONS[id].title)}
             {totals[id] !== undefined && <span>{totals[id]}</span>}
@@ -649,6 +683,30 @@ export const HomePage = () => {
           ))}
         </ul>
       </Section>
+      {sources.length > 0 && (
+        <Section id="reference">
+          {sources.map(([source, list]) => (
+            <Fragment key={source}>
+              <div className={classes.source}>
+                <h3>{nameOf(source)}</h3>
+                <span>{list.length}</span>
+                <Link
+                  to={`/catalog?filters[kind]=component&filters[type]=${encodeURIComponent(
+                    source,
+                  )}`}
+                >
+                  {t('home.all')}
+                </Link>
+              </div>
+              <ul className={classes.grid}>
+                {list.map(e => (
+                  <RepoCard key={refOf(e)} entity={e} />
+                ))}
+              </ul>
+            </Fragment>
+          ))}
+        </Section>
+      )}
       <Section id="register">
         <ul className={classes.steps}>
           {REGISTER.map(item => (

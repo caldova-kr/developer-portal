@@ -41,3 +41,19 @@ export async function readAll(catalog: Catalog): Promise<Entity[]> {
   const pushed = (e: Entity) => e.metadata.annotations?.[PUSHED] ?? '';
   return all.sort((a, b) => pushed(b).localeCompare(pushed(a)));
 }
+
+/** Which list of others' repositories it is from (portal.references in the config), if it is one. */
+export const sourceOf = (e: Entity): string | undefined =>
+  e.metadata.annotations?.['portal.caldova-kr/source'];
+
+/** Others' repositories by where they come from, the longest list first. */
+export function bySource(entities: Entity[]): [string, Entity[]][] {
+  const sources = new Map<string, Entity[]>();
+  for (const entity of entities) {
+    const source = sourceOf(entity);
+    if (source) sources.set(source, [...(sources.get(source) ?? []), entity]);
+  }
+  return [...sources].sort(
+    ([a, x], [b, y]) => y.length - x.length || a.localeCompare(b),
+  );
+}

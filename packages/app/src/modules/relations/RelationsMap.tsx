@@ -23,6 +23,7 @@ const FIELDS = [
   'metadata.name',
   'metadata.namespace',
   'metadata.title',
+  'metadata.annotations', // where it comes from, if not from the organization
   'spec.type',
   'spec.profile.displayName',
   'relations',

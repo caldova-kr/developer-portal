@@ -41,6 +41,8 @@ const messages = {
   'home.providedBy': '제공:',
   'home.example': 'catalog-info.yaml 예시',
   'home.references': 'Backstage 참고 자료',
+  'home.sources.microsoft': 'Microsoft 공개',
+  'home.sources.external': '외부',
   'home.about':
     '이 포털은 오픈 소스 개발자 포털인 Backstage로 만들었습니다. 템플릿과 카탈로그 파일은 Backstage 형식을 그대로 씁니다.',
   'diagrams.tabs': '구성도',

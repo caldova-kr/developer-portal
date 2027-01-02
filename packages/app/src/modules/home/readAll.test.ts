@@ -1,4 +1,4 @@
-import { PUSHED, readAll } from './readAll';
+import { bySource, PUSHED, readAll } from './readAll';
 
 const entity = (kind: string, name: string, pushed?: string) => ({
   apiVersion: 'backstage.io/v1alpha1',
@@ -31,4 +31,26 @@ it('reads every page, and keeps what was never pushed to', async () => {
   ]);
   // The catalog leaves out what does not have a field it sorts by
   expect(queryEntities.mock.calls[0][0]).not.toHaveProperty('orderFields');
+});
+
+it('puts repositories of others under where they come from, and ours under none', () => {
+  const from = (name: string, source?: string) => ({
+    ...entity('Component', name),
+    metadata: {
+      name,
+      annotations: source ? { 'portal.caldova-kr/source': source } : undefined,
+    },
+  });
+  const found = bySource([
+    from('backstage', 'external'),
+    from('notes'),
+    from('AKS', 'microsoft'),
+    from('store', 'microsoft'),
+  ]);
+  expect(found.map(([s, list]) => [s, list.map(e => e.metadata.name)])).toEqual(
+    [
+      ['microsoft', ['AKS', 'store']],
+      ['external', ['backstage']],
+    ],
+  );
 });
