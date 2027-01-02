@@ -24,7 +24,7 @@ export interface Line {
 export interface Relations {
   groups: Group[];
   lines: Line[];
-  /** For every item, what it is related to and how, in the words of the item itself. */
+  /** For every item, what it is related to and how, in its own words: none, where only the other one tells of it. */
   around: Map<string, Map<string, string[]>>;
 }
 
@@ -74,20 +74,25 @@ export function readRelations(
     items.set(ref, { ref, name, entity });
   }
 
-  const around: Relations['around'] = new Map();
+  const around: Relations['around'] = new Map(
+    [...items.keys()].map(ref => [ref, new Map()]),
+  );
+  const relate = (ref: string, other: string, types: string[]) => {
+    const others = around.get(ref)!;
+    others.set(other, [...(others.get(other) ?? []), ...types]);
+  };
   const related = new Set<string>();
   const lines = new Map<string, Line>();
   for (const [ref, { entity }] of items) {
-    const others = new Map<string, string[]>();
     for (const { type, targetRef } of entity.relations ?? []) {
       if (targetRef === ref || !items.has(targetRef)) continue;
-      others.set(targetRef, [...(others.get(targetRef) ?? []), type]);
+      relate(ref, targetRef, [type]);
+      relate(targetRef, ref, []);
       related.add(ref).add(targetRef);
       if (background.has(type)) continue;
       const [from, to] = [ref, targetRef].sort();
       lines.set(`${from} ${to}`, { from, to });
     }
-    around.set(ref, others);
   }
 
   const columns = columnsOf([...lines.values()]);
@@ -155,6 +160,7 @@ export function find({ groups, around }: Relations, words: string) {
 
 export const SIZE = { width: 300, gap: 120, head: 44, row: 36, below: 24 };
 const MAX = 8;
+const LOOP = SIZE.gap / 3;
 
 export interface Box extends Group {
   column: number;
@@ -198,7 +204,8 @@ export function layOut(
   });
   return {
     boxes,
-    width: count * (SIZE.width + SIZE.gap) - SIZE.gap,
+    // With room for the lines that leave the last column and come back
+    width: count * (SIZE.width + SIZE.gap) - SIZE.gap + LOOP,
     height: Math.max(0, ...bottoms) - SIZE.below,
     at: (ref: string) => points.get(ref)!,
   };
@@ -212,7 +219,7 @@ export function curve(
   if (a.column === b.column) {
     if (a.y === b.y) return undefined; // both are in what is folded
     const side = a.x + SIZE.width;
-    const out = side + SIZE.gap / 3;
+    const out = side + LOOP;
     return `M ${side} ${a.y} C ${out} ${a.y}, ${out} ${b.y}, ${side} ${b.y}`;
   }
   const [left, right] = a.column < b.column ? [a, b] : [b, a];

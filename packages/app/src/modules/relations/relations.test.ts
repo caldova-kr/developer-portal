@@ -63,6 +63,57 @@ it('finds by name, with what is related', () => {
   expect([...shown]).toEqual(['sea:default/s', 'port:default/p']);
 });
 
+it('knows of a relation from both ends, though only one tells of it', () => {
+  const relations = readRelations(
+    [
+      entity('Ship:default/a', 'sailsTo port:default/p'),
+      entity('Port:default/p'),
+    ],
+    background,
+  );
+  expect([...find(relations, 'port:')!.shown]).toContain('ship:default/a');
+  expect(relations.around.get('port:default/p')).toEqual(
+    new Map([['ship:default/a', []]]),
+  );
+});
+
+it('has room for lines within the last column', () => {
+  const { groups } = readRelations(
+    [
+      entity(
+        'Ship:default/a',
+        'sailsTo port:default/p',
+        'sailsTo port:default/q',
+      ),
+      entity(
+        'Ship:default/b',
+        'sailsTo port:default/p',
+        'follows ship:default/a',
+      ),
+      entity('Port:default/p', 'near port:default/q'),
+      entity('Port:default/q'),
+    ],
+    background,
+  );
+  const { at, width } = layOut(
+    groups,
+    () => true,
+    () => false,
+  );
+  const ends = [
+    'port:default/p',
+    'port:default/q',
+    'ship:default/a',
+    'ship:default/b',
+  ];
+  const last = ends.map(at).filter(({ column }) => column === 1);
+  expect(last).toHaveLength(2);
+  const xs = curve(last[0], last[1])!
+    .match(/[\d.]+(?= [\d.]+)/g)!
+    .map(Number);
+  expect(Math.max(...xs)).toBeLessThanOrEqual(width);
+});
+
 it('cuts long groups, and leads the lines of what is cut to where it went', () => {
   const many = Array.from({ length: 30 }, (_, i) =>
     entity(`Ship:default/s${i}`, 'sailsTo port:default/p'),
