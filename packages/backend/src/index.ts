@@ -66,6 +66,8 @@ backend.add(import('@backstage/plugin-search-backend-module-catalog'));
 
 // Without signals and notifications, which announcements can do without: see README.
 backend.add(import('@backstage-community/plugin-announcements-backend'));
+// How to use the portal, from packages/backend/guide.md
+backend.add(import('./guide'));
 backend.add(
   import('@backstage-community/plugin-search-backend-module-announcements'),
 );

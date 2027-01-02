@@ -21,6 +21,10 @@ app:
           background: [ownedBy, memberOf, childOf]
           maxDepth: 1 # around one entity: a step further is its owner, and all that has the same one
           showFilters: false # a button opens them, and the graph has the room
+    # Without this it also shows what has been taken down.
+    - app-root-element:announcements/banner:
+        config:
+          active: true
     - api:app/app-language:
         config:
           availableLanguages: [ko, en]
