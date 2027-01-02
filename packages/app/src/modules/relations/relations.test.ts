@@ -1,7 +1,7 @@
 import type { Entity } from '@backstage/catalog-model';
-import { curve, find, layOut, readRelations } from './relations';
+import { find, place, readRelations, ROOM, startsFolded } from './relations';
 
-/** Kinds and relations nobody has heard of: the map has to go by what it is given. */
+/** Kinds and relations nobody has heard of: the graph has to go by what it is given. */
 const entity = (ref: string, ...relations: string[]): Entity => {
   const [, kind, name] = /^(.+):default\/(.+)$/.exec(ref)!;
   return {
@@ -26,118 +26,84 @@ const ships = [
   entity('Rumour:default/r', 'sailsTo port:default/gone'),
 ];
 const background = new Set(['paidBy', 'pays']);
-const names = (groups: { kind: string; column?: number; items: any[] }[]) =>
-  groups.map(({ kind, column, items }) => [
-    kind,
-    column,
-    items.map(({ name }) => name).join(''),
-  ]);
+const all = () => true;
 
-it('groups whatever kinds there are, and puts linked ones next to each other', () => {
-  const { groups, lines, around } = readRelations(ships, background);
-  // Ports are the most linked. The bank is only in the background, and the rumour is related to nothing there is.
-  expect(names(groups)).toEqual([
-    ['port', 0, 'pq'],
-    ['sea', 1, 's'],
-    ['ship', 1, 'acb'],
-    ['bank', undefined, 'b'],
-  ]);
+it('groups whatever kinds there are, with a line for each relation and one tie for the background', () => {
+  const { groups, lines, ties, around } = readRelations(ships, background);
+  expect(
+    groups.map(({ kind, items }) => `${kind} ${items.map(i => i.name)}`),
+  ).toEqual(['bank b', 'port p,q', 'sea s', 'ship a,b,c']); // the rumour is related to nothing there is
   expect(lines).toHaveLength(3); // each once, though both ends tell of it
+  expect(ties).toEqual([{ from: 'bank', to: 'ship' }]);
   expect([...around.get('ship:default/a')!]).toEqual([
     ['port:default/p', ['sailsTo']],
     ['bank:default/b', ['paidBy']],
   ]);
+  expect(readRelations(ships, new Set())).toMatchObject({
+    lines: { length: 6 },
+    ties: [],
+  });
 });
 
-it('draws the same relations when nothing is in the background', () => {
-  const { groups, lines } = readRelations(ships, new Set());
-  expect(lines).toHaveLength(6);
-  expect(groups.every(({ column }) => column !== undefined)).toBe(true);
-});
-
-it('finds by name, with what is related', () => {
-  const relations = readRelations(ships, background);
+it('finds by name, with what is related, also where only the other one tells of it', () => {
+  const relations = readRelations(
+    [...ships, entity('Ship:default/d', 'sailsTo sea:default/s')],
+    background,
+  );
   expect(find(relations, ' ')).toBeUndefined();
   const { found, shown } = find(relations, 'SEA:')!;
   expect([...found]).toEqual(['sea:default/s']);
-  expect([...shown]).toEqual(['sea:default/s', 'port:default/p']);
-});
-
-it('knows of a relation from both ends, though only one tells of it', () => {
-  const relations = readRelations(
-    [
-      entity('Ship:default/a', 'sailsTo port:default/p'),
-      entity('Port:default/p'),
-    ],
-    background,
-  );
-  expect([...find(relations, 'port:')!.shown]).toContain('ship:default/a');
-  expect(relations.around.get('port:default/p')).toEqual(
-    new Map([['ship:default/a', []]]),
-  );
-});
-
-it('has room for lines within the last column', () => {
-  const { groups } = readRelations(
-    [
-      entity(
-        'Ship:default/a',
-        'sailsTo port:default/p',
-        'sailsTo port:default/q',
-      ),
-      entity(
-        'Ship:default/b',
-        'sailsTo port:default/p',
-        'follows ship:default/a',
-      ),
-      entity('Port:default/p', 'near port:default/q'),
-      entity('Port:default/q'),
-    ],
-    background,
-  );
-  const { at, width } = layOut(
-    groups,
-    () => true,
-    () => false,
-  );
-  const ends = [
+  expect([...shown].sort()).toEqual([
     'port:default/p',
-    'port:default/q',
-    'ship:default/a',
-    'ship:default/b',
-  ];
-  const last = ends.map(at).filter(({ column }) => column === 1);
-  expect(last).toHaveLength(2);
-  const xs = curve(last[0], last[1])!
-    .match(/[\d.]+(?= [\d.]+)/g)!
-    .map(Number);
-  expect(Math.max(...xs)).toBeLessThanOrEqual(width);
+    'sea:default/s',
+    'ship:default/d',
+  ]);
 });
 
-it('cuts long groups, and leads the lines of what is cut to where it went', () => {
-  const many = Array.from({ length: 30 }, (_, i) =>
-    entity(`Ship:default/s${i}`, 'sailsTo port:default/p'),
-  );
-  const { groups } = readRelations(
-    [...many, entity('Port:default/p')],
-    background,
-  );
-  const ship = (cut: ReturnType<typeof layOut>) =>
-    cut.boxes.find(({ kind }) => kind === 'ship')!;
-  const all = () => true;
-  const none = () => false;
+describe('the places', () => {
+  const many = [
+    ...ships,
+    ...Array.from({ length: 60 }, (_, i) =>
+      entity(
+        `Ship:default/s${i}`,
+        `sailsTo port:default/${i % 2 ? 'p' : 'q'}`,
+        'paidBy bank:default/b',
+      ),
+    ),
+    ...Array.from({ length: 30 }, (_, i) =>
+      entity(`Clerk:default/c${i}`, 'paidBy bank:default/b'),
+    ),
+  ];
+  const relations = readRelations(many, background);
 
-  const cut = layOut(groups, all, none);
-  expect(ship(cut)).toMatchObject({ more: 22 });
-  expect(ship(cut).rows).toHaveLength(8);
-  const last = groups.find(({ kind }) => kind === 'ship')!.items.slice(-2);
-  expect(cut.at(last[0].ref)).toEqual(cut.at(last[1].ref));
-  expect(cut.at(last[0].ref).y).toBeLessThan(ship(cut).height);
-  expect(curve(cut.at(last[0].ref), cut.at(last[1].ref))).toBeUndefined();
+  it('has every item in its own group, and no group over another', () => {
+    const { groups, at } = place(relations, all);
+    for (const { items, x, y, r } of groups) {
+      for (const { ref } of items) {
+        const spot = at(ref);
+        expect(Math.hypot(spot.x - x, spot.y - y) + ROOM).toBeLessThan(r + 1);
+      }
+    }
+    const pairs = groups.flatMap((a, i) =>
+      groups.slice(i + 1).map(b => [a, b]),
+    );
+    for (const [a, b] of pairs) {
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r);
+    }
+  });
 
-  expect(ship(layOut(groups, all, all))).toMatchObject({ more: 0 });
-  expect(ship(layOut(groups, all, all)).rows).toHaveLength(30);
-  const folded = layOut(groups, none, none);
-  expect(ship(folded).rows).toHaveLength(0);
-  expect(folded.height).toBeLessThan(cut.height);
+  it('is the same picture in whatever order the catalog answers', () => {
+    const other = readRelations([...many].reverse(), background);
+    expect(place(other, all).groups.map(({ x, y }) => [x, y])).toEqual(
+      place(relations, all).groups.map(({ x, y }) => [x, y]),
+    );
+  });
+
+  it('folds many that no line goes to, and leads lines to a folded group', () => {
+    const folded = relations.groups.filter(g => startsFolded(g, relations));
+    expect(folded.map(({ kind }) => kind)).toEqual(['clerk']);
+    const { at, groupAt } = place(relations, ({ kind }) => kind !== 'ship');
+    expect(at('ship:default/a')).toBe(groupAt('ship'));
+    expect(at('port:default/p')).not.toBe(groupAt('port'));
+  });
 });

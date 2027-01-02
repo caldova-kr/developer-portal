@@ -9,26 +9,13 @@ import {
   catalogGraphApiRef,
   catalogGraphRouteRef,
 } from '@backstage/plugin-catalog-graph';
-import {
-  catalogApiRef,
-  useEntityPresentation,
-} from '@backstage/plugin-catalog-react';
+import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { pathOf } from '../entityPage/links';
-import { lookOf } from '../entityPage/looks';
 import { readPages } from '../home/readAll';
 import { portalTranslationRef } from '../language';
-import {
-  Box,
-  curve,
-  find,
-  Group,
-  Item,
-  layOut,
-  readRelations,
-  Relations,
-  SIZE,
-} from './relations';
-import '../entityPage/entityPage.css'; // the colours of the kinds
+import { Graph } from './Graph';
+import { find, Item, readRelations, Relations } from './relations';
+import { useNames } from './useNames';
 import './relations.css';
 
 const FIELDS = [
@@ -40,46 +27,6 @@ const FIELDS = [
   'spec.profile.displayName',
   'relations',
 ];
-
-/** A kind or a relation in the user's words, or as the catalog calls it where there are none. */
-function useNames() {
-  const { t } = useTranslationRef(portalTranslationRef);
-  return (of: 'kinds' | 'relations', name: string) => {
-    const key = `graph.${of}.${name}`;
-    const said = t(key as 'graph.kinds.component');
-    return said === key ? name : said;
-  };
-}
-
-const Row = ({
-  item,
-  state,
-  selected,
-  onSelect,
-}: {
-  item: Item;
-  state?: 'found' | 'away';
-  selected: boolean;
-  onSelect: () => void;
-}) => {
-  const { Icon } = useEntityPresentation(item.entity);
-  return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={selected}
-        className="portal-relations-item"
-        data-look={lookOf(item.entity)}
-        data-state={state}
-        title={item.name}
-        onClick={onSelect}
-      >
-        {Icon && <Icon fontSize="small" />}
-        <span>{item.name}</span>
-      </button>
-    </li>
-  );
-};
 
 const Selected = ({
   item,
@@ -135,17 +82,14 @@ const Selected = ({
   );
 };
 
-/** Everything that is related, by kind. `background` are relations to list, but not to draw. */
+/** Everything that is related, by kind. `background` are relations to list, but not to draw for each item. */
 export const RelationsMap = ({ background }: { background: string[] }) => {
   const { t } = useTranslationRef(portalTranslationRef);
-  const nameOf = useNames();
   const catalog = useApi(catalogApiRef);
   const { knownRelationPairs } = useApi(catalogGraphApiRef);
   const [read, setRead] = useState<Relations | Error>();
   const [words, setWords] = useState('');
   const [selected, setSelected] = useState<string>();
-  const [folded, setFolded] = useState<Record<string, boolean>>({});
-  const [whole, setWhole] = useState<Record<string, boolean>>({});
   const wanted = useDeferredValue(words);
 
   // Each with its opposite. As text, to read the catalog again only when it says something else.
@@ -178,96 +122,14 @@ export const RelationsMap = ({ background }: { background: string[] }) => {
   }
   if (!relations) return <Progress />;
 
-  const groups = relations.groups
-    .map(group => ({
-      ...group,
-      items: group.items.filter(({ ref }) => !search || search.shown.has(ref)),
-    }))
-    .filter(({ items }) => items.length);
-  const linked = groups.some(({ column }) => column !== undefined);
-  // What no line goes to can wait, unless someone is looking for it.
-  const isOpen = ({ kind, column }: Group) =>
-    !(folded[kind] ?? (linked && column === undefined && !search));
-  const map = layOut(groups, isOpen, ({ kind }) => Boolean(whole[kind]));
-  const shown = new Set(groups.flatMap(g => g.items.map(({ ref }) => ref)));
   const item = relations.groups
     .flatMap(({ items }) => items)
     .find(({ ref }) => ref === selected);
-  const near = item && relations.around.get(item.ref);
-  const stateOf = ({ ref }: Item) => {
-    if (near && ref !== selected && !near.has(ref)) return 'away';
-    return search?.found.has(ref) ? 'found' : undefined;
-  };
-  // Lines to what is cut or folded end at one point: one of them is enough.
-  const paths = new Map<string, boolean>();
-  for (const { from, to } of relations.lines) {
-    if (!shown.has(from) || !shown.has(to)) continue;
-    const d = curve(map.at(from), map.at(to));
-    const strong = from === selected || to === selected;
-    if (d) paths.set(d, strong || Boolean(paths.get(d)));
-  }
-
-  const boxOf = (box: Box) => {
-    const id = `portal-relations-${box.kind}`;
-    const name = nameOf('kinds', box.kind);
-    return (
-      <section
-        key={box.kind}
-        aria-label={name}
-        className="portal-relations-box"
-        style={{
-          left: box.x,
-          top: box.y,
-          width: SIZE.width,
-          height: box.height,
-        }}
-      >
-        <button
-          type="button"
-          className="portal-relations-head"
-          aria-expanded={box.open}
-          aria-controls={id}
-          style={{ height: SIZE.head }}
-          onClick={() => setFolded({ ...folded, [box.kind]: box.open })}
-        >
-          <span>{name}</span> {box.items.length}
-        </button>
-        <ul id={id} hidden={!box.open}>
-          {box.rows.map(row => (
-            <Row
-              key={row.ref}
-              item={row}
-              state={stateOf(row)}
-              selected={row.ref === selected}
-              onSelect={() =>
-                setSelected(row.ref === selected ? undefined : row.ref)
-              }
-            />
-          ))}
-          {box.long && (
-            <li>
-              <button
-                type="button"
-                className="portal-relations-more"
-                onClick={() =>
-                  setWhole({ ...whole, [box.kind]: !whole[box.kind] })
-                }
-              >
-                {box.more > 0
-                  ? t('diagrams.more', { number: String(box.more) })
-                  : t('graph.less')}
-              </button>
-            </li>
-          )}
-        </ul>
-      </section>
-    );
-  };
-
+  const nothing = search && !search.found.size;
   return (
     <div className="portal-relations">
       <div className="portal-relations-top">
-        <p>{t('graph.lead')}</p>
+        <p role="status">{t(nothing ? 'graph.none' : 'graph.lead')}</p>
         <input
           type="search"
           aria-label={t('graph.find')}
@@ -277,48 +139,26 @@ export const RelationsMap = ({ background }: { background: string[] }) => {
         />
       </div>
       <div className="portal-relations-body">
-        <div
-          className="portal-relations-map"
-          role="region"
-          aria-label={t('graph.map')}
-        >
-          {groups.length === 0 && (
-            <p role="status">{t(search ? 'graph.none' : 'graph.empty')}</p>
-          )}
-          {groups.length > 0 && (
-            <div style={{ width: map.width, height: map.height }}>
-              <svg
-                className="portal-relations-lines"
-                width={map.width}
-                height={map.height}
-                aria-hidden
-              >
-                {[...paths]
-                  .sort(([, a], [, b]) => Number(a) - Number(b))
-                  .map(([d, strong]) => (
-                    <path
-                      key={d}
-                      d={d}
-                      data-state={item && (strong ? 'near' : 'away')}
-                    />
-                  ))}
-              </svg>
-              {map.boxes.map(boxOf)}
-            </div>
-          )}
-        </div>
-        <aside aria-live="polite">
-          {item ? (
+        {relations.groups.length ? (
+          <Graph
+            relations={relations}
+            search={nothing ? undefined : search}
+            selected={item?.ref}
+            onSelect={setSelected}
+          />
+        ) : (
+          <p>{t('graph.empty')}</p>
+        )}
+        {item && (
+          <aside aria-live="polite">
             <Selected
               item={item}
               relations={relations}
               onSelect={setSelected}
               onClear={() => setSelected(undefined)}
             />
-          ) : (
-            <p>{t('graph.hint')}</p>
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
     </div>
   );

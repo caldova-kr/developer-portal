@@ -16,7 +16,8 @@ app:
     # From the menu there is no entity to start at, and the page shows everything, by kind (modules/relations).
     - page:catalog-graph:
         config:
-          # No lines for these and their opposites: nearly everything has them. Select an item to see them.
+          # Nearly everything has these and their opposites: one band between two kinds, and no line for each item
+          # until it is selected.
           background: [ownedBy, memberOf, childOf]
           maxDepth: 1 # around one entity: a step further is its owner, and all that has the same one
           showFilters: false # a button opens them, and the graph has the room
