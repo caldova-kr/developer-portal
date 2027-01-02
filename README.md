@@ -42,7 +42,7 @@
 - 구성도 아이콘: `packages/app/src/modules/home/icons/`. `azure-*` 는 [Azure 아키텍처 아이콘](https://learn.microsoft.com/azure/architecture/icons/)(다이어그램 · 문서 용도로만 사용, 모양 변경 금지), 제품 로고는 [devicon](https://github.com/devicons/devicon)(MIT)과 [simple-icons](https://github.com/simple-icons/simple-icons)(CC0), 나머지는 Material Icons(Apache 2.0)
 - 카드 이미지: GitHub 의 **Settings → General → Social preview** 에 올린 이미지를 씁니다. 없으면 사이트의 `assets/social-preview.png`, 그것도 없으면 포털이 그린 기본 표지가 나옵니다. 이 포털의 이미지는 `packages/app/public/assets/social-preview.png` 이며, 포털 링크를 Teams 등에 붙였을 때도 이 이미지가 나옵니다(`packages/app/public/index.html` 의 `og:image`)
 - 관계도: 메뉴에서 열면 조직에서 시작합니다(`app-config.yaml` 의 `page:catalog-graph`). 항목을 누르면 그 항목이 중심이 되고, Shift 와 함께 누르면 항목 화면으로 갑니다
-- 언어: 한국어와 영어. 처음에는 한국어이고(`app-config.yaml` 의 `api:app/app-language`), 왼쪽 메뉴와 로그인 화면의 **English** · **한국어**나 **설정 → 일반**에서 바꿉니다. 고른 언어는 브라우저가 기억합니다
+- 언어: 한국어와 영어. 처음에는 한국어이고(`app-config.yaml` 의 `api:app/app-language`), **설정 → 일반**이나 로그인 화면 오른쪽 위에서 바꿉니다. 고른 언어는 브라우저가 기억합니다
   - 포털이 만든 화면의 문구와 메뉴 이름: `packages/app/src/modules/language/` 의 `ref.ts`(영어)와 `ko.ts`(한국어). `ko.ts` 에 빠진 문구는 타입 검사에서 걸리지만, 내용이 서로 다른지는 검사하지 않으므로 두 파일을 함께 고칩니다. 메뉴 이름을 `app-config.yaml` 의 `title` 로 적으면 두 언어에서 똑같이 나오므로 `titles.ts` 에 적습니다
   - 홈 안내, 구성도, 테크 레이더처럼 긴 내용: 그 파일 안에 `{ ko, en }` 으로 나란히 적습니다
   - 어시스턴트: `plugins/assistant/src/translation.ts` 와 `translation.ko.ts`, 생성된 화면의 틀은 `plugins/screens/src/` 의 같은 파일. 답은 질문한 언어로 합니다
@@ -53,7 +53,7 @@
 
 ## 어시스턴트
 
-왼쪽 메뉴의 **어시스턴트**나 `⌘I`(`Ctrl+I`), 홈의 입력창, 항목 화면의 **어시스턴트에게 묻기**로 엽니다. 카탈로그를 읽고, 화면을 옮기고, 템플릿을 실행하고, 결과를 그 자리에서 만든 화면으로 보여 줍니다. 설계와 이유는 [docs/design/2026-12-29-assistant.md](docs/design/2026-12-29-assistant.md)에 있습니다. 채팅은 [AI Assistants 로 옮겼고](docs/design/2027-01-01-assistants-migration.md), 옛 어시스턴트는 되돌릴 때를 위해 당분간 남겨 둡니다.
+옆 패널은 오른쪽 아래 버튼이나 `⌘I`(`Ctrl+I`), 홈의 입력창, 항목 화면의 **어시스턴트에게 묻기**로 엽니다. 왼쪽 메뉴의 **어시스턴트**는 지난 대화가 함께 있는 전체 화면입니다. 카탈로그를 읽고, 화면을 옮기고, 템플릿을 실행하고, 결과를 그 자리에서 만든 화면으로 보여 줍니다. 설계와 이유는 [docs/design/2026-12-29-assistant.md](docs/design/2026-12-29-assistant.md)에 있습니다. 채팅은 [AI Assistants 로 옮겼고](docs/design/2027-01-01-assistants-migration.md), 옛 어시스턴트는 되돌릴 때를 위해 당분간 남겨 둡니다.
 
 할 수 있는 일은 프롬프트가 아니라 코드가 정합니다.
 

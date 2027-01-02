@@ -19,7 +19,6 @@ export const portalTranslationRef = createTranslationRef({
       announcements: 'News',
       radar: 'Tech radar',
       settings: 'Settings',
-      conversations: 'Conversations',
       general: 'General',
       accounts: 'Accounts',
       experiments: 'Experiments',

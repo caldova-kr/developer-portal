@@ -63,6 +63,22 @@ function renderAt(path: string, extensions: object[], assistants = false) {
   return render(app.createRoot());
 }
 
+const assistantsStatus = {
+  assistants: [
+    {
+      id: 'portal',
+      title: '어시스턴트',
+      isDefault: true,
+      defaultModel: 'a:m',
+      tools: [],
+    },
+  ],
+  models: [{ id: 'a:m', provider: 'a', model: 'm' }],
+  defaultModel: 'a:m',
+  defaultAssistant: 'portal',
+  requireApproval: ['read_current_page'],
+};
+
 describe('App', () => {
   beforeAll(() => {
     expect(discoverPlugins()).toBeGreaterThan(5);
@@ -144,7 +160,7 @@ describe('App', () => {
     async (path, content) => {
       window.localStorage.setItem('language', 'en');
       renderAt(path, [{ 'sign-in-page:app': false }]);
-      await screen.findByText('한국어', {}, { timeout: 20000 });
+      await screen.findByText('Settings', {}, { timeout: 20000 });
       await new Promise(done => setTimeout(done, 1500));
       const main = document.body.cloneNode(true) as HTMLElement;
       main.querySelector('nav')?.remove();
@@ -158,26 +174,67 @@ describe('App', () => {
           e.getAttribute(name),
         ),
       );
-      const words = [document.body.textContent, ...named]
-        .join('\n')
-        .replaceAll('한국어', ''); // the way back
+      const words = [document.body.textContent, ...named].join('\n');
       expect(words.match(/.{0,20}[가-힣]+.{0,20}/g)).toBeNull();
     },
     60000,
   );
 
-  it('switches the language from the menu, titles too, and keeps it', async () => {
-    renderAt('/catalog', [{ 'sign-in-page:app': false }]);
-    const english = await screen.findByText('English', {}, { timeout: 20000 });
+  it('switches the language in the settings, titles too, and keeps it', async () => {
+    renderAt('/settings', [{ 'sign-in-page:app': false }]);
+    const choose = async (from: string, to: string) => {
+      fireEvent.mouseDown(
+        await screen.findByText(from, {}, { timeout: 20000 }),
+      );
+      fireEvent.click(await screen.findByRole('option', { name: to }));
+    };
     const yesterday = () => DateTime.now().minus({ days: 1 }).toRelative();
+    await screen.findByText('한국어', {}, { timeout: 20000 });
     expect(yesterday()).toBe('1일 전');
-    fireEvent.click(english);
+    await choose('한국어', 'English');
     expect(yesterday()).toBe('1 day ago'); // before anything is drawn again
     expect(await screen.findByText('Relations')).toBeInTheDocument();
     expect(screen.queryByText('관계도')).not.toBeInTheDocument();
     expect(window.localStorage.getItem('language')).toBe('en');
-    fireEvent.click(screen.getByText('한국어'));
+    await choose('English', '한국어');
     expect(await screen.findByText('관계도')).toBeInTheDocument();
+  }, 60000);
+
+  it('keeps the menu in the same order in every language, with one assistant', async () => {
+    const answer = window.fetch;
+    window.fetch = jest.fn(async (input: any, init: any) => {
+      const url = String(input.url ?? input);
+      return url.endsWith('/api/assistants/status')
+        ? Response.json(assistantsStatus)
+        : answer(input, init);
+    }) as any;
+    try {
+      const menu = async (language: string, settings: string) => {
+        window.localStorage.setItem('language', language);
+        renderAt('/catalog', [{ 'sign-in-page:app': false }], true);
+        await screen.findByText(settings, {}, { timeout: 20000 });
+        const links = [...document.querySelectorAll('nav a[href]')].map(link =>
+          link.getAttribute('href'),
+        );
+        cleanup();
+        return links;
+      };
+      const korean = await menu('ko', '설정');
+      expect(korean.filter(href => href !== '/')).toEqual([
+        '/assistants',
+        '/catalog',
+        '/create',
+        '/tech-radar',
+        '/api-docs',
+        '/catalog-graph',
+        '/catalog-import',
+        '/announcements',
+        '/settings',
+      ]);
+      expect(await menu('en', 'Settings')).toEqual(korean);
+    } finally {
+      window.fetch = answer;
+    }
   }, 60000);
 
   // The header is our own, and the catalog does not hand it the menu.
@@ -221,18 +278,11 @@ describe('App', () => {
   it('asks AI Assistants from the home page, where that is the assistant', async () => {
     const answer = window.fetch;
     const asked: any[] = [];
-    const assistant = { id: 'portal', title: '어시스턴트', isDefault: true };
     window.fetch = jest.fn(async (input: any, init: any) => {
       const url = String(input.url ?? input);
       if (!url.includes('/api/assistants/')) return answer(input, init);
       if (url.endsWith('/status')) {
-        return Response.json({
-          assistants: [{ ...assistant, defaultModel: 'a:m', tools: [] }],
-          models: [{ id: 'a:m', provider: 'a', model: 'm' }],
-          defaultModel: 'a:m',
-          defaultAssistant: 'portal',
-          requireApproval: ['read_current_page'],
-        });
+        return Response.json(assistantsStatus);
       }
       if (
         url.endsWith('/threads') &&
@@ -252,7 +302,7 @@ describe('App', () => {
         {},
         { timeout: 20000 },
       );
-      expect(screen.getByText('대화')).toBeInTheDocument(); // the page of its own, in the menu
+      expect(screen.getAllByText('어시스턴트')).toHaveLength(1); // in the menu
       await screen.findByLabelText('Ask an assistant', {}, { timeout: 10000 });
       fireEvent.change(box, { target: { value: '무엇이 있어?' } });
       fireEvent.submit(box);
@@ -388,7 +438,11 @@ describe('App', () => {
       expect(screen.queryByText('GitHub Insights')).not.toBeInTheDocument();
 
       expect(await screen.findByText('참고', {}, wait)).toBeInTheDocument();
-      fireEvent.click(screen.getByText('English'));
+      cleanup();
+      window.localStorage.setItem('language', 'en');
+      renderAt('/catalog/default/component/notes', [
+        { 'sign-in-page:app': false },
+      ]);
       expect(await screen.findByText('Note', {}, wait)).toBeInTheDocument();
       expect(await screen.findByText('License', {}, wait)).toBeInTheDocument();
     } finally {
