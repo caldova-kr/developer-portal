@@ -225,6 +225,7 @@ export const Graph = ({
     return count;
   }, [relations]);
 
+  const covered = Boolean(selected);
   // Names keep their size on the screen, so how far away it all is decides which of them cover each other.
   const heads = useRef(new Map<string, HTMLElement>());
   const topOf = ({ open: isOpen, y, r }: { open: boolean } & Spot) =>
@@ -244,7 +245,8 @@ export const Graph = ({
     });
     return gather(labels, WIDEST);
   }
-  // Names change with the language too
+  // Every time: names change with the language too. It ends, as the same text is no change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => setGathered(JSON.stringify(gatherAt(scaleNow()))));
   const together = (JSON.parse(gathered) as string[][]).map(kinds => {
     const groups = placed.groups.filter(({ kind }) => kinds.includes(kind));
@@ -273,7 +275,6 @@ export const Graph = ({
     next.current = undefined;
   }, [gathered]);
 
-  const covered = Boolean(selected);
   const showChosen = () => {
     if (!selected) return;
     const others = relations.around.get(selected)!.keys();
