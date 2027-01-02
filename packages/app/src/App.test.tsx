@@ -302,6 +302,29 @@ describe('App', () => {
       }
       if (url.endsWith('/chat')) {
         asked.push(JSON.parse(init?.body ?? (await input.text())));
+        const parts = [
+          { type: 'start', messageId: 'm1' },
+          { type: 'text-start', id: '0' },
+          {
+            type: 'text-delta',
+            id: '0',
+            delta:
+              '![A picture](https://camo.githubusercontent.com/x)\n\n```mermaid\nflowchart LR\nA@{ img: "https://camo.githubusercontent.com/y" }\n```\n',
+          },
+          { type: 'text-end', id: '0' },
+          { type: 'finish' },
+        ];
+        return new Response(
+          [...parts.map(part => JSON.stringify(part)), '[DONE]']
+            .map(data => `data: ${data}\n\n`)
+            .join(''),
+          {
+            headers: {
+              'content-type': 'text/event-stream',
+              'x-vercel-ai-ui-message-stream': 'v1',
+            },
+          },
+        );
       }
       return Response.json({ threads: [], messages: [] });
     }) as any;
@@ -321,6 +344,16 @@ describe('App', () => {
       expect(Object.keys(asked[0].tools)).toEqual(
         expect.arrayContaining(['ui__show_screen', 'templates__run']),
       );
+      // The patch in .yarn/patches: nothing in an answer is loaded from elsewhere
+      expect(
+        await screen.findByRole(
+          'link',
+          { name: 'A picture' },
+          { timeout: 10000 },
+        ),
+      ).toHaveAttribute('href', 'https://camo.githubusercontent.com/x');
+      expect(await screen.findByText(/flowchart LR/)).toBeInTheDocument();
+      expect(document.querySelector('img[src*="camo"]')).toBeNull();
     } finally {
       window.fetch = answer;
     }

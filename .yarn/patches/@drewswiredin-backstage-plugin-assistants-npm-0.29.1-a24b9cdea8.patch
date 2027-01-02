@@ -1,0 +1,31 @@
+diff --git a/dist/collapsible/surface/MarkdownText.esm.js b/dist/collapsible/surface/MarkdownText.esm.js
+index 010f1fa29169fd6c87d6de665d0c785ffa17bc68..bcc3dac36dce98d109a09d8c22efb8796100a109 100644
+--- a/dist/collapsible/surface/MarkdownText.esm.js
++++ b/dist/collapsible/surface/MarkdownText.esm.js
+@@ -1,3 +1,4 @@
++import { jsx } from 'react/jsx-runtime';
+ import remarkGfm from 'remark-gfm';
+ import './react-ui/assistant-message.esm.js';
+ import './react-ui/branch-picker.esm.js';
+@@ -6,7 +7,6 @@ import './react-ui/thread.esm.js';
+ import './react-ui/thread-welcome.esm.js';
+ import './react-ui/user-message.esm.js';
+ import { makeMarkdownText } from './react-ui/markdown-text.esm.js';
+-import { MermaidDiagram } from './MermaidDiagram.esm.js';
+ 
+ function closeStreamingMermaidFence(text) {
+   const matches = [...text.matchAll(/```mermaid[^\n]*(?:\n|$)/gi)];
+@@ -39,9 +39,10 @@ const MarkdownText = makeMarkdownText({
+   // rather than a typewriter reveal — purely cosmetic, no layout/correctness change.
+   smooth: false,
+   remarkPlugins: [remarkGfm],
+-  preprocess: closeStreamingMermaidFence,
+-  componentsByLanguage: {
+-    mermaid: { SyntaxHighlighter: MermaidDiagram }
++  // Patched: nothing in an answer is loaded from elsewhere. Which picture it is could tell what the assistant knows to
++  // who made the address. Diagrams can have pictures too, so they stay text.
++  components: {
++    img: ({ src, alt }) => /* @__PURE__ */ jsx("a", { href: src, target: "_blank", rel: "noopener noreferrer", children: alt || src })
+   }
+ });
+ 

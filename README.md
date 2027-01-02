@@ -122,7 +122,7 @@ WAF 는 직접 만든 규칙(허용 메서드, 로그인 분당 60회, 전체 �
 | GitHub Pull Requests Board | 조직 그룹 화면 | Pull requests 읽기 |
 | GitHub Insights | 항목 화면의 기여자 카드(언어는 위쪽 타일에 있어 껐습니다) | 추가 권한 불필요 |
 | Tech Insights | 조직 리포지토리 화면의 점검 카드 | 추가 권한 불필요 |
-| README | 항목 화면. 상대 주소의 이미지와 링크는 GitHub 주소로 바꿔 보여 줍니다(`modules/readme/`) | - |
+| README | 항목 화면. 상대 주소의 이미지와 링크는 GitHub 주소로 바꿔 보여 줍니다(`modules/readme/`). 배지처럼 다른 사이트에 있는 이미지는 GitHub 의 이미지 프록시(`camo.githubusercontent.com`)를 거칩니다. 모든 사이트를 허용하면 이미지 주소에 실려 데이터가 새어 나갈 수 있어서입니다. 프록시 주소도 미리 만들어 둘 수는 있으므로, 어시스턴트의 답에서는 이미지를 불러오지 않고 링크로 보여 주고 Mermaid 도표는 글로 둡니다(`.yarn/patches` 의 AI Assistants 패치. 플러그인 버전을 올릴 때 다시 만들어야 합니다) | - |
 | Announcements | 공지 메뉴, 상단 배너 | - |
 | Scaffolder Relation | 항목의 관계 | - |
 | Tech Radar | 테크 레이더 메뉴 | - |
