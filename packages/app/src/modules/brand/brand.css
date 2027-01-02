@@ -69,6 +69,7 @@ body {
 }
 .MuiTableCell-body.MuiTableCell-root {
   word-break: keep-all;
+  line-height: 1.5; /* at 1, what hides its overflow cuts off the lower part of a g */
 }
 table[style*='table-layout: auto']
   .MuiTableCell-root:not([style*='width: 96px']) {

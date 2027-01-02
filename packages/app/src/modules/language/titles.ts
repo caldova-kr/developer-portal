@@ -27,11 +27,10 @@ function titled(
   });
 }
 
-// Titles of pages that are changed in other ways too are there: in modules/announcements, entityPage,
+// Titles of pages that are changed in other ways too are there: in modules/announcements, catalog, entityPage,
 // relations and techRadar.
 export const titleModules = [
   titled('catalog', catalogPlugin, {
-    'page:catalog': 'pages.catalog',
     'entity-content:catalog/overview': 'pages.overview',
   }),
   titled('scaffolder', scaffolderPlugin, {
