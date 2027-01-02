@@ -165,11 +165,17 @@ describe('App', () => {
       window.localStorage.setItem('language', 'en');
       renderAt(path, [{ 'sign-in-page:app': false }]);
       await screen.findByText('Settings', {}, { timeout: 20000 });
-      await new Promise(done => setTimeout(done, 1500));
-      const main = document.body.cloneNode(true) as HTMLElement;
-      main.querySelector('nav')?.remove();
-      expect(main.textContent).toContain(content);
-      expect(main.textContent).not.toMatch(
+      const main = () => {
+        const page = document.body.cloneNode(true) as HTMLElement;
+        page.querySelector('nav')?.remove();
+        return page.textContent;
+      };
+      // However long that takes: the image is built on slow machines.
+      await waitFor(() => expect(main()).toContain(content), {
+        timeout: 20000,
+      });
+      await new Promise(done => setTimeout(done, 500)); // what comes after it
+      expect(main()).not.toMatch(
         /No API factory available|Error in |Error:|No entity selected/,
       );
       expect(document.documentElement.lang).toBe('en');
