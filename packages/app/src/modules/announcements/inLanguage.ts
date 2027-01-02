@@ -20,7 +20,7 @@ export function inLanguage(
   languages: string[],
 ): Announcement {
   const marker = new RegExp(
-    `<!--[ \\t]*(${languages.join('|')})[ \\t]*(?:\\n([^]*?))?-->`,
+    `<!--[ \\t]*(${languages.join('|')})[ \\t]*(?:\\r?\\n([^]*?))?-->`,
     'g',
   );
   const marks = [...announcement.body.matchAll(marker)];

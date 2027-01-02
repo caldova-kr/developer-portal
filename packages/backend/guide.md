@@ -19,7 +19,7 @@ excerpt: 찾고, 만들고, 물어보세요
 
 ## 묻기
 
-어디서 시작할지 모르겠으면 [어시스턴트](/assistants)에게 평소 말투로 물어보세요. 글로 답하거나, 만져 볼 수 있는 화면을 그 자리에서 만들어 줍니다. 답이 틀릴 수도 있으니 중요한 내용은 원본을 확인하세요.
+어디서 시작할지 모르겠으면 왼쪽 메뉴의 **어시스턴트**에게 평소 말투로 물어보세요. 글로 답하거나, 만져 볼 수 있는 화면을 그 자리에서 만들어 줍니다. 답이 틀릴 수도 있으니 중요한 내용은 원본을 확인하세요.
 
 ![질문에 차트로 답한 어시스턴트](/guide/ask-ko.webp)
 
@@ -46,7 +46,7 @@ Choose a template under [create](/create), fill in the values, and you get a rep
 
 ## Ask
 
-If you do not know where to start, ask the [assistant](/assistants) in your own words. It answers in text, or makes a screen you can use on the spot. It can be wrong, so check the source when it matters.
+If you do not know where to start, ask the **Assistant** in the menu, in your own words. It answers in text, or makes a screen you can use on the spot. It can be wrong, so check the source when it matters.
 
 ![The assistant answering a question with a chart](/guide/ask-en.webp)
 

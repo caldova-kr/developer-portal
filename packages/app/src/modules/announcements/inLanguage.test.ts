@@ -31,6 +31,10 @@ it('gives each language its own part', () => {
     'Away for an hour',
     'We are down on Friday.\n\n<!-- a note to myself -->',
   ]);
+  expect(parts(both.replaceAll('\n', '\r\n'), 'en').slice(0, 2)).toEqual([
+    'Maintenance: Friday',
+    'Away for an hour',
+  ]);
   // Without a title of its own, the one there is
   expect(parts(both, 'ja')).toEqual(['점검', '잠시 멈춥니다', '金曜日']);
 });
