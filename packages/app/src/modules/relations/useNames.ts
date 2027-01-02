@@ -5,8 +5,11 @@ import { portalTranslationRef } from '../language';
 export function useNames() {
   const { t } = useTranslationRef(portalTranslationRef);
   return (of: 'kinds' | 'relations', name: string) => {
-    const key = `graph.${of}.${name}`;
-    const said = t(key as 'graph.kinds.component');
-    return said === key ? name : said;
+    // What is from outside is grouped by its source instead of its kind
+    for (const key of [`graph.${of}.${name}`, `home.sources.${name}`]) {
+      const said = t(key as 'graph.kinds.component');
+      if (said !== key) return said;
+    }
+    return name;
   };
 }

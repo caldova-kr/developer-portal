@@ -8,6 +8,7 @@ import {
   forceX,
   forceY,
 } from 'd3-force';
+import { sourceOf } from '../home/readAll';
 
 // Nothing here knows a kind, a relation or an organization by name. All of them are as the catalog has them.
 
@@ -17,7 +18,7 @@ export interface Item {
   entity: Entity;
 }
 
-/** Items of one kind. */
+/** Items of one kind, or from one source outside the organization: both are called a kind here. */
 export interface Group {
   kind: string;
   items: Item[];
@@ -35,9 +36,9 @@ export interface Relations {
   ties: Line[];
   /** For every item, what it is related to and how, in its own words: none, where only the other one tells of it. */
   around: Map<string, Map<string, string[]>>;
+  /** The group an item is in. */
+  kindOf: (ref: string) => string;
 }
-
-const kindOf = (ref: string) => ref.slice(0, ref.indexOf(':'));
 
 /** `background` are relations that nearly everything has: one tie for two kinds, and not a line for each item. */
 export function readRelations(
@@ -50,6 +51,9 @@ export function readRelations(
     const name = defaultEntityPresentation(entity).primaryTitle;
     items.set(ref, { ref, name, entity });
   }
+
+  const kindOf = (ref: string) =>
+    sourceOf(items.get(ref)!.entity) ?? ref.slice(0, ref.indexOf(':'));
 
   const around: Relations['around'] = new Map(
     [...items.keys()].map(ref => [ref, new Map()]),
@@ -97,6 +101,7 @@ export function readRelations(
     lines: sorted(lines),
     ties: sorted(ties),
     around,
+    kindOf,
   };
 }
 
@@ -167,7 +172,7 @@ const settle = (
  * linked to. Nothing in it is by chance, so the same catalog always looks the same.
  */
 export function place(
-  { groups, lines, ties }: Relations,
+  { groups, lines, ties, kindOf }: Relations,
   isOpen: (group: Group) => boolean,
 ) {
   const open = groups.filter(isOpen);

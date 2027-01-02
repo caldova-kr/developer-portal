@@ -17,6 +17,8 @@ import {
 export const PORTAL_TOPIC = 'caldova-portal';
 /** On an organization repository: its template.yaml is a template of the portal. */
 export const TEMPLATE_TOPIC = 'backstage-template';
+/** On what is from elsewhere: which of the lists in portal.references. The portal shows those apart, by this. */
+const SOURCE = 'portal.caldova-kr/source';
 /** from-<template>: which template a repository was made with. */
 const FROM_TOPIC = /^from-([a-z0-9][a-z0-9-]*)$/;
 const TAG = /^[a-z0-9+#]+(-[a-z0-9+#]+)*$/;
@@ -160,7 +162,11 @@ export function toTemplateLocation(repo: Repo): Entity {
   };
 }
 
-export function toGroup(org: string, members: string[]): Entity {
+export function toGroup(
+  org: string,
+  members: string[],
+  source?: string,
+): Entity {
   const location = `url:https://github.com/${org}`;
   return {
     apiVersion: 'backstage.io/v1alpha1',
@@ -170,9 +176,66 @@ export function toGroup(org: string, members: string[]): Entity {
       annotations: {
         'backstage.io/managed-by-location': location,
         'backstage.io/managed-by-origin-location': location,
+        ...(source && { [SOURCE]: source }),
       },
     },
     spec: { type: 'organization', children: [], members },
+  };
+}
+
+/** A repository of someone else worth finding here. */
+export interface Reference {
+  /** owner/name on GitHub */
+  repository: string;
+  /** Pages that belong to it and that GitHub does not tell about, such as a roadmap. */
+  links?: { url: string; title: string }[];
+}
+
+/** From portal.references in the config: lists by where they come from, such as microsoft. */
+export type References = Record<string, Reference[]>;
+
+/**
+ * Without github.com/project-slug: what goes by that reads GitHub with the visitor's own sign-in, and organizations
+ * with single sign-on refuse it even for public repositories.
+ */
+export function toReference(
+  repo: Repo,
+  source: string,
+  { links = [] }: Pick<Reference, 'links'> = {},
+  image?: string,
+): Entity {
+  const location = `url:${repo.html_url}`;
+  const homepage = homepageOf(repo);
+  return {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Component',
+    metadata: {
+      name: toName(`${repo.owner.login}.${repo.name}`),
+      title: repo.full_name,
+      description: repo.description ?? undefined,
+      tags: (repo.topics ?? []).filter(t => TAG.test(t)),
+      annotations: {
+        'backstage.io/managed-by-location': location,
+        'backstage.io/managed-by-origin-location': location,
+        'backstage.io/source-location': `${location}/tree/${repo.default_branch}/`,
+        [SOURCE]: source,
+        'portal.caldova-kr/created-at': repo.created_at,
+        'portal.caldova-kr/pushed-at': repo.pushed_at ?? repo.created_at,
+        ...(image && { 'portal.caldova-kr/image': image }),
+      },
+      links: [
+        ...links,
+        ...(homepage
+          ? [{ url: homepage, title: addressOf(homepage), icon: 'docs' }]
+          : []),
+        { url: repo.html_url, title: 'GitHub', icon: 'github' },
+      ],
+    },
+    spec: {
+      type: source,
+      lifecycle: repo.archived ? 'deprecated' : 'production',
+      owner: `group:default/${repo.owner.login}`,
+    },
   };
 }
 
@@ -239,12 +302,43 @@ export async function readRepositories(
   return [toGroup(org, members), ...templates, ...components.values()];
 }
 
+/** The listed repositories, and who they belong to. One that is gone is left out, so that the others stay current. */
+export async function readReferences(
+  get: Get,
+  references: References,
+  readImages: ReadImages = async () => new Map(),
+  onMissing: (repository: string) => void = () => {},
+): Promise<Entity[]> {
+  const found = await Promise.all(
+    Object.entries(references).flatMap(([source, list]) =>
+      list.map(async reference => {
+        const repo: Repo | undefined = await get(
+          `/repos/${reference.repository}`,
+        );
+        if (!repo) onMissing(reference.repository);
+        return repo ? [{ source, reference, repo }] : [];
+      }),
+    ),
+  ).then(all => all.flat());
+  const images = await readImages(found.flatMap(f => f.repo.node_id ?? []));
+  const owners = new Map(found.map(f => [f.repo.owner.login, f.source]));
+  return [
+    ...Array.from(owners, ([owner, source]) => toGroup(owner, [], source)),
+    ...found.map(({ source, reference, repo }) =>
+      toReference(repo, source, reference, images.get(repo.node_id ?? '')),
+    ),
+  ];
+}
+
 class RepositoryProvider implements EntityProvider {
   private connection?: EntityProviderConnection;
-  constructor(private readonly read: () => Promise<Entity[]>) {}
+  constructor(
+    private readonly name: string,
+    private readonly read: () => Promise<Entity[]>,
+  ) {}
 
   getProviderName() {
-    return 'caldova-repositories';
+    return this.name;
   }
 
   async connect(connection: EntityProviderConnection) {
@@ -297,8 +391,8 @@ export default createBackendModule({
           return reply.json();
         };
         const get: Get = path => request(path);
-        let images = new Map<string, string>();
         // The pictures are only decoration: without an answer, the catalog goes on with the ones it had.
+        const images = new Map<string, string>();
         const readImages: ReadImages = async ids => {
           try {
             const found = new Map<string, string>();
@@ -310,14 +404,15 @@ export default createBackendModule({
               });
               toImages(reply).forEach((url, id) => found.set(id, url));
             }
-            images = found;
+            for (const id of ids) images.delete(id);
+            found.forEach((url, id) => images.set(id, url));
           } catch (error) {
             logger.warn(`Could not read social preview images: ${error}`);
           }
           return images;
         };
         const extras = config.getOptional<Extras>('portal.components');
-        const provider = new RepositoryProvider(() =>
+        const provider = new RepositoryProvider('caldova-repositories', () =>
           readRepositories(get, org, extras, readImages),
         );
         catalog.addEntityProvider(provider);
@@ -327,6 +422,37 @@ export default createBackendModule({
           timeout: { minutes: 2 },
           initialDelay: { seconds: 10 },
           fn: () => provider.refresh(),
+        });
+
+        const listed = config.getOptional<References>('portal.references');
+        // They are public: an organization that refuses the portal's sign-in still answers without one.
+        const getPublic: Get = async path => {
+          try {
+            return await get(path);
+          } catch {
+            const reply = await fetch(`https://api.github.com${path}`, {
+              headers: { accept: 'application/vnd.github+json' },
+              signal: AbortSignal.timeout(20_000),
+            });
+            if (reply.status === 404) return undefined;
+            if (!reply.ok) {
+              throw new Error(`GitHub answered ${reply.status} for ${path}`);
+            }
+            return reply.json();
+          }
+        };
+        const references = new RepositoryProvider('caldova-references', () =>
+          readReferences(getPublic, listed ?? {}, readImages, repository =>
+            logger.warn(`There is no public repository ${repository}`),
+          ),
+        );
+        catalog.addEntityProvider(references);
+        await scheduler.scheduleTask({
+          id: 'caldova-references-refresh',
+          frequency: { minutes: 10 },
+          timeout: { minutes: 2 },
+          initialDelay: { seconds: 10 },
+          fn: () => references.refresh(),
         });
       },
     });

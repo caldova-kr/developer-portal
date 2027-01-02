@@ -51,6 +51,14 @@ export const SECTIONS = {
       en: 'The definitions (OpenAPI) of the organization’s APIs, and the repositories that provide them.',
     },
   },
+  reference: {
+    tone: { light: '#0f766e', dark: '#5eead4' },
+    title: { ko: '참고 리포지토리', en: 'Reference repositories' },
+    lead: {
+      ko: '다른 조직이 공개한 예제와 자료입니다. 이름을 선택하면 README를 포털에서 읽을 수 있습니다.',
+      en: 'Samples and material other organizations have published. Select a name to read its README here.',
+    },
+  },
   register: {
     tone: { light: '#00749e', dark: '#5fdcff' },
     title: { ko: '등록 방법', en: 'How to register' },

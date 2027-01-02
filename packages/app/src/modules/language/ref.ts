@@ -51,6 +51,7 @@ export const portalTranslationRef = createTranslationRef({
       providedBy: 'Provided by',
       example: 'Example catalog-info.yaml',
       references: 'More about Backstage',
+      sources: { microsoft: 'Published by Microsoft', external: 'External' },
       about:
         'This portal is built with Backstage, the open source developer portal. Its templates and catalog files are plain Backstage ones.',
     },
