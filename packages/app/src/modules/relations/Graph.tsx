@@ -26,9 +26,9 @@ import {
   nameAt,
   place,
   Relations,
-  ROOM,
   Spot,
   startsFolded,
+  WIDEST,
 } from './relations';
 import { useNames } from './useNames';
 import '../entityPage/entityPage.css'; // the colours of the kinds
@@ -252,21 +252,40 @@ export const Graph = ({
     };
   });
   const hidden = new Set(together.flatMap(({ kinds }) => kinds));
-  const next = useRef<string>();
+  const piles = useRef(new Map<string, HTMLElement>());
+  /** The kind whose name has the keyboard. */
+  const held = useRef<string>();
+  useLayoutEffect(() => {
+    // Names are hidden, and piles of them come and go. The keyboard goes on with what there is for that kind now.
+    const kind = held.current;
+    if (!kind) return;
+    const pile = together.find(({ kinds }) => kinds.includes(kind));
+    const now = pile
+      ? piles.current.get(pile.kinds.join())
+      : heads.current.get(kind);
+    if (now !== document.activeElement) now?.focus();
+  });
+  /** Names keep their size on the screen, and not in the graph. */
+  const holding = (kind: string, x: number, y: number) => ({
+    onFocus: (event: FocusEvent) => {
+      held.current = kind;
+      byKeyboard(() => reveal([{ x, y, r: WIDEST / 2 / scaleNow() }], covered))(
+        event,
+      );
+    },
+    onBlur: () => {
+      held.current = undefined;
+    },
+  });
   /** Comes just close enough for each of them to have its own name. */
   const spread = ({ kinds, x, y }: (typeof together)[number]) => {
     let k = scaleNow();
     const apart = () =>
       !gatherAt(k).some(some => some.some(kind => kinds.includes(kind)));
     while (k < CLOSEST && !apart()) k = Math.min(CLOSEST, k * 1.1);
-    [next.current] = kinds;
+    [held.current] = kinds;
     moveTo(x, y, k, covered);
   };
-  useEffect(() => {
-    // What was pressed is gone, and the keyboard would start over.
-    if (next.current) heads.current.get(next.current)?.focus();
-    next.current = undefined;
-  }, [gathered]);
 
   const showChosen = () => {
     if (!selected) return;
@@ -382,9 +401,7 @@ export const Graph = ({
                 data-together={hidden.has(group.kind) || undefined}
                 aria-expanded={group.open}
                 style={{ left: group.x, top }}
-                onFocus={byKeyboard(() =>
-                  reveal([{ x: group.x, y: top, r: ROOM }], covered),
-                )}
+                {...holding(group.kind, group.x, top)}
                 onClick={() =>
                   setFolded({ ...folded, [group.kind]: group.open })
                 }
@@ -415,14 +432,17 @@ export const Graph = ({
           return (
             <button
               key={some.kinds.join()}
+              ref={element => {
+                const key = some.kinds.join();
+                if (element) piles.current.set(key, element);
+                else piles.current.delete(key);
+              }}
               type="button"
               className="portal-relations-head portal-relations-together"
               aria-label={t('graph.spread', { names: all })}
               title={all}
               style={{ left: some.x, top: some.y }}
-              onFocus={byKeyboard(() =>
-                reveal([{ x: some.x, y: some.y, r: ROOM }], covered),
-              )}
+              {...holding(some.kinds[0], some.x, some.y)}
               onClick={() => spread(some)}
             >
               <span>{names.slice(0, 2).join(' · ')}</span>

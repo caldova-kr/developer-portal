@@ -99,12 +99,24 @@ it('finds by name, with what is related', async () => {
 });
 
 it('shows one name for groups whose names would cover each other, and comes closer for each of them', async () => {
-  // jsdom knows no sizes. So wide that they only fit next to each other from near by.
-  const size = (name: 'offsetWidth' | 'offsetHeight', value: number) =>
+  // jsdom knows no sizes: long names on a small screen
+  const size = (
+    name: 'offsetWidth' | 'offsetHeight' | 'clientWidth' | 'clientHeight',
+    value: number,
+  ) =>
     jest
-      .spyOn(HTMLElement.prototype, name, 'get')
+      .spyOn(
+        name.startsWith('client') ? Element.prototype : HTMLElement.prototype,
+        name as 'clientWidth',
+        'get',
+      )
       .mockImplementation(() => value);
-  const spies = [size('offsetWidth', 420), size('offsetHeight', 300)];
+  const spies = [
+    size('offsetWidth', 230),
+    size('offsetHeight', 30),
+    size('clientWidth', 200),
+    size('clientHeight', 160),
+  ];
   try {
     renderMap(sea);
     const pile = await screen.findByRole('button', {
@@ -117,6 +129,15 @@ it('shows one name for groups whose names would cover each other, and comes clos
     expect(
       screen.queryByRole('button', { name: /^Zoom in on .*ship/ }),
     ).toBeNull();
+    // Folding shows everything again, from far away. The keyboard stays with what its name is in now.
+    const focused = () => document.activeElement!;
+    const kind = focused().textContent!.split(' ')[0];
+    fireEvent.click(focused());
+    await waitFor(() =>
+      expect(focused()).toHaveAccessibleName(
+        expect.stringMatching(`^Zoom in on .*${kind}`),
+      ),
+    );
   } finally {
     spies.forEach(spy => spy.mockRestore());
   }
