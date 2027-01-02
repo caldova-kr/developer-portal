@@ -35,7 +35,7 @@ type Refusal = (typeof REFUSALS)[number];
 /** What the last change came to. */
 type Outcome =
   | { kind: 'added'; name: string }
-  | { kind: 'removed'; name: string; source: string }
+  | { kind: 'removed'; name: string }
   | { kind: 'failed' };
 
 /** Others' repositories in the catalog. Everyone who signs in can change the list, and take a removal back. */
@@ -87,29 +87,35 @@ export const References = () => {
       setBusy(undefined);
     }
   };
-  const add = (from: string, source: string) =>
+  const put = (path: string, init: RequestInit, done = () => {}) =>
     change('add', async () => {
-      const reply = await call('', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ address: from, source }),
-      });
+      const reply = await call(path, init);
       const body = await reply.json().catch(() => ({}));
       if (reply.ok) {
-        setAddress('');
+        done();
         return { kind: 'added', name: body.repository };
       }
       if (REFUSALS.includes(body.refusal)) return body.refusal as Refusal;
       throw new Error(`The portal answered ${reply.status}`);
     });
-  const remove = ({ repository, source }: Reference) =>
+  const add = (source: string) =>
+    put(
+      '',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ address, source }),
+      },
+      () => setAddress(''),
+    );
+  const remove = ({ repository }: Reference) =>
     change(repository, async () => {
       const reply = await call(`/${repository}`, { method: 'DELETE' });
       // Someone else may have been first
       if (!reply.ok && reply.status !== 404) {
         throw new Error(`The portal answered ${reply.status}`);
       }
-      return { kind: 'removed', name: repository, source };
+      return { kind: 'removed', name: repository };
     });
 
   const { sources = [], references = [] } =
@@ -118,7 +124,7 @@ export const References = () => {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!address.trim()) setRefusal('address');
-    else if (!busy && source) add(address, source);
+    else if (!busy && source) add(source);
   };
 
   return (
@@ -204,7 +210,7 @@ export const References = () => {
                     size="small"
                     variant="tertiary"
                     isDisabled={Boolean(busy)}
-                    onPress={() => add(outcome.name, outcome.source)}
+                    onPress={() => put(`/${outcome.name}`, { method: 'PUT' })}
                   >
                     {t('references.undo')}
                   </Button>

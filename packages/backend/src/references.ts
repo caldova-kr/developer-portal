@@ -6,7 +6,7 @@ import {
   LoggerService,
 } from '@backstage/backend-plugin-api';
 import type { Entity } from '@backstage/catalog-model';
-import { NotAllowedError, NotFoundError } from '@backstage/errors';
+import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
   CatalogService,
   catalogProcessingExtensionPoint,
@@ -32,6 +32,7 @@ import {
 const TABLE = 'portal_references';
 /** Each is a request to GitHub every ten minutes. */
 const MOST = 100;
+const AT_ONCE = 20;
 /** The address of anything in a repository, or owner/name. */
 const ADDRESS =
   /^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/)?([a-z0-9][a-z0-9-]{0,38})\/([a-z0-9._-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/i;
@@ -138,9 +139,27 @@ const toAnswer = (repo: Repo | undefined) => {
   return JSON.stringify(kept);
 };
 
+/** Why one cannot be on the list next to what is there already. */
+function refusalFor(
+  rows: Row[],
+  id: string,
+  repo: Repo | null,
+): Refusal | undefined {
+  // Also by the number GitHub knows it by, which a new name does not change, and by what the catalog calls them: names
+  // that are too long are cut, and two can come to the same
+  const isSame = (known: Repo | null) =>
+    known &&
+    repo &&
+    ((known.node_id && known.node_id === repo.node_id) ||
+      nameOf(known).toLowerCase() === nameOf(repo).toLowerCase());
+  if (rows.some(row => row.id === id || isSame(answerOf(row)))) return 'known';
+  return rows.length >= MOST ? 'full' : undefined;
+}
+
 /** The list of others' repositories: people add to it and take from it in the portal. */
 export class References {
   private turn: Promise<unknown> = Promise.resolve();
+  private adding: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly db: Database,
@@ -188,12 +207,12 @@ export class References {
     return this.db<Row>(TABLE).whereNull('removed_at').orderBy('id');
   }
 
-  /** `isTaken`: whether the catalog has something by that name that is not from this list. */
+  /** `isTaken`: whether the catalog has it, or something by its name, from elsewhere than this list. */
   async add(
     address: string,
     source: string,
     addedBy: string,
-    isTaken: (name: string) => Promise<boolean>,
+    isTaken: (repo: Repo) => Promise<boolean>,
   ): Promise<{ refusal: Refusal } | { repository: string }> {
     const [, owner, name] = ADDRESS.exec(address.trim()) ?? [];
     if (!owner) return { refusal: 'address' };
@@ -204,26 +223,21 @@ export class References {
     const repository = repo.full_name;
     const id = repository.toLowerCase();
     if (this.isOwn(repo)) return { refusal: 'own' };
-    const rows = await this.list();
-    // By what the catalog calls them: names that are too long are cut, and two can come to the same
-    const called = nameOf(repo).toLowerCase();
-    const isListed = rows.some(row => {
-      const known = answerOf(row);
-      return row.id === id || (known && nameOf(known).toLowerCase() === called);
+    return this.alone(async () => {
+      const refusal = refusalFor(await this.list(), id, repo);
+      if (refusal) return { refusal };
+      if (await isTaken(repo)) return { refusal: 'known' };
+      const row = {
+        ...{ id, repository, source, answer, added_by: addedBy },
+        added_at: new Date().toISOString(),
+        removed_at: null,
+      };
+      await this.db<Row>(TABLE)
+        .insert({ ...row, links: '[]' })
+        .onConflict('id')
+        .merge(row); // and not the links: one that comes back has those it had
+      return { repository };
     });
-    if (isListed) return { refusal: 'known' };
-    if (rows.length >= MOST) return { refusal: 'full' };
-    if (await isTaken(nameOf(repo))) return { refusal: 'known' };
-    const row = {
-      ...{ id, repository, source, answer, added_by: addedBy },
-      added_at: new Date().toISOString(),
-      removed_at: null,
-    };
-    await this.db<Row>(TABLE)
-      .insert({ ...row, links: '[]' })
-      .onConflict('id')
-      .merge(row); // and not the links: one that comes back has those it had
-    return { repository };
   }
 
   /** Whether it was on the list. */
@@ -235,16 +249,49 @@ export class References {
     return changed > 0;
   }
 
+  /** Takes a removal back: all is as it was, and GitHub does not have to answer. Nothing, if it was not removed. */
+  async restore(
+    repository: string,
+  ): Promise<{ refusal: Refusal } | { repository: string } | undefined> {
+    return this.alone(async () => {
+      const removed = this.db<Row>(TABLE)
+        .where({ id: repository.toLowerCase() })
+        .whereNotNull('removed_at');
+      const row: Row | undefined = await removed.clone().first();
+      if (!row) return undefined;
+      const refusal = refusalFor(await this.list(), row.id, answerOf(row));
+      if (refusal) return { refusal };
+      await removed.update({ removed_at: null });
+      return { repository: row.repository };
+    });
+  }
+
+  /** One addition after the other, so that each sees what the one before it did. */
+  private async alone<T>(act: () => Promise<T>): Promise<T> {
+    const mine = this.adding.then(act);
+    this.adding = mine.catch(() => {});
+    return mine;
+  }
+
   /** Asks GitHub about all of them. One it does not answer for stays as it was. */
   async refresh() {
-    for (const row of await this.list()) {
-      try {
-        await this.ask(row);
-      } catch (error) {
-        if (!row.answer) throw error; // or it would go from the catalog
-        this.logger.warn(`Could not read ${row.repository}: ${error}`);
-      }
+    const unread = await this.askAll(await this.list());
+    // It would go from the catalog, if it was there
+    if (unread.length) throw new Error(`Could not read ${unread.join(', ')}`);
+  }
+
+  /** Those nothing is known of afterwards. */
+  private async askAll(rows: Row[]): Promise<string[]> {
+    for (let i = 0; i < rows.length; i += AT_ONCE) {
+      await Promise.all(
+        rows.slice(i, i + AT_ONCE).map(row =>
+          this.ask(row).catch(error => {
+            this.logger.warn(`Could not read ${row.repository}: ${error}`);
+          }),
+        ),
+      );
     }
+    return rows.filter(row => !row.answer).map(row => row.repository);
   }
 
   /** Gives `apply` what the catalog should have, one after the other, so that an older list never comes last. */
@@ -256,7 +303,8 @@ export class References {
 
   async entities(): Promise<Entity[]> {
     const rows = await this.list();
-    for (const row of rows) if (!row.answer) await this.ask(row);
+    // One that cannot be read comes with a later refresh, and does not stand in the way of the others
+    await this.askAll(rows.filter(row => !row.answer));
     const found = rows.flatMap(row => {
       const repo = answerOf(row);
       // One that has moved into the organization is there already, and its group is not ours to write
@@ -303,7 +351,7 @@ export function createRouter(deps: {
   references: References;
   sources: string[];
   onChange: () => Promise<void>;
-  catalog: Pick<CatalogService, 'getEntityByRef'>;
+  catalog: Pick<CatalogService, 'getEntities'>;
   httpAuth: typeof coreServices.httpAuth.T;
   auditor: Pick<AuditorService, 'createEvent'>;
   logger: Pick<LoggerService, 'warn'>;
@@ -349,11 +397,18 @@ export function createRouter(deps: {
         deps.logger.warn(`Could not update the references: ${error}`),
       );
 
+  const sourcesOf = async (rows?: Row[]) => [
+    ...new Set([
+      ...deps.sources,
+      ...(rows ?? (await references.list())).map(row => row.source),
+    ]),
+  ];
+
   router.get('/references', async (req, res) => {
     await httpAuth.credentials(req, { allow: ['user'] });
     const rows = await references.list();
     res.json({
-      sources: [...new Set([...deps.sources, ...rows.map(r => r.source)])],
+      sources: await sourcesOf(rows),
       references: rows.map(row => {
         const repo = answerOf(row);
         return {
@@ -374,7 +429,7 @@ export function createRouter(deps: {
     const body = z
       .object({
         address: z.string().max(500),
-        source: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
+        source: z.string(),
       })
       .safeParse(req.body);
     if (!body.success) {
@@ -382,19 +437,38 @@ export function createRouter(deps: {
       return;
     }
     const { address, source } = body.data;
+    // A new one starts in the config: it is a type in the catalog, and a part of the home page
+    if (!(await sourcesOf()).includes(source)) {
+      throw new InputError('There is no such source');
+    }
     try {
       const added = await audited(req, 'reference-add', address, async () => {
         const result = await references.add(
           address,
           source,
           credentials.principal.userEntityRef,
-          async name => {
-            const entity = await catalog.getEntityByRef(
-              `component:default/${name}`,
+          async repo => {
+            const { items } = await catalog.getEntities(
+              {
+                filter: [
+                  {
+                    kind: 'Component',
+                    'metadata.namespace': 'default',
+                    'metadata.name': nameOf(repo),
+                  },
+                  // Registered with a file, which can give it any name
+                  {
+                    kind: 'Component',
+                    'metadata.annotations.github.com/project-slug':
+                      repo.full_name,
+                  },
+                ],
+                fields: ['metadata.annotations'],
+              },
               { credentials },
             );
             // One just taken off the list may still be there for a moment
-            return Boolean(entity && !entity.metadata.annotations?.[SOURCE]);
+            return items.some(e => !e.metadata.annotations?.[SOURCE]);
           },
         );
         if ('refusal' in result) throw new RefusedError(result.refusal);
@@ -402,6 +476,32 @@ export function createRouter(deps: {
       });
       await changed();
       res.status(201).json(added);
+    } catch (error) {
+      if (!(error instanceof RefusedError)) throw error;
+      res.status(400).json({ refusal: error.refusal });
+    }
+  });
+
+  /** Takes a removal back. */
+  router.put('/references/:owner/:name', async (req, res) => {
+    await personOf(req);
+    const repository = `${req.params.owner}/${req.params.name}`;
+    try {
+      const restored = await audited(
+        req,
+        'reference-restore',
+        repository,
+        async () => {
+          const result = await references.restore(repository);
+          if (!result) {
+            throw new NotFoundError(`${repository} was not on the list`);
+          }
+          if ('refusal' in result) throw new RefusedError(result.refusal);
+          return result;
+        },
+      );
+      await changed();
+      res.json(restored);
     } catch (error) {
       if (!(error instanceof RefusedError)) throw error;
       res.status(400).json({ refusal: error.refusal });

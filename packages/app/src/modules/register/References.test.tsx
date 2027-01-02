@@ -17,6 +17,11 @@ function show() {
       list = list.filter(r => !url.endsWith(`/references/${r.repository}`));
       return new Response(null, { status: 204 });
     }
+    if (method === 'PUT') {
+      sent.push(`back ${url}`);
+      list = [...list, { repository: 'Azure/AKS', source: 'microsoft' }];
+      return Response.json({ repository: 'Azure/AKS' });
+    }
     if (method === 'POST') {
       const { address, source } = JSON.parse(String(init!.body));
       sent.push({ address, source });
@@ -71,8 +76,7 @@ it('adds from the chosen source, removes, and takes that back', async () => {
   expect(screen.queryByText('Azure/AKS')).not.toBeInTheDocument();
   fireEvent.click(undo);
   expect(await screen.findByText('Azure/AKS')).toBeInTheDocument();
-  // Back to where it was, whatever is chosen in the form now
-  expect(sent.at(-1)).toEqual({ address: 'Azure/AKS', source: 'microsoft' });
+  expect(sent.at(-1)).toBe('back http://x/api/catalog/references/Azure/AKS');
 });
 
 it('says why one cannot be added, and keeps what was typed', async () => {

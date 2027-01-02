@@ -1,3 +1,4 @@
+import { createBackendModule } from '@backstage/backend-plugin-api';
 import {
   mockCredentials,
   mockServices,
@@ -9,9 +10,10 @@ import {
   entityEnvelopeSchemaValidator,
 } from '@backstage/catalog-model';
 import catalogPlugin from '@backstage/plugin-catalog-backend';
+import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import request from 'supertest';
 import referencesModule, { References } from './references';
-import type { Repo } from './repositories';
+import { Repo, RepositoryProvider, toComponent } from './repositories';
 
 const repo = (
   owner: string,
@@ -80,6 +82,7 @@ describe('references', () => {
     references.add(address, 'microsoft', ME, free);
 
   it('describes them for the catalog, each with who it belongs to', async () => {
+    await references.refresh();
     const entities = await references.entities();
     expect(names(entities)).toEqual(['Group Other', 'Component Other.tool']);
     const validate = entityEnvelopeSchemaValidator();
@@ -154,12 +157,36 @@ describe('references', () => {
     expect(second?.spec?.type).toBe('microsoft');
   });
 
+  it('knows one again that was given another name', async () => {
+    await references.refresh();
+    github['other/newer'] = repo('Other', 'newer', { node_id: 'T' });
+    expect(await add('Other/newer')).toEqual({ refusal: 'known' });
+  });
+
+  it('adds one only once, however many ask at the same time', async () => {
+    const results = await Promise.all([1, 2, 3].map(() => add('Other/second')));
+    expect(results.filter(r => 'refusal' in r)).toHaveLength(2);
+  });
+
+  it('takes a removal back as it was, without GitHub', async () => {
+    await references.refresh();
+    await references.remove('Other/tool');
+    down = true;
+    expect(await references.restore('other/tool')).toEqual({
+      repository: 'Other/tool',
+    });
+    expect(await references.restore('Other/tool')).toBeUndefined();
+    const [, tool] = await references.entities();
+    expect(tool.spec?.type).toBe('external');
+    expect(tool.metadata.links?.[0].title).toBe('Roadmap');
+  });
+
   it('does not take a name the catalog has from elsewhere', async () => {
     const taken = jest.fn(async () => true);
     expect(await references.add('Other/second', 'external', ME, taken)).toEqual(
       { refusal: 'known' },
     );
-    expect(taken).toHaveBeenCalledWith('Other.second');
+    expect(taken).toHaveBeenCalledWith(github['other/second']);
   });
 
   it('keeps what was taken off the list off it after a restart, and its links for when it returns', async () => {
@@ -176,7 +203,8 @@ describe('references', () => {
 
   it('goes on with what it knew while GitHub does not answer, and drops what is gone', async () => {
     down = true;
-    await expect(references.refresh()).rejects.toThrow('500'); // nothing is known yet
+    await expect(references.refresh()).rejects.toThrow('Other/tool'); // nothing is known yet
+    expect(await references.entities()).toEqual([]); // and a change to the others does not wait for it
     down = false;
     await references.refresh();
     down = true;
@@ -192,6 +220,7 @@ describe('references', () => {
 
   it('leaves out what has moved into the organization, whose group is not ours to write', async () => {
     github['other/tool'] = repo('caldova-kr', 'tool');
+    await references.refresh();
     expect(await references.entities()).toEqual([]);
   });
 });
@@ -216,6 +245,25 @@ describe('in the catalog', () => {
       features: [
         catalogPlugin,
         referencesModule,
+        createBackendModule({
+          pluginId: 'catalog',
+          moduleId: 'by-file',
+          register: env =>
+            env.registerInit({
+              deps: { catalog: catalogProcessingExtensionPoint },
+              init: async ({ catalog }) => {
+                const file = new RepositoryProvider('file');
+                catalog.addEntityProvider(file);
+                const connect = file.connect.bind(file);
+                file.connect = async connection => {
+                  await connect(connection);
+                  const made = toComponent(repo('By', 'file'), 'caldova-kr');
+                  made.metadata.name = 'another-name';
+                  await file.apply([made]);
+                };
+              },
+            }),
+        }),
         mockServices.auditor.mock({
           createEvent: async ({ eventId }) => ({
             success: async () => void log.push(`${eventId} done`),
@@ -225,12 +273,12 @@ describe('in the catalog', () => {
         mockServices.rootConfig.factory({
           data: {
             organization: { name: 'caldova-kr' },
-            portal: { references: LISTED },
+            portal: { references: { ...LISTED, microsoft: [] } },
           },
         }),
       ],
     });
-    const call = (method: 'get' | 'post' | 'delete', path: string) =>
+    const call = (method: 'get' | 'post' | 'put' | 'delete', path: string) =>
       request(server)
         [method](`/api/catalog${path}`)
         .set('authorization', mockCredentials.user.header(ME));
@@ -253,6 +301,7 @@ describe('in the catalog', () => {
       .send({ address: 'New/one', source: 'microsoft' });
     expect(service.status).toBe(403);
 
+    expect(await inCatalog('another-name', 200)).toBe(true);
     const added = await call('post', '/references').send({
       address: 'New/one',
       source: 'microsoft',
@@ -264,6 +313,8 @@ describe('in the catalog', () => {
     expect(await inCatalog('New.one', 200)).toBe(true);
     const { body } = await call('get', '/references');
     expect(body.sources).toEqual(['external', 'microsoft']);
+    const unknown = { address: 'New/two', source: 'made-up' };
+    expect((await call('post', '/references').send(unknown)).status).toBe(400);
     expect(body.references[0]).toEqual({
       repository: 'New/one',
       source: 'microsoft',
@@ -272,6 +323,13 @@ describe('in the catalog', () => {
       missing: false,
       entityRef: 'component:default/New.one',
     });
+
+    // One that is registered with a file, by a name of its own
+    const file = await call('post', '/references').send({
+      address: 'By/file',
+      source: 'external',
+    });
+    expect(file.body).toEqual({ refusal: 'known' });
 
     const again = await call('post', '/references').send({
       address: 'new/ONE',
@@ -282,12 +340,18 @@ describe('in the catalog', () => {
     expect((await call('delete', '/references/New/one')).status).toBe(204);
     expect(await inCatalog('New.one', 404)).toBe(true);
     expect((await call('delete', '/references/New/one')).status).toBe(404);
+    expect((await call('put', '/references/New/one')).status).toBe(200);
+    expect(await inCatalog('New.one', 200)).toBe(true);
+    expect((await call('put', '/references/New/one')).status).toBe(404);
     expect(await inCatalog('Other.tool', 200)).toBe(true);
     expect(log.filter(entry => entry.startsWith('reference-'))).toEqual([
       'reference-add done',
+      'reference-add failed', // by a file
       'reference-add failed', // it was there already
       'reference-remove done',
       'reference-remove failed',
+      'reference-restore done',
+      'reference-restore failed',
     ]);
   }, 60000);
 });
