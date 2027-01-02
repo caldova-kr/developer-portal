@@ -169,10 +169,10 @@ it('keeps what is from elsewhere apart from ours, with who it belongs to', () =>
   const { groups, ties } = relations;
   expect(
     groups.map(({ kind, items }) => `${kind} ${items.map(i => i.name)}`),
-  ).toEqual(['abroad x,y', 'bank b', 'port p,q', 'sea s', 'ship a,b,c']);
+  ).toEqual(['bank b', 'from:abroad x,y', 'port p,q', 'sea s', 'ship a,b,c']);
   expect(ties).toEqual([{ from: 'bank', to: 'ship' }]);
   const { at, groupAt } = place(relations, all);
-  const circle = groupAt('abroad');
+  const circle = groupAt('from:abroad');
   const ship = at('ship:default/x');
   expect(Math.hypot(ship.x - circle.x, ship.y - circle.y)).toBeLessThan(
     circle.r,

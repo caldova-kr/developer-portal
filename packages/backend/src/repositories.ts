@@ -33,6 +33,7 @@ export interface Repo {
   has_pages: boolean;
   is_template?: boolean;
   archived: boolean;
+  private?: boolean;
   topics?: string[];
   created_at: string;
   pushed_at?: string;
@@ -302,7 +303,7 @@ export async function readRepositories(
   return [toGroup(org, members), ...templates, ...components.values()];
 }
 
-/** The listed repositories, and who they belong to. One that is gone is left out, so that the others stay current. */
+/** The listed repositories, and who they belong to. One that is gone or private is left out, so that the others stay current. */
 export async function readReferences(
   get: Get,
   references: References,
@@ -315,8 +316,12 @@ export async function readReferences(
         const repo: Repo | undefined = await get(
           `/repos/${reference.repository}`,
         );
-        if (!repo) onMissing(reference.repository);
-        return repo ? [{ source, reference, repo }] : [];
+        // Everyone who signs in sees the catalog, whatever the portal itself may read
+        if (!repo || repo.private) {
+          onMissing(reference.repository);
+          return [];
+        }
+        return [{ source, reference, repo }];
       }),
     ),
   ).then(all => all.flat());

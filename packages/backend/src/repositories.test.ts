@@ -197,7 +197,7 @@ describe('repositories', () => {
     );
   });
 
-  it('lists repositories of others as references, without the one that is gone', async () => {
+  it('lists repositories of others as references, without what is gone or private', async () => {
     const missing: string[] = [];
     const entities = await readReferences(
       async path =>
@@ -206,9 +206,12 @@ describe('repositories', () => {
               node_id: 'T',
               homepage: 'https://t.example',
             })
+          : path === '/repos/Other/closed'
+          ? repo('Other', 'closed', { private: true })
           : undefined,
       {
         external: [
+          { repository: 'Other/closed' },
           {
             repository: 'Other/tool',
             links: [{ url: 'https://t.example/next', title: 'Roadmap' }],
@@ -219,7 +222,7 @@ describe('repositories', () => {
       async () => new Map([['T', 'https://images.example/T']]),
       name => missing.push(name),
     );
-    expect(missing).toEqual(['Other/gone']);
+    expect(missing).toEqual(['Other/closed', 'Other/gone']);
     expect(entities.map(e => [e.kind, e.metadata.name])).toEqual([
       ['Group', 'Other'],
       ['Component', 'Other.tool'],

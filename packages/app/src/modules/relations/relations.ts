@@ -40,6 +40,9 @@ export interface Relations {
   kindOf: (ref: string) => string;
 }
 
+/** Before the name of a source, which could be that of a kind too. */
+export const FROM = 'from:';
+
 /** `background` are relations that nearly everything has: one tie for two kinds, and not a line for each item. */
 export function readRelations(
   entities: Entity[],
@@ -52,8 +55,10 @@ export function readRelations(
     items.set(ref, { ref, name, entity });
   }
 
-  const kindOf = (ref: string) =>
-    sourceOf(items.get(ref)!.entity) ?? ref.slice(0, ref.indexOf(':'));
+  const kindOf = (ref: string) => {
+    const source = sourceOf(items.get(ref)!.entity);
+    return source ? `${FROM}${source}` : ref.slice(0, ref.indexOf(':'));
+  };
 
   const around: Relations['around'] = new Map(
     [...items.keys()].map(ref => [ref, new Map()]),
