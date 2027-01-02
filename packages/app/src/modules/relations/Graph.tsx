@@ -2,6 +2,7 @@ import {
   FocusEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -17,14 +18,17 @@ import { lookOf } from '../entityPage/looks';
 import { portalTranslationRef } from '../language';
 import {
   bounds,
+  CLOSEST,
   find,
+  gather,
   Item,
   Line,
+  nameAt,
   place,
   Relations,
-  ROOM,
   Spot,
   startsFolded,
+  WIDEST,
 } from './relations';
 import { useNames } from './useNames';
 import '../entityPage/entityPage.css'; // the colours of the kinds
@@ -43,17 +47,20 @@ const byKeyboard = (then: () => void) => (event: FocusEvent) => {
 };
 
 /** Moves and scales what is drawn, without drawing it again. */
-function useView() {
+function useView(onScale: (scale: number) => void) {
+  const scaled = useRef(onScale);
+  scaled.current = onScale;
   const frame = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const [behaviour] = useState(() =>
     zoom<HTMLDivElement, unknown>()
-      .scaleExtent([0.08, 2.5])
+      .scaleExtent([0.08, CLOSEST])
       .clickDistance(4)
       .on('zoom', ({ transform: { x, y, k } }) => {
         layer.current!.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
         layer.current!.style.setProperty('--zoom', String(k));
         frame.current!.toggleAttribute('data-far', k < FAR);
+        scaled.current(k);
       }),
   );
   useEffect(() => {
@@ -103,7 +110,17 @@ function useView() {
   );
   const scale = (by: number) =>
     select(frame.current!).call(behaviour.scaleBy, by);
-  return { frame, layer, show, reveal, scale };
+  const scaleNow = () => zoomTransform(frame.current!).k;
+  const moveTo = (x: number, y: number, k: number, covered: boolean) => {
+    const { clientWidth, clientHeight } = frame.current!;
+    const free = clientWidth - (covered ? coveredOf(clientWidth) : 0);
+    const to = zoomIdentity
+      .translate(free / 2, clientHeight / 2)
+      .scale(k)
+      .translate(-x, -y);
+    select(frame.current!).call(behaviour.transform, to);
+  };
+  return { frame, layer, show, reveal, scale, scaleNow, moveTo };
 }
 
 const Node = ({
@@ -162,7 +179,10 @@ export const Graph = ({
 }) => {
   const { t } = useTranslationRef(portalTranslationRef);
   const nameOf = useNames();
-  const { frame, layer, show, reveal, scale } = useView();
+  const [gathered, setGathered] = useState('[]');
+  const { frame, layer, show, reveal, scale, scaleNow, moveTo } = useView(k =>
+    setGathered(JSON.stringify(gatherAt(k))),
+  );
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const isWanted = ({ ref }: Item) =>
     ref === selected || Boolean(search?.found.has(ref));
@@ -204,6 +224,69 @@ export const Graph = ({
   }, [relations]);
 
   const covered = Boolean(selected);
+  // Names keep their size on the screen, so how far away it all is decides which of them cover each other.
+  const heads = useRef(new Map<string, HTMLElement>());
+  function gatherAt(k: number) {
+    const labels = placed.groups.flatMap(group => {
+      const head = heads.current.get(group.kind);
+      if (!head) return [];
+      const [width, height] = [head.offsetWidth + 6, head.offsetHeight + 4];
+      const { x, y } = nameAt(group);
+      return { id: group.kind, x: x * k, y: y * k, width, height };
+    });
+    return gather(labels);
+  }
+  // Every time: names change with the language too. It ends, as the same text is no change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => setGathered(JSON.stringify(gatherAt(scaleNow()))));
+  const together = (JSON.parse(gathered) as string[][]).flatMap(kinds => {
+    const groups = placed.groups.filter(({ kind }) => kinds.includes(kind));
+    // From before the catalog was read again, and there is something else now
+    if (groups.length < kinds.length) return [];
+    const middle = (of: number[]) => of.reduce((a, b) => a + b, 0) / of.length;
+    return {
+      kinds,
+      groups,
+      x: middle(groups.map(({ x }) => x)),
+      y: middle(groups.map(group => nameAt(group).y)),
+    };
+  });
+  const hidden = new Set(together.flatMap(({ kinds }) => kinds));
+  const piles = useRef(new Map<string, HTMLElement>());
+  /** The kind whose name has the keyboard. */
+  const held = useRef<string>();
+  useLayoutEffect(() => {
+    // Names are hidden, and piles of them come and go. The keyboard goes on with what there is for that kind now.
+    const kind = held.current;
+    if (!kind) return;
+    const pile = together.find(({ kinds }) => kinds.includes(kind));
+    const now = pile
+      ? piles.current.get(pile.kinds.join())
+      : heads.current.get(kind);
+    if (now !== document.activeElement) now?.focus();
+  });
+  /** Names keep their size on the screen, and not in the graph. */
+  const holding = (kind: string, x: number, y: number) => ({
+    onFocus: (event: FocusEvent) => {
+      held.current = kind;
+      byKeyboard(() => reveal([{ x, y, r: WIDEST / 2 / scaleNow() }], covered))(
+        event,
+      );
+    },
+    onBlur: () => {
+      held.current = undefined;
+    },
+  });
+  /** Comes just close enough for each of them to have its own name. */
+  const spread = ({ kinds, x, y }: (typeof together)[number]) => {
+    let k = scaleNow();
+    const apart = () =>
+      !gatherAt(k).some(some => some.some(kind => kinds.includes(kind)));
+    while (k < CLOSEST && !apart()) k = Math.min(CLOSEST, k * 1.1);
+    [held.current] = kinds;
+    moveTo(x, y, k, covered);
+  };
+
   const showChosen = () => {
     if (!selected) return;
     const others = relations.around.get(selected)!.keys();
@@ -305,22 +388,25 @@ export const Graph = ({
         </svg>
         {placed.groups.map(group => {
           const name = nameOf('kinds', group.kind);
-          const top = group.open ? group.y - group.r : group.y;
+          const { y: top } = nameAt(group);
           return (
             <section key={group.kind} aria-label={name}>
               <button
+                ref={element => {
+                  if (element) heads.current.set(group.kind, element);
+                  else heads.current.delete(group.kind);
+                }}
                 type="button"
                 className="portal-relations-head"
+                data-together={hidden.has(group.kind) || undefined}
                 aria-expanded={group.open}
                 style={{ left: group.x, top }}
-                onFocus={byKeyboard(() =>
-                  reveal([{ x: group.x, y: top, r: ROOM }], covered),
-                )}
+                {...holding(group.kind, group.x, top)}
                 onClick={() =>
                   setFolded({ ...folded, [group.kind]: group.open })
                 }
               >
-                {name} <b>{group.items.length}</b>
+                <span>{name}</span> <b>{group.items.length}</b>
               </button>
               {group.open &&
                 group.items.map(item => (
@@ -338,6 +424,33 @@ export const Graph = ({
                   />
                 ))}
             </section>
+          );
+        })}
+        {together.map(some => {
+          const names = some.groups.map(({ kind }) => nameOf('kinds', kind));
+          const all = names.join(' · ');
+          return (
+            <button
+              key={some.kinds.join()}
+              ref={element => {
+                const key = some.kinds.join();
+                if (element) piles.current.set(key, element);
+                else piles.current.delete(key);
+              }}
+              type="button"
+              className="portal-relations-head portal-relations-together"
+              aria-label={t('graph.spread', { names: all })}
+              title={all}
+              style={{ left: some.x, top: some.y }}
+              {...holding(some.kinds[0], some.x, some.y)}
+              onClick={() => spread(some)}
+            >
+              <span>{names.slice(0, 2).join(' · ')}</span>
+              {names.length > 2 && <span>+{names.length - 2}</span>}
+              <b>
+                {some.groups.reduce((sum, { items }) => sum + items.length, 0)}
+              </b>
+            </button>
           );
         })}
       </div>

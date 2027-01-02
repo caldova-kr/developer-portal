@@ -60,7 +60,7 @@ const page = catalogGraphPlugin.getExtension('page:catalog-graph').override({
   },
 });
 
-// Ours, from packages/backend/src/scaffoldedFrom.ts. The plugin leaves out relations it has not been told of.
+// From the scaffolder-relation-processor in packages/backend. The plugin leaves out relations it has not been told of.
 const MADE: [string, string] = ['scaffolderOf', 'scaffoldedFrom'];
 
 const api = ApiBlueprint.make({

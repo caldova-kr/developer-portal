@@ -281,6 +281,12 @@ export function place(
 
 export type Placed = ReturnType<typeof place>;
 
+/** Where the name of a group is: on its upper edge, or in the middle when that is all there is to see. */
+export const nameAt = ({ open, x, y, r }: Placed['groups'][number]) => ({
+  x,
+  y: open ? y - r : y,
+});
+
 /** The corners of what holds all of them. */
 export function bounds(spots: Spot[]) {
   return {
@@ -289,4 +295,59 @@ export function bounds(spots: Spot[]) {
     top: Math.min(...spots.map(({ y, r }) => y - r)),
     bottom: Math.max(...spots.map(({ y, r }) => y + r)),
   };
+}
+
+/** How wide a name may be, as in relations.css. */
+export const WIDEST = 240;
+/**
+ * How close one can come. Groups are never over each other, which keeps their names at least 120 apart. So this is
+ * close enough for any two names, however long, to have room.
+ */
+export const CLOSEST = 2.5;
+
+export interface Label {
+  id: string;
+  /** Its middle, and its size: all of them as on the screen. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * What a map does with markers that are too close: those that would cover each other become one. That one is larger, and
+ * may cover the next, so this goes on until nothing is covered. Only those that were put together are returned.
+ */
+export function gather(labels: Label[], widest = WIDEST): string[][] {
+  const left = labels.map(label => ({ ...label, ids: [label.id] }));
+  const covered = () => {
+    for (let i = 0; i < left.length; i++) {
+      for (let j = i + 1; j < left.length; j++) {
+        const [a, b] = [left[i], left[j]];
+        if (
+          Math.abs(a.x - b.x) < (a.width + b.width) / 2 &&
+          Math.abs(a.y - b.y) < (a.height + b.height) / 2
+        ) {
+          return [i, j];
+        }
+      }
+    }
+    return undefined;
+  };
+  for (let pair = covered(); pair; pair = covered()) {
+    const [a] = left.splice(pair[0], 1);
+    const [b] = left.splice(pair[1] - 1, 1);
+    const ids = [...a.ids, ...b.ids];
+    const middle = (axis: 'x' | 'y') =>
+      (a[axis] * a.ids.length + b[axis] * b.ids.length) / ids.length;
+    left.push({
+      ids,
+      id: a.id,
+      x: middle('x'),
+      y: middle('y'),
+      width: Math.min(widest, a.width + b.width),
+      height: Math.max(a.height, b.height),
+    });
+  }
+  return left.flatMap(({ ids }) => (ids.length > 1 ? [ids.sort()] : []));
 }

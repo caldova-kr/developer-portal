@@ -108,6 +108,9 @@
 .portal-relations .portal-relations-head {
   position: absolute;
   z-index: 2;
+  display: flex;
+  gap: 4px;
+  max-width: 234px;
   padding: 5px 14px;
   border: 1px solid var(--bui-border-2);
   border-radius: 999px;
@@ -115,8 +118,22 @@
   font-size: 0.9rem;
   font-weight: 700;
   white-space: nowrap;
-  /* As large as ever, however far away */
-  transform: translate(-50%, -50%) scale(max(1, 1 / var(--zoom)));
+  /* As large as ever, however far away or near */
+  transform: translate(-50%, -50%) scale(calc(1 / var(--zoom)));
+}
+/* Still there, to know how wide it is */
+.portal-relations-head[data-together] {
+  visibility: hidden;
+}
+/* One for several, and it looks like a pile of them */
+.portal-relations .portal-relations-together {
+  box-shadow: 0 3px 0 -1px var(--bui-bg-neutral-1),
+    0 4px 0 -1px var(--bui-border-2), 0 7px 0 -3px var(--bui-bg-neutral-1),
+    0 8px 0 -3px var(--bui-border-2);
+}
+.portal-relations-head span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .portal-relations-head b {
   margin-inline-start: 4px;
