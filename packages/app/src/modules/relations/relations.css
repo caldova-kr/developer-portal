@@ -178,7 +178,12 @@
 }
 /* Far away, only the names that matter, and those as large as near by */
 [data-far]
-  .portal-relations-item:not([data-state='near'], [data-state='found'], :hover)
+  .portal-relations-item:not(
+    [data-state='near'],
+    [data-state='found'],
+    :hover,
+    :focus-visible
+  )
   .portal-relations-name {
   visibility: hidden;
 }
@@ -189,7 +194,7 @@
   transform: scale(calc(1 / var(--zoom)));
   transform-origin: top;
 }
-[data-far] .portal-relations-item:hover {
+[data-far] .portal-relations-item:is(:hover, :focus-visible) {
   z-index: 1;
 }
 

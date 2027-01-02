@@ -73,9 +73,14 @@ it('shows kinds and relations it has no words for, and lists what an item is rel
   );
 
   const head = within(ships).getByRole('button', { name: 'ship 2' });
+  fireEvent.click(within(ships).getByRole('button', { name: 'argo' }));
   fireEvent.click(head);
   expect(head).toHaveAttribute('aria-expanded', 'false');
   expect(within(ships).queryByRole('button', { name: 'argo' })).toBeNull();
+  // Going there again opens it again.
+  fireEvent.click(about.getByRole('button', { name: 'crew' }));
+  fireEvent.click(about.getByRole('button', { name: 'argo' }));
+  expect(head).toHaveAttribute('aria-expanded', 'true');
 });
 
 it('finds by name, with what is related', async () => {
@@ -86,6 +91,9 @@ it('finds by name, with what is related', async () => {
     screen.getByRole('button', { name }).getAttribute('data-state');
   await waitFor(() => expect(state('colchis')).toBe('found'));
   expect(['argo', 'crew', 'beagle'].map(state)).toEqual([null, null, 'away']);
+  // Still to be seen while something else is selected
+  fireEvent.click(screen.getByRole('button', { name: 'beagle' }));
+  expect(['colchis', 'argo'].map(state)).toEqual(['found', 'away']);
   fireEvent.change(box, { target: { value: 'nowhere' } });
   expect(await screen.findByText('Nothing has that name.')).toBeVisible();
 });
