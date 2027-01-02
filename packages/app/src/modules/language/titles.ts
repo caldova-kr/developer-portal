@@ -5,7 +5,6 @@ import {
 import announcementsPlugin from '@backstage-community/plugin-announcements/alpha';
 import apiDocsPlugin from '@backstage/plugin-api-docs/alpha';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
-import catalogGraphPlugin from '@backstage/plugin-catalog-graph/alpha';
 import catalogImportPlugin from '@backstage/plugin-catalog-import/alpha';
 import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
@@ -29,7 +28,7 @@ function titled(
   });
 }
 
-// The title of page:catalog/entity is in modules/entityPage, and that of page:tech-radar in modules/techRadar.
+// Titles of pages that are changed in other ways too are there: in modules/entityPage, relations and techRadar.
 export const titleModules = [
   titled('catalog', catalogPlugin, {
     'page:catalog': 'pages.catalog',
@@ -47,9 +46,6 @@ export const titleModules = [
     'page:api-docs': 'pages.apis',
     'entity-content:api-docs/apis': 'pages.apis',
     'entity-content:api-docs/definition': 'pages.definition',
-  }),
-  titled('catalog-graph', catalogGraphPlugin, {
-    'page:catalog-graph': 'pages.graph',
   }),
   titled('catalog-import', catalogImportPlugin, {
     'page:catalog-import': 'pages.register',

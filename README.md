@@ -41,7 +41,8 @@
 - 홈: `packages/app/src/modules/home/`. 안내 문구와 구역 순서(찾기 → 새로 만들기 → API → 등록 → 구성도)는 `guide.ts`, 구성도의 내용(영역 · 노드 · 연결 · 설명)은 `views.ts`, 그리는 방법은 `PortalDiagrams.tsx`, 카탈로그 데이터로 그리는 연결 관계는 `StructureMap.tsx`. 이 코드는 로그인 없이도 내려받을 수 있으므로 리소스 이름이나 주소를 넣지 않습니다
 - 구성도 아이콘: `packages/app/src/modules/home/icons/`. `azure-*` 는 [Azure 아키텍처 아이콘](https://learn.microsoft.com/azure/architecture/icons/)(다이어그램 · 문서 용도로만 사용, 모양 변경 금지), 제품 로고는 [devicon](https://github.com/devicons/devicon)(MIT)과 [simple-icons](https://github.com/simple-icons/simple-icons)(CC0), 나머지는 Material Icons(Apache 2.0)
 - 카드 이미지: GitHub 의 **Settings → General → Social preview** 에 올린 이미지를 씁니다. 없으면 사이트의 `assets/social-preview.png`, 그것도 없으면 포털이 그린 기본 표지가 나옵니다. 이 포털의 이미지는 `packages/app/public/assets/social-preview.png` 이며, 포털 링크를 Teams 등에 붙였을 때도 이 이미지가 나옵니다(`packages/app/public/index.html` 의 `og:image`)
-- 관계도: 메뉴에서 열면 조직에서 시작합니다(`app-config.yaml` 의 `page:catalog-graph`). 항목을 누르면 그 항목이 중심이 되고, Shift 와 함께 누르면 항목 화면으로 갑니다
+- 관계도: `packages/app/src/modules/relations/`. 카탈로그에 있는 항목을 종류별로 묶고, 이어진 종류를 나란히 놓습니다. 종류와 관계는 코드에 적지 않고 카탈로그에서 읽으므로, 새로 생기면 그대로 나옵니다. 우리말 이름은 `language/` 의 `graph.kinds` 와 `graph.relations` 에 있고, 없으면 카탈로그의 이름이 나옵니다. 소유자와 구성원처럼 거의 모든 항목에 있어 선으로 그리지 않을 관계는 `app-config.yaml` 의 `page:catalog-graph` → `background` 에서 정합니다. **이 항목을 중심으로 보기**는 플러그인의 그래프를 엽니다
+  - 어느 템플릿으로 만들었는지는 Backstage 가 관계로 남기지 않아 `packages/backend/src/scaffoldedFrom.ts` 가 더합니다
 - 언어: 한국어와 영어. 처음에는 한국어이고(`app-config.yaml` 의 `api:app/app-language`), **설정 → 일반**이나 로그인 화면 오른쪽 위에서 바꿉니다. 고른 언어는 브라우저가 기억합니다
   - 포털이 만든 화면의 문구와 메뉴 이름: `packages/app/src/modules/language/` 의 `ref.ts`(영어)와 `ko.ts`(한국어). `ko.ts` 에 빠진 문구는 타입 검사에서 걸리지만, 내용이 서로 다른지는 검사하지 않으므로 두 파일을 함께 고칩니다. 메뉴 이름을 `app-config.yaml` 의 `title` 로 적으면 두 언어에서 똑같이 나오므로 `titles.ts` 에 적습니다
   - 홈 안내, 구성도, 테크 레이더처럼 긴 내용: 그 파일 안에 `{ ko, en }` 으로 나란히 적습니다

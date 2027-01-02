@@ -32,6 +32,7 @@ backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
 backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(import('@backstage/plugin-catalog-backend-module-github-org'));
 backend.add(import('./repositories'));
+backend.add(import('./scaffoldedFrom'));
 backend.add(import('./githubReader'));
 // Links a repository to the template it was made with.
 backend.add(

@@ -13,11 +13,12 @@ app:
         config:
           initialFilter: all
     # Titles are not set here: they would be the same in every language. They are in modules/language.
-    # From the menu there is no entity to start at, and the page would be empty: start at the organization.
+    # From the menu there is no entity to start at, and the page shows everything, by kind (modules/relations).
     - page:catalog-graph:
         config:
-          rootEntityRefs: ['group:default/caldova-kr']
-          maxDepth: 2
+          # No lines for these and their opposites: nearly everything has them. Select an item to see them.
+          background: [ownedBy, memberOf, childOf]
+          maxDepth: 1 # around one entity: a step further is its owner, and all that has the same one
           showFilters: false # a button opens them, and the graph has the room
     - api:app/app-language:
         config:

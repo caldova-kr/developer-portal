@@ -34,6 +34,10 @@
   --look: var(--portal-repository);
   --shape: var(--portal-repository-shape);
 }
+[data-look='repository'] {
+  --look: var(--portal-repository);
+  --shape: var(--portal-repository-shape);
+}
 [data-look='website'] {
   --look: var(--portal-website);
   --shape: var(--portal-website-shape);
