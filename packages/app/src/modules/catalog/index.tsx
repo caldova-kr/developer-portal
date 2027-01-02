@@ -15,6 +15,12 @@ const page = catalogPlugin.getExtension('page:catalog').override({
           return (
             <CatalogPage
               pagination={config.pagination}
+              exportSettings={
+                // Exporters from extensions are left out: the plugin keeps that input to itself
+                config.exportSettings?.enabled
+                  ? config.exportSettings
+                  : undefined
+              }
               filters={inputs.filters.map(filter =>
                 filter.get(coreExtensionData.reactElement),
               )}

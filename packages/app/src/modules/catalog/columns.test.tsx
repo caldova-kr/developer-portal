@@ -26,7 +26,10 @@ it('has a column only for what tells something', () => {
     fieldsOf(
       [
         entity(production, {
-          relations: [{ type: 'ownedBy', targetRef: 'group:default/a' }],
+          relations: [
+            { type: 'ownedBy', targetRef: 'group:default/a' },
+            { type: 'partOf', targetRef: 'domain:default/d' }, // not a system
+          ],
         }),
         entity(
           { ...production, lifecycle: 'deprecated' },

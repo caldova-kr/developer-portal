@@ -3,6 +3,7 @@ import type { TableColumn } from '@backstage/core-components';
 import {
   EntityListContextProps,
   EntityRefLink,
+  getEntityRelations,
 } from '@backstage/plugin-catalog-react';
 import { EntityTableColumnTitle } from '@backstage/plugin-catalog-react/alpha';
 import Chip from '@material-ui/core/Chip';
@@ -62,15 +63,23 @@ export function columnsFor({
   filters,
 }: Pick<EntityListContextProps, 'entities' | 'filters'>) {
   const { columns } = CatalogTable;
-  const some = (type: string) =>
-    entities.some(e => e.relations?.some(r => r.type === type));
   const has = (test: (e: (typeof entities)[number]) => unknown) =>
     entities.some(e => Boolean(test(e)));
   return [
-    columns.createTitleColumn({ hidden: true }), // to be found by, as in the plugin
+    // To be found by
+    columns.createTitleColumn({ hidden: true }),
+    {
+      ...columns.createMetadataDescriptionColumn(),
+      hidden: true,
+      searchable: true,
+    },
     name,
-    ...(some('partOf') ? [columns.createSystemColumn()] : []),
-    ...(some('ownedBy') ? [columns.createOwnerColumn()] : []),
+    ...(has(e => getEntityRelations(e, 'partOf', { kind: 'system' }).length)
+      ? [columns.createSystemColumn()]
+      : []),
+    ...(has(e => getEntityRelations(e, 'ownedBy').length)
+      ? [columns.createOwnerColumn()]
+      : []),
     // All the same while there is a filter for it
     ...(!filters.type && has(e => e.spec?.type)
       ? [columns.createSpecTypeColumn()]
