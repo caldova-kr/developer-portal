@@ -1,11 +1,14 @@
 import type { Entity } from '@backstage/catalog-model';
 import {
+  CLOSEST,
   find,
   gather,
+  nameAt,
   place,
   readRelations,
   ROOM,
   startsFolded,
+  WIDEST,
 } from './relations';
 
 /** Kinds and relations nobody has heard of: the graph has to go by what it is given. */
@@ -96,6 +99,22 @@ describe('the places', () => {
     );
     for (const [a, b] of pairs) {
       expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r);
+    }
+  });
+
+  it('has room for every name from near by, however long they are and whatever is folded', () => {
+    const kinds = relations.groups.map(({ kind }) => kind);
+    for (let folded = 0; folded < 2 ** kinds.length; folded++) {
+      const { groups } = place(
+        relations,
+        ({ kind }) => Math.floor(folded / 2 ** kinds.indexOf(kind)) % 2 === 0,
+      );
+      const names = groups.map(group => {
+        const { x, y } = nameAt(group);
+        const size = { width: WIDEST, height: 36 };
+        return { id: group.kind, x: x * CLOSEST, y: y * CLOSEST, ...size };
+      });
+      expect(gather(names)).toEqual([]);
     }
   });
 

@@ -108,6 +108,9 @@
 .portal-relations .portal-relations-head {
   position: absolute;
   z-index: 2;
+  display: flex;
+  gap: 4px;
+  max-width: 234px;
   padding: 5px 14px;
   border: 1px solid var(--bui-border-2);
   border-radius: 999px;
@@ -124,14 +127,11 @@
 }
 /* One for several, and it looks like a pile of them */
 .portal-relations .portal-relations-together {
-  display: flex;
-  gap: 4px;
-  max-width: 234px;
   box-shadow: 0 3px 0 -1px var(--bui-bg-neutral-1),
     0 4px 0 -1px var(--bui-border-2), 0 7px 0 -3px var(--bui-bg-neutral-1),
     0 8px 0 -3px var(--bui-border-2);
 }
-.portal-relations-together span:first-child {
+.portal-relations-head span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
 }

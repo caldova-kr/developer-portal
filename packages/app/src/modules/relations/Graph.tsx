@@ -18,10 +18,12 @@ import { lookOf } from '../entityPage/looks';
 import { portalTranslationRef } from '../language';
 import {
   bounds,
+  CLOSEST,
   find,
   gather,
   Item,
   Line,
+  nameAt,
   place,
   Relations,
   ROOM,
@@ -35,10 +37,6 @@ type State = 'found' | 'near' | 'away' | undefined;
 
 /** Below this, names are too small to read, and only those that matter are written. */
 const FAR = 0.62;
-
-/** How wide the one name of several groups may be, as in relations.css. */
-const WIDEST = 240;
-const CLOSEST = 2.5;
 
 /** What is told about an item, as in relations.css: over the graph where there is room, and else below it. */
 const coveredOf = (width: number) => (width < 760 ? 0 : 304);
@@ -228,34 +226,29 @@ export const Graph = ({
   const covered = Boolean(selected);
   // Names keep their size on the screen, so how far away it all is decides which of them cover each other.
   const heads = useRef(new Map<string, HTMLElement>());
-  const topOf = ({ open: isOpen, y, r }: { open: boolean } & Spot) =>
-    isOpen ? y - r : y;
   function gatherAt(k: number) {
     const labels = placed.groups.flatMap(group => {
       const head = heads.current.get(group.kind);
       if (!head) return [];
       const [width, height] = [head.offsetWidth + 6, head.offsetHeight + 4];
-      return {
-        id: group.kind,
-        x: group.x * k,
-        y: topOf(group) * k,
-        width,
-        height,
-      };
+      const { x, y } = nameAt(group);
+      return { id: group.kind, x: x * k, y: y * k, width, height };
     });
-    return gather(labels, WIDEST);
+    return gather(labels);
   }
   // Every time: names change with the language too. It ends, as the same text is no change.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => setGathered(JSON.stringify(gatherAt(scaleNow()))));
-  const together = (JSON.parse(gathered) as string[][]).map(kinds => {
+  const together = (JSON.parse(gathered) as string[][]).flatMap(kinds => {
     const groups = placed.groups.filter(({ kind }) => kinds.includes(kind));
+    // From before the catalog was read again, and there is something else now
+    if (groups.length < kinds.length) return [];
     const middle = (of: number[]) => of.reduce((a, b) => a + b, 0) / of.length;
     return {
       kinds,
       groups,
       x: middle(groups.map(({ x }) => x)),
-      y: middle(groups.map(topOf)),
+      y: middle(groups.map(group => nameAt(group).y)),
     };
   });
   const hidden = new Set(together.flatMap(({ kinds }) => kinds));
@@ -376,7 +369,7 @@ export const Graph = ({
         </svg>
         {placed.groups.map(group => {
           const name = nameOf('kinds', group.kind);
-          const top = topOf(group);
+          const { y: top } = nameAt(group);
           return (
             <section key={group.kind} aria-label={name}>
               <button
@@ -396,7 +389,7 @@ export const Graph = ({
                   setFolded({ ...folded, [group.kind]: group.open })
                 }
               >
-                {name} <b>{group.items.length}</b>
+                <span>{name}</span> <b>{group.items.length}</b>
               </button>
               {group.open &&
                 group.items.map(item => (
