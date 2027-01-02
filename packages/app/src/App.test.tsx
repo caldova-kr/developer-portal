@@ -152,7 +152,11 @@ describe('App', () => {
     ['/settings', 'Theme'],
     ['/search', 'Search'],
     ['/api-docs', 'APIs'],
-    ['/catalog-graph', 'Click to change active node'],
+    ['/catalog-graph', 'Nothing in the catalog is related yet.'],
+    [
+      '/catalog-graph?rootEntityRefs[]=component:default/a',
+      'Click to change active node',
+    ],
     ['/catalog-import', 'Register an existing component'],
     ['/announcements', 'No announcements found.'],
   ])(
