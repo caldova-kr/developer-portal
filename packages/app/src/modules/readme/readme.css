@@ -1,0 +1,5 @@
+/* READMEs have some pictures twice, and GitHub shows the one for the theme. */
+[data-theme-mode='light'] img[src$='#gh-dark-mode-only'],
+[data-theme-mode='dark'] img[src$='#gh-light-mode-only'] {
+  display: none;
+}

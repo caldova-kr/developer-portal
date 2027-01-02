@@ -4,10 +4,12 @@ import {
   ApiBlueprint,
   coreExtensionData,
   createFrontendModule,
+  githubAuthApiRef,
   translationApiRef,
 } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { portalTranslationRef, useLanguage } from '../language';
+import './readme.css';
 
 const { factory: apiFactory } = ApiBlueprint.dataRefs;
 
@@ -21,8 +23,9 @@ const api = readmePlugin.getExtension('api:readme').override({
           ...deps,
           catalogApi: catalogApiRef,
           translationApi: translationApiRef,
+          githubApi: githubAuthApiRef,
         },
-        factory: ({ catalogApi, translationApi, ...rest }: any) => {
+        factory: ({ catalogApi, translationApi, githubApi, ...rest }: any) => {
           const client = factory(rest) as any;
           return {
             getReadmeContent: async (entityRef: string) => {
@@ -31,14 +34,27 @@ const api = readmePlugin.getExtension('api:readme').override({
                 catalogApi.getEntityByRef(entityRef),
               ]);
               if (!type.startsWith('text/markdown')) return [text, type];
-              const { forPortal } = await import('./forPortal');
+              const { forPortal, picturesElsewhere, withPictures } =
+                await import('./forPortal');
               const source =
                 entity?.metadata.annotations?.['backstage.io/source-location'];
               const { t } = translationApi.getTranslation(portalTranslationRef);
-              return [
-                forPortal(text, source, name => t(`callouts.${name}`)),
-                type,
-              ];
+              const readme = forPortal(text, source, name =>
+                t(`callouts.${name}`),
+              );
+              const pictures = picturesElsewhere(readme);
+              if (!pictures.length) return [readme, type];
+              try {
+                const { throughGithub } = await import('./throughGithub');
+                // Not worth asking someone to sign in again for
+                const token = await githubApi.getAccessToken('', {
+                  optional: true,
+                });
+                const found = await throughGithub(pictures, token);
+                return [withPictures(readme, found), type];
+              } catch {
+                return [readme, type]; // all there is to read, without them
+              }
             },
           };
         },
