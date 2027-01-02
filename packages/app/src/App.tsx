@@ -3,6 +3,7 @@ import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { announcementsModule } from './modules/announcements';
 import { assistantLoader } from './modules/assistants';
 import { themeModule } from './modules/brand/theme';
+import { catalogModule } from './modules/catalog';
 import { entityPageModule } from './modules/entityPage';
 import { githubAuthModule } from './modules/githubAuth';
 import { homePlugin } from './modules/home';
@@ -21,6 +22,7 @@ export const features = [
   announcementsModule,
   assistantLoader,
   catalogPlugin,
+  catalogModule,
   entityPageModule,
   githubAuthModule,
   homePlugin,

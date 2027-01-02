@@ -199,16 +199,15 @@ describe('repositories', () => {
 
   it('lists repositories of others as references, without what is gone or private', async () => {
     const missing: string[] = [];
+    const answers: Record<string, Repo> = {
+      '/repos/Other/tool': repo('Other', 'tool', {
+        node_id: 'T',
+        homepage: 'https://t.example',
+      }),
+      '/repos/Other/closed': repo('Other', 'closed', { private: true }),
+    };
     const entities = await readReferences(
-      async path =>
-        path === '/repos/Other/tool'
-          ? repo('Other', 'tool', {
-              node_id: 'T',
-              homepage: 'https://t.example',
-            })
-          : path === '/repos/Other/closed'
-          ? repo('Other', 'closed', { private: true })
-          : undefined,
+      async path => answers[path],
       {
         external: [
           { repository: 'Other/closed' },

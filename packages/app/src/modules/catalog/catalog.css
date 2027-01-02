@@ -1,0 +1,39 @@
+/* Takes what the other columns leave, however long the description is. */
+table[style*='table-layout: auto']
+  td.MuiTableCell-root:has(> .portal-catalog-name) {
+  width: 100% !important; /* over brand.css */
+}
+.portal-catalog-name {
+  contain: inline-size;
+  min-width: 220px;
+}
+.portal-catalog-name > p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--bui-fg-secondary);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+td:has(> .portal-catalog-name) ~ td {
+  white-space: nowrap;
+}
+
+.portal-catalog-tags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.portal-catalog-tags > .MuiChip-root {
+  max-width: 104px;
+  margin: 0;
+}
+@media (max-width: 1499px) {
+  .portal-catalog-tags > .MuiChip-root {
+    max-width: 84px;
+  }
+}
+.portal-catalog-tags > span {
+  padding: 0 4px;
+  color: var(--bui-fg-secondary);
+}
