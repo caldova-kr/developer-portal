@@ -50,6 +50,8 @@ export const References = () => {
   const [refusal, setRefusal] = useState<Refusal>();
   const [outcome, setOutcome] = useState<Outcome>();
   const [busy, setBusy] = useState<string>();
+  /** The list could not be read again after a change, and may be an old one. */
+  const [stale, setStale] = useState(false);
 
   const call = useCallback(
     async (path = '', init?: RequestInit) =>
@@ -60,6 +62,7 @@ export const References = () => {
     const reply = await call();
     if (!reply.ok) throw new Error(`The portal answered ${reply.status}`);
     setListed(await reply.json());
+    setStale(false);
   }, [call]);
   useEffect(() => {
     load().catch(() => setListed('failed'));
@@ -77,7 +80,7 @@ export const References = () => {
       const result = await act();
       if (typeof result === 'string') setRefusal(result);
       else setOutcome(result);
-      await load();
+      await load().catch(() => setStale(true)); // the change was made all the same
     } catch {
       setOutcome({ kind: 'failed' });
     } finally {
@@ -209,6 +212,9 @@ export const References = () => {
               />
             )}
           </div>
+          {stale && (
+            <Alert status="warning" icon title={t('references.listFailed')} />
+          )}
           {!references.length && (
             <Text as="p" color="secondary">
               {t('references.empty')}

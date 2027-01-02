@@ -133,6 +133,27 @@ describe('references', () => {
     expect(await references.list()).toHaveLength(1);
   });
 
+  it('does not add one that the catalog would take for another on the list', async () => {
+    const long = `${'long-'.repeat(12)}name`;
+    github[`other/${long}-one`] = repo('Other', `${long}-one`);
+    github[`other/${long}-two`] = repo('Other', `${long}-two`);
+    expect(await add(`Other/${long}-one`)).toHaveProperty('repository');
+    expect(await add(`Other/${long}-two`)).toEqual({ refusal: 'known' });
+  });
+
+  it('takes new links from the config, also for what was added in the portal', async () => {
+    await add('Other/second');
+    const links = [{ url: 'https://s.example', title: 'Plans' }];
+    await references.start({
+      external: [{ repository: 'other/second', links }],
+    });
+    const second = (await references.entities()).find(
+      e => e.metadata.name === 'Other.second',
+    );
+    expect(second?.metadata.links?.[0]).toEqual(links[0]);
+    expect(second?.spec?.type).toBe('microsoft');
+  });
+
   it('does not take a name the catalog has from elsewhere', async () => {
     const taken = jest.fn(async () => true);
     expect(await references.add('Other/second', 'external', ME, taken)).toEqual(
@@ -190,10 +211,17 @@ describe('in the catalog', () => {
       const [, owner, name] = /repos\/([^/]+)\/([^/]+)$/.exec(url)!;
       return Response.json(repo(owner, name, { description: 'A tool' }));
     }) as any;
+    const log: string[] = [];
     const { server } = await startTestBackend({
       features: [
         catalogPlugin,
         referencesModule,
+        mockServices.auditor.mock({
+          createEvent: async ({ eventId }) => ({
+            success: async () => void log.push(`${eventId} done`),
+            fail: async () => void log.push(`${eventId} failed`),
+          }),
+        }).factory,
         mockServices.rootConfig.factory({
           data: {
             organization: { name: 'caldova-kr' },
@@ -255,5 +283,11 @@ describe('in the catalog', () => {
     expect(await inCatalog('New.one', 404)).toBe(true);
     expect((await call('delete', '/references/New/one')).status).toBe(404);
     expect(await inCatalog('Other.tool', 200)).toBe(true);
+    expect(log.filter(entry => entry.startsWith('reference-'))).toEqual([
+      'reference-add done',
+      'reference-add failed', // it was there already
+      'reference-remove done',
+      'reference-remove failed',
+    ]);
   }, 60000);
 });

@@ -7,6 +7,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { References } from './References';
 
 function show() {
+  const state = { down: false };
   let list = [{ repository: 'Azure/AKS', source: 'microsoft' }];
   const sent: unknown[] = [];
   const fetch = async (url: string, init?: RequestInit) => {
@@ -25,6 +26,7 @@ function show() {
       list = [...list, { repository: address, source }];
       return Response.json({ repository: address }, { status: 201 });
     }
+    if (state.down) return new Response('', { status: 503 });
     return Response.json({
       sources: ['microsoft', 'external'],
       references: list.map(r => ({
@@ -45,7 +47,7 @@ function show() {
       <References />
     </TestApiProvider>,
   );
-  return sent;
+  return { sent, state };
 }
 
 const add = async (address: string) => {
@@ -56,7 +58,7 @@ const add = async (address: string) => {
 };
 
 it('adds from the chosen source, removes, and takes that back', async () => {
-  const sent = show();
+  const { sent } = show();
   fireEvent.click(await screen.findByLabelText('External'));
   await add('other/tool');
   expect(await screen.findByText(/other\/tool has been added/)).toBeVisible();
@@ -81,5 +83,25 @@ it('says why one cannot be added, and keeps what was typed', async () => {
   ).toBeInTheDocument();
   expect(screen.getByLabelText('GitHub address')).toHaveValue(
     'caldova-kr/notes',
+  );
+});
+
+it('says what was done even when the list cannot be read afterwards', async () => {
+  const { sent, state } = show();
+  const button = { name: 'Remove Azure/AKS' };
+  const remove = await screen.findByRole('button', button);
+  state.down = true;
+  fireEvent.click(remove);
+  expect(
+    await screen.findByText('The list could not be loaded.'),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/did not work/)).not.toBeInTheDocument();
+  state.down = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(sent).toHaveLength(2));
+  await waitFor(() =>
+    expect(
+      screen.queryByText('The list could not be loaded.'),
+    ).not.toBeInTheDocument(),
   );
 });

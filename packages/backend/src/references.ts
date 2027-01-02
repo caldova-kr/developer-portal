@@ -114,6 +114,13 @@ interface Row {
 /** Why one cannot be added. The portal's pages have the words for these. */
 export type Refusal = 'address' | 'own' | 'missing' | 'known' | 'full';
 
+/** For the audit log, where an addition that was refused is not one that was made. */
+class RefusedError extends Error {
+  constructor(readonly refusal: Refusal) {
+    super(`Refused: ${refusal}`);
+  }
+}
+
 const answerOf = ({ answer }: Row): Repo | null =>
   answer ? JSON.parse(answer) : null;
 
@@ -169,6 +176,12 @@ export class References {
     if (rows.length) {
       await this.db<Row>(TABLE).insert(rows).onConflict('id').ignore();
     }
+    // Links are written in the config only, so those there count, also for what was added in the portal
+    for (const { id, links } of rows) {
+      if (links !== '[]') {
+        await this.db<Row>(TABLE).where({ id }).update({ links });
+      }
+    }
   }
 
   async list(): Promise<Row[]> {
@@ -192,10 +205,13 @@ export class References {
     const id = repository.toLowerCase();
     if (this.isOwn(repo)) return { refusal: 'own' };
     const rows = await this.list();
-    if (
-      rows.some(row => row.id === id || answerOf(row)?.full_name === repository)
-    )
-      return { refusal: 'known' };
+    // By what the catalog calls them: names that are too long are cut, and two can come to the same
+    const called = nameOf(repo).toLowerCase();
+    const isListed = rows.some(row => {
+      const known = answerOf(row);
+      return row.id === id || (known && nameOf(known).toLowerCase() === called);
+    });
+    if (isListed) return { refusal: 'known' };
     if (rows.length >= MOST) return { refusal: 'full' };
     if (await isTaken(nameOf(repo))) return { refusal: 'known' };
     const row = {
@@ -366,27 +382,30 @@ export function createRouter(deps: {
       return;
     }
     const { address, source } = body.data;
-    const result = await audited(req, 'reference-add', address, () =>
-      references.add(
-        address,
-        source,
-        credentials.principal.userEntityRef,
-        async name => {
-          const entity = await catalog.getEntityByRef(
-            `component:default/${name}`,
-            { credentials },
-          );
-          // One just taken off the list may still be there for a moment
-          return Boolean(entity && !entity.metadata.annotations?.[SOURCE]);
-        },
-      ),
-    );
-    if ('refusal' in result) {
-      res.status(400).json(result);
-      return;
+    try {
+      const added = await audited(req, 'reference-add', address, async () => {
+        const result = await references.add(
+          address,
+          source,
+          credentials.principal.userEntityRef,
+          async name => {
+            const entity = await catalog.getEntityByRef(
+              `component:default/${name}`,
+              { credentials },
+            );
+            // One just taken off the list may still be there for a moment
+            return Boolean(entity && !entity.metadata.annotations?.[SOURCE]);
+          },
+        );
+        if ('refusal' in result) throw new RefusedError(result.refusal);
+        return result;
+      });
+      await changed();
+      res.status(201).json(added);
+    } catch (error) {
+      if (!(error instanceof RefusedError)) throw error;
+      res.status(400).json({ refusal: error.refusal });
     }
-    await changed();
-    res.status(201).json(result);
   });
 
   router.delete('/references/:owner/:name', async (req, res) => {
