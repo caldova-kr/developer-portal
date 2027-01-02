@@ -48,12 +48,10 @@ it('shows kinds and relations it has no words for, and lists what an item is rel
   const { container } = renderMap(sea);
   const ships = await screen.findByRole('region', { name: 'ship' });
   expect(screen.getByRole('region', { name: 'port' })).toBeInTheDocument();
-  // Owning is in the background, in both directions: one line, and the group is folded.
-  expect(
-    container.querySelectorAll('.portal-relations-lines path'),
-  ).toHaveLength(1);
-  const crew = screen.getByRole('button', { name: /^Organizations/ });
-  expect(crew).toHaveAttribute('aria-expanded', 'false');
+  // Owning is in the background: a tie for each of the two kinds, and a line only for sailing.
+  const count = (kind: string) => container.querySelectorAll(`line.${kind}`);
+  expect(count('line')).toHaveLength(1);
+  expect(count('tie')).toHaveLength(2);
 
   fireEvent.click(within(ships).getByRole('button', { name: 'argo' }));
   const about = within(screen.getByRole('complementary'));
@@ -67,20 +65,27 @@ it('shows kinds and relations it has no words for, and lists what an item is rel
     'data-state',
     'away',
   );
+  // For the one that is chosen, everything is drawn.
   fireEvent.click(about.getByRole('button', { name: 'crew' }));
   expect(about.getByText('Owns 3')).toBeInTheDocument();
+  expect(container.querySelectorAll('[data-state="near"].line')).toHaveLength(
+    3,
+  );
+
+  const head = within(ships).getByRole('button', { name: 'ship 2' });
+  fireEvent.click(head);
+  expect(head).toHaveAttribute('aria-expanded', 'false');
+  expect(within(ships).queryByRole('button', { name: 'argo' })).toBeNull();
 });
 
 it('finds by name, with what is related', async () => {
   renderMap(sea);
   const box = await screen.findByRole('searchbox');
   fireEvent.change(box, { target: { value: 'colch' } });
-  await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'beagle' })).toBeNull(),
-  );
-  for (const name of ['argo', 'colchis', 'crew']) {
-    expect(screen.getByRole('button', { name })).toBeVisible();
-  }
+  const state = (name: string) =>
+    screen.getByRole('button', { name }).getAttribute('data-state');
+  await waitFor(() => expect(state('colchis')).toBe('found'));
+  expect(['argo', 'crew', 'beagle'].map(state)).toEqual([null, null, 'away']);
   fireEvent.change(box, { target: { value: 'nowhere' } });
   expect(await screen.findByText('Nothing has that name.')).toBeVisible();
 });
