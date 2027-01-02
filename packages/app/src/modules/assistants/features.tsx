@@ -32,7 +32,7 @@ const isWriting = (target: EventTarget | null) =>
     /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) &&
   !target.closest('[data-assistants-panel]');
 
-/** The portal's own ways in, led to the panel: the menu, the home page, the pages of entities, and ⌘I. */
+/** The portal's own ways in, led to the panel: the home page, the pages of entities, and ⌘I. */
 function WaysIn({ children }: PropsWithChildren<{}>) {
   const entry = useApi(assistantApiRef);
   const panel = usePanelControl();
@@ -116,7 +116,7 @@ const titles = createFrontendModule({
   pluginId: 'assistants',
   extensions: [
     (assistantsPlugin as any).getExtension('page:assistants').override({
-      params: { title: portalTranslationRef('pages.conversations') },
+      params: { title: portalTranslationRef('nav.assistant') },
     }),
   ],
 });

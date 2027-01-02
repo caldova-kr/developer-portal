@@ -113,7 +113,6 @@ const messages = {
   'tools.stopped': '멈춤',
   askAbout:
     '{{name}}({{ref}}) 을 알기 쉽게 보여 줘. 무엇이고, 무엇과 연결돼 있고, 요즘 어떤지.',
-  'pages.conversations': '대화',
 };
 
 export default messages;
