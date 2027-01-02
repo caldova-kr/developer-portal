@@ -68,6 +68,7 @@
     "yaml": "^2.9.1"
   },
   "files": [
-    "dist"
+    "dist",
+    "guide.md"
   ]
 }

@@ -2,7 +2,6 @@ import {
   createFrontendModule,
   FrontendModule,
 } from '@backstage/frontend-plugin-api';
-import announcementsPlugin from '@backstage-community/plugin-announcements/alpha';
 import apiDocsPlugin from '@backstage/plugin-api-docs/alpha';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import catalogImportPlugin from '@backstage/plugin-catalog-import/alpha';
@@ -28,7 +27,8 @@ function titled(
   });
 }
 
-// Titles of pages that are changed in other ways too are there: in modules/entityPage, relations and techRadar.
+// Titles of pages that are changed in other ways too are there: in modules/announcements, entityPage,
+// relations and techRadar.
 export const titleModules = [
   titled('catalog', catalogPlugin, {
     'page:catalog': 'pages.catalog',
@@ -49,9 +49,6 @@ export const titleModules = [
   }),
   titled('catalog-import', catalogImportPlugin, {
     'page:catalog-import': 'pages.register',
-  }),
-  titled('announcements', announcementsPlugin, {
-    'page:announcements': 'pages.announcements',
   }),
   titled('user-settings', userSettingsPlugin, {
     'page:user-settings': 'pages.settings',
