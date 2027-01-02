@@ -31,7 +31,7 @@ excerpt: 카탈로그, 템플릿, 대화형 AI 에이전트
 
 ## 3. AI 에이전트와 대화하기
 
-메뉴의 **어시스턴트**에게 평소 말투로 말하세요. 카탈로그를 읽고 답하며, 글 대신 **누르고 고를 수 있는 화면**을 그 자리에서 만들어 줍니다.
+메뉴의 **어시스턴트**에게 평소 말투로 말하세요. 카탈로그를 읽고 글로 답하거나, **누르고 고를 수 있는 화면**을 그 자리에서 만들어 줍니다.
 
 - "리포지토리들의 최근 활동을 비교해 줘"
 - "이번엔 다른 모양으로 보여 줘"
@@ -74,7 +74,7 @@ A new repository is registered in the catalog by itself. If you make the same ki
 
 ## 3. Talk with the AI agent
 
-Tell the **Assistant** in the menu what you need, in your own words. It reads the catalog to answer, and instead of text it makes **screens you can click and choose in**, on the spot.
+Tell the **Assistant** in the menu what you need, in your own words. It reads the catalog, and answers in text or makes **a screen you can click and choose in**, on the spot.
 
 - “Compare the recent activity of our repositories”
 - “Now show it in another way”
