@@ -24,7 +24,7 @@ import { PANEL } from '../brand/panel';
 import { PortalBlocks } from '../cover/Drawing';
 import { Cover, useCover } from '../cover/Cover';
 import { githubOf, pathOf, siteOf } from '../entityPage/links';
-import { portalTranslationRef, useLanguage } from '../language';
+import { portalTranslationRef, useLanguage, useSourceName } from '../language';
 import {
   CATALOG_INFO,
   HERO,
@@ -489,11 +489,14 @@ const ApiCard = ({ entity, by }: { entity: Entity; by?: Entity }) => {
 const Section = ({
   id,
   all,
+  allText,
   children,
 }: {
   id: SectionId;
   /** The page with the full list. */
   all?: string;
+  /** What the link there says, if that is not all. */
+  allText?: string;
   children: ReactNode;
 }) => {
   const classes = useStyles();
@@ -514,7 +517,7 @@ const Section = ({
           <Icon fontSize="small" />
         </span>
         <h2 id={`${id}-title`}>{say(title)}</h2>
-        {all && <Link to={all}>{t('home.all')}</Link>}
+        {all && <Link to={all}>{allText ?? t('home.all')}</Link>}
       </div>
       <p className={classes.sectionLead}>{say(lead)}</p>
       {children}
@@ -587,12 +590,7 @@ export const HomePage = () => {
     const edge = provided.find(e => e.to === refOf(api));
     return repos.find(e => refOf(e) === edge?.from);
   };
-  // Lists are named in the config: a new one goes by that name until it has one in modules/language.
-  const nameOf = (source: string) => {
-    const key = `home.sources.${source}`;
-    const said = t(key as 'home.sources.microsoft');
-    return said === key ? source : said;
-  };
+  const nameOf = useSourceName();
   const loaded = Array.isArray(items);
   const totals: Partial<Record<SectionId, number>> = loaded
     ? {
@@ -684,7 +682,11 @@ export const HomePage = () => {
         </ul>
       </Section>
       {sources.length > 0 && (
-        <Section id="reference">
+        <Section
+          id="reference"
+          all="/catalog-import"
+          allText={t('references.manage')}
+        >
           {sources.map(([source, list]) => (
             <Fragment key={source}>
               <div className={classes.source}>

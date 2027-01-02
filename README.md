@@ -18,7 +18,7 @@
 - `caldova-kr` 의 공개 리포지토리: 1분 안에 자동 등록, 지우면 자동으로 빠짐(`packages/backend/src/repositories.ts`)
 - 구성원 개인 계정의 공개 리포지토리: `caldova-portal` 토픽을 붙이면 등록. 포털에서 만들면 자동으로 붙습니다
 - 그 밖의 사이트와 API: `catalog-info.yaml` 의 주소를 **기존 항목 등록**에 입력. 홈과 항목 화면에 자동 등록된 것과 똑같이 나옵니다. 사이트 같은 Component 는 `github.com/project-slug` 주석을 적으면 현황 타일도 나옵니다
-- 다른 조직의 공개 리포지토리: `app-config.yaml` 의 `portal.references` 에 출처별로(`microsoft`: Microsoft 가 공개한 것, `external`: 그 밖) `소유자/이름` 을 적고 배포합니다. 출처 이름이 카탈로그의 유형이 되므로 유형 필터로 모아 볼 수 있고, 새 출처를 더하면 코드를 고치지 않아도 나옵니다(우리말 이름은 `language/` 의 `home.sources`). 설명, 토픽, 마지막 변경은 10분마다 GitHub 에서 읽고, 로드맵처럼 GitHub 이 알려 주지 않는 주소만 `links` 에 적습니다. 홈에는 조직 것과 섞이지 않게 **참고 리포지토리** 아래에 출처별로 나옵니다. SSO 를 쓰는 조직은 보는 사람의 GitHub 로그인을 거절하므로 현황 타일과 이슈 탭은 나오지 않습니다
+- 다른 조직의 공개 리포지토리: **기존 항목 등록** 화면에 GitHub 주소와 출처(`microsoft`: Microsoft 가 공개한 것, `external`: 그 밖)를 넣습니다. 로그인한 사람은 누구나 추가하고 뺄 수 있고 배포는 필요 없습니다. 목록은 카탈로그 데이터베이스의 `portal_references` 에 있습니다(`packages/backend/src/references.ts`, 최대 100개). 설명, 토픽, 마지막 변경은 10분마다 GitHub 에서 읽습니다. `app-config.yaml` 의 `portal.references` 는 시작 목록입니다: 새로 적은 것은 배포할 때 더해지지만, 화면에서 뺀 것은 돌아오지 않고, 여기서 지워도 목록에서 빠지지 않습니다. 로드맵처럼 GitHub 이 알려 주지 않는 주소(`links`)와 새 출처는 여기에만 적을 수 있습니다. 출처 이름이 카탈로그의 유형이 되고(우리말 이름은 `language/` 의 `home.sources`), 홈에는 **참고 리포지토리** 아래에 출처별로 나옵니다. SSO 를 쓰는 조직은 보는 사람의 GitHub 로그인을 거절하므로 현황 타일과 이슈 탭은 나오지 않습니다
 - 비공개 리포지토리는 자동으로 등록되지 않습니다
 - 종류: GitHub Pages 나 홈페이지 주소가 있으면 웹사이트, 없으면 리포지토리입니다. 홈페이지가 다른 리포지토리의 GitHub Pages 이면 웹사이트로 보지 않고 링크로만 보여 줍니다
 - 카탈로그에 보일 이름을 바꾸려면 `app-config.yaml` 의 `portal.components` 에 `title` 을 적습니다

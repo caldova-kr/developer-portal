@@ -111,6 +111,18 @@ export const REGISTER = [
     link: { ko: 'template.yaml 작성 문서', en: 'Writing a template.yaml' },
   },
   {
+    title: {
+      ko: '다른 조직의 리포지토리',
+      en: 'Repositories of other organizations',
+    },
+    text: {
+      ko: '공개 GitHub 리포지토리의 주소만 넣으면 참고 리포지토리로 등록됩니다. 같은 화면에서 언제든 뺄 수 있습니다.',
+      en: 'The address of a public GitHub repository is all it takes to have it among the reference repositories. It can be removed on the same page at any time.',
+    },
+    to: '/catalog-import',
+    link: { ko: '추가 · 삭제', en: 'Add or remove' },
+  },
+  {
     title: { ko: '그 밖의 사이트와 API', en: 'Other sites and APIs' },
     text: {
       ko: '아래 예시처럼 catalog-info.yaml을 만들어 공개 GitHub 리포지토리에 올리고, 그 파일의 주소를 입력합니다.',

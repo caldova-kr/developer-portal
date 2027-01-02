@@ -11,6 +11,7 @@ excerpt: 카탈로그, 템플릿, 대화형 AI 에이전트
 
 - **조직의 공개 리포지토리**: 자동으로 등록됩니다.
 - **개인 리포지토리**: GitHub에서 `caldova-portal` 토픽을 붙이면 등록됩니다.
+- **다른 조직의 공개 리포지토리**: [기존 항목 등록](/catalog-import)에 GitHub 주소만 넣습니다. 같은 화면에서 뺄 수도 있습니다.
 - **그 밖의 사이트와 API**: `catalog-info.yaml`을 만들어 [기존 항목 등록](/catalog-import)에 주소를 넣습니다.
 
 찾을 때는 메뉴의 **검색**이나 [카탈로그](/catalog)를 씁니다. 이름을 누르면 설명, 상태, 이슈가 한 화면에 나오고, 서로 어떻게 이어졌는지는 [관계도](/catalog-graph)에서 봅니다.
@@ -54,6 +55,7 @@ What is registered can be found and used again by everyone.
 
 - **Public repositories of the organization**: registered by themselves.
 - **Personal repositories**: registered once they have the `caldova-portal` topic on GitHub.
+- **Public repositories of other organizations**: enter the GitHub address under [register](/catalog-import). They can be removed there too.
 - **Other sites and APIs**: write a `catalog-info.yaml` and enter its address under [register](/catalog-import).
 
 To find something, use **Search** in the menu or the [catalog](/catalog). Select a name to see its description, state and issues on one page. [Relations](/catalog-graph) shows how things are connected.

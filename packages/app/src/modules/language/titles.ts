@@ -4,7 +4,6 @@ import {
 } from '@backstage/frontend-plugin-api';
 import apiDocsPlugin from '@backstage/plugin-api-docs/alpha';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
-import catalogImportPlugin from '@backstage/plugin-catalog-import/alpha';
 import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 import { portalTranslationRef } from './ref';
@@ -28,7 +27,7 @@ function titled(
 }
 
 // Titles of pages that are changed in other ways too are there: in modules/announcements, catalog, entityPage,
-// relations and techRadar.
+// register, relations and techRadar.
 export const titleModules = [
   titled('catalog', catalogPlugin, {
     'entity-content:catalog/overview': 'pages.overview',
@@ -45,9 +44,6 @@ export const titleModules = [
     'page:api-docs': 'pages.apis',
     'entity-content:api-docs/apis': 'pages.apis',
     'entity-content:api-docs/definition': 'pages.definition',
-  }),
-  titled('catalog-import', catalogImportPlugin, {
-    'page:catalog-import': 'pages.register',
   }),
   titled('user-settings', userSettingsPlugin, {
     'page:user-settings': 'pages.settings',

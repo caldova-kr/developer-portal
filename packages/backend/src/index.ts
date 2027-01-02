@@ -32,6 +32,8 @@ backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
 backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(import('@backstage/plugin-catalog-backend-module-github-org'));
 backend.add(import('./repositories'));
+// Repositories of others, which people add and remove in the portal
+backend.add(import('./references'));
 backend.add(import('./githubReader'));
 // Links a repository to the template it was made with.
 backend.add(

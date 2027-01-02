@@ -18,10 +18,10 @@ export const PORTAL_TOPIC = 'caldova-portal';
 /** On an organization repository: its template.yaml is a template of the portal. */
 export const TEMPLATE_TOPIC = 'backstage-template';
 /** On what is from elsewhere: which of the lists in portal.references. The portal shows those apart, by this. */
-const SOURCE = 'portal.caldova-kr/source';
+export const SOURCE = 'portal.caldova-kr/source';
 /** from-<template>: which template a repository was made with. */
 const FROM_TOPIC = /^from-([a-z0-9][a-z0-9-]*)$/;
-const TAG = /^[a-z0-9+#]+(-[a-z0-9+#]+)*$/;
+export const TAG = /^[a-z0-9+#]+(-[a-z0-9+#]+)*$/;
 
 export interface Repo {
   node_id?: string;
@@ -43,7 +43,7 @@ export interface Repo {
   owner: { login: string };
 }
 
-const homepageOf = (repo: Repo) =>
+export const homepageOf = (repo: Repo) =>
   repo.homepage &&
   /^https:\/\//.test(repo.homepage) &&
   URL.canParse(repo.homepage)
@@ -68,7 +68,7 @@ function siteOf(repo: Repo): string | undefined {
 }
 
 /** A link's title, which the catalog has only once for every language. */
-const addressOf = (url: string) =>
+export const addressOf = (url: string) =>
   url.replace(/^https:\/\//, '').replace(/\/$/, '');
 
 /** What GitHub does not tell about a repository; from portal.components in the config. */
@@ -184,62 +184,6 @@ export function toGroup(
   };
 }
 
-/** A repository of someone else worth finding here. */
-export interface Reference {
-  /** owner/name on GitHub */
-  repository: string;
-  /** Pages that belong to it and that GitHub does not tell about, such as a roadmap. */
-  links?: { url: string; title: string }[];
-}
-
-/** From portal.references in the config: lists by where they come from, such as microsoft. */
-export type References = Record<string, Reference[]>;
-
-/**
- * Without github.com/project-slug: what goes by that reads GitHub with the visitor's own sign-in, and organizations
- * with single sign-on refuse it even for public repositories.
- */
-export function toReference(
-  repo: Repo,
-  source: string,
-  { links = [] }: Pick<Reference, 'links'> = {},
-  image?: string,
-): Entity {
-  const location = `url:${repo.html_url}`;
-  const homepage = homepageOf(repo);
-  return {
-    apiVersion: 'backstage.io/v1alpha1',
-    kind: 'Component',
-    metadata: {
-      name: toName(`${repo.owner.login}.${repo.name}`),
-      title: repo.full_name,
-      description: repo.description ?? undefined,
-      tags: (repo.topics ?? []).filter(t => TAG.test(t)),
-      annotations: {
-        'backstage.io/managed-by-location': location,
-        'backstage.io/managed-by-origin-location': location,
-        'backstage.io/source-location': `${location}/tree/${repo.default_branch}/`,
-        [SOURCE]: source,
-        'portal.caldova-kr/created-at': repo.created_at,
-        'portal.caldova-kr/pushed-at': repo.pushed_at ?? repo.created_at,
-        ...(image && { 'portal.caldova-kr/image': image }),
-      },
-      links: [
-        ...links,
-        ...(homepage
-          ? [{ url: homepage, title: addressOf(homepage), icon: 'docs' }]
-          : []),
-        { url: repo.html_url, title: 'GitHub', icon: 'github' },
-      ],
-    },
-    spec: {
-      type: source,
-      lifecycle: repo.archived ? 'deprecated' : 'production',
-      owner: `group:default/${repo.owner.login}`,
-    },
-  };
-}
-
 export type Get = (path: string) => Promise<any>;
 
 /** Social preview images set on GitHub, by the repository's node id. Only GraphQL tells whether one was set. */
@@ -303,44 +247,10 @@ export async function readRepositories(
   return [toGroup(org, members), ...templates, ...components.values()];
 }
 
-/** The listed repositories, and who they belong to. One that is gone or private is left out, so that the others stay current. */
-export async function readReferences(
-  get: Get,
-  references: References,
-  readImages: ReadImages = async () => new Map(),
-  onMissing: (repository: string) => void = () => {},
-): Promise<Entity[]> {
-  const found = await Promise.all(
-    Object.entries(references).flatMap(([source, list]) =>
-      list.map(async reference => {
-        const repo: Repo | undefined = await get(
-          `/repos/${reference.repository}`,
-        );
-        // Everyone who signs in sees the catalog, whatever the portal itself may read
-        if (!repo || repo.private) {
-          onMissing(reference.repository);
-          return [];
-        }
-        return [{ source, reference, repo }];
-      }),
-    ),
-  ).then(all => all.flat());
-  const images = await readImages(found.flatMap(f => f.repo.node_id ?? []));
-  const owners = new Map(found.map(f => [f.repo.owner.login, f.source]));
-  return [
-    ...Array.from(owners, ([owner, source]) => toGroup(owner, [], source)),
-    ...found.map(({ source, reference, repo }) =>
-      toReference(repo, source, reference, images.get(repo.node_id ?? '')),
-    ),
-  ];
-}
-
-class RepositoryProvider implements EntityProvider {
+/** Gives the catalog all there is, each time. */
+export class RepositoryProvider implements EntityProvider {
   private connection?: EntityProviderConnection;
-  constructor(
-    private readonly name: string,
-    private readonly read: () => Promise<Entity[]>,
-  ) {}
+  constructor(private readonly name: string) {}
 
   getProviderName() {
     return this.name;
@@ -350,8 +260,7 @@ class RepositoryProvider implements EntityProvider {
     this.connection = connection;
   }
 
-  async refresh() {
-    const entities = await this.read(); // a failed read throws, and the catalog keeps what it had
+  async apply(entities: Entity[]) {
     await this.connection?.applyMutation({
       type: 'full',
       entities: entities.map(entity => ({
@@ -360,6 +269,72 @@ class RepositoryProvider implements EntityProvider {
       })),
     });
   }
+}
+
+async function read(reply: Response, path: string) {
+  if (!reply.ok) {
+    throw new Error(
+      `GitHub answered ${reply.status} for ${path.split('?')[0]}`,
+    );
+  }
+  return reply.json();
+}
+
+/** Asks GitHub as the portal's App in the organization. */
+export function githubFor(
+  config: typeof coreServices.rootConfig.T,
+  logger: typeof coreServices.logger.T,
+) {
+  const org = config.getString('organization.name');
+  const credentials = DefaultGithubCredentialsProvider.fromIntegrations(
+    ScmIntegrations.fromConfig(config),
+  );
+  const call = async (path: string, body?: object) => {
+    const { headers } = await credentials.getCredentials({
+      url: `https://github.com/${org}`,
+    });
+    return fetch(`https://api.github.com${path}`, {
+      method: body ? 'POST' : 'GET',
+      body: body && JSON.stringify(body),
+      headers: { ...headers, accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(20_000),
+    });
+  };
+  const request = async (path: string, body?: object) =>
+    read(await call(path, body), path);
+  const get: Get = path => request(path);
+  // The pictures are only decoration: without an answer, the catalog goes on with the ones it had.
+  const images = new Map<string, string>();
+  const readImages: ReadImages = async ids => {
+    try {
+      const found = new Map<string, string>();
+      for (let i = 0; i < ids.length; i += 100) {
+        const reply = await request('/graphql', {
+          query:
+            'query($ids:[ID!]!){nodes(ids:$ids){...on Repository{id usesCustomOpenGraphImage openGraphImageUrl}}}',
+          variables: { ids: ids.slice(i, i + 100) },
+        });
+        toImages(reply).forEach((url, id) => found.set(id, url));
+      }
+      for (const id of ids) images.delete(id);
+      found.forEach((url, id) => images.set(id, url));
+    } catch (error) {
+      logger.warn(`Could not read social preview images: ${error}`);
+    }
+    return images;
+  };
+  /** For what is public: an organization that refuses the portal's sign-in still answers without one. */
+  const getPublic: Get = async path => {
+    let reply = await call(path).catch(() => undefined);
+    if (!reply?.ok && reply?.status !== 404) {
+      reply = await fetch(`https://api.github.com${path}`, {
+        headers: { accept: 'application/vnd.github+json' },
+        signal: AbortSignal.timeout(20_000),
+      });
+    }
+    return reply.status === 404 ? undefined : read(reply, path);
+  };
+  return { get, getPublic, readImages };
 }
 
 export default createBackendModule({
@@ -375,89 +350,20 @@ export default createBackendModule({
       },
       async init({ catalog, config, logger, scheduler }) {
         const org = config.getString('organization.name');
-        const credentials = DefaultGithubCredentialsProvider.fromIntegrations(
-          ScmIntegrations.fromConfig(config),
-        );
-        const request = async (path: string, body?: object) => {
-          const { headers } = await credentials.getCredentials({
-            url: `https://github.com/${org}`,
-          });
-          const reply = await fetch(`https://api.github.com${path}`, {
-            method: body ? 'POST' : 'GET',
-            body: body && JSON.stringify(body),
-            headers: { ...headers, accept: 'application/vnd.github+json' },
-            signal: AbortSignal.timeout(20_000),
-          });
-          if (!reply.ok) {
-            throw new Error(
-              `GitHub answered ${reply.status} for ${path.split('?')[0]}`,
-            );
-          }
-          return reply.json();
-        };
-        const get: Get = path => request(path);
-        // The pictures are only decoration: without an answer, the catalog goes on with the ones it had.
-        const images = new Map<string, string>();
-        const readImages: ReadImages = async ids => {
-          try {
-            const found = new Map<string, string>();
-            for (let i = 0; i < ids.length; i += 100) {
-              const reply = await request('/graphql', {
-                query:
-                  'query($ids:[ID!]!){nodes(ids:$ids){...on Repository{id usesCustomOpenGraphImage openGraphImageUrl}}}',
-                variables: { ids: ids.slice(i, i + 100) },
-              });
-              toImages(reply).forEach((url, id) => found.set(id, url));
-            }
-            for (const id of ids) images.delete(id);
-            found.forEach((url, id) => images.set(id, url));
-          } catch (error) {
-            logger.warn(`Could not read social preview images: ${error}`);
-          }
-          return images;
-        };
+        const { get, readImages } = githubFor(config, logger);
         const extras = config.getOptional<Extras>('portal.components');
-        const provider = new RepositoryProvider('caldova-repositories', () =>
-          readRepositories(get, org, extras, readImages),
-        );
+        const provider = new RepositoryProvider('caldova-repositories');
         catalog.addEntityProvider(provider);
         await scheduler.scheduleTask({
           id: 'caldova-repositories-refresh',
           frequency: { minutes: 1 },
           timeout: { minutes: 2 },
           initialDelay: { seconds: 10 },
-          fn: () => provider.refresh(),
-        });
-
-        const listed = config.getOptional<References>('portal.references');
-        // They are public: an organization that refuses the portal's sign-in still answers without one.
-        const getPublic: Get = async path => {
-          try {
-            return await get(path);
-          } catch {
-            const reply = await fetch(`https://api.github.com${path}`, {
-              headers: { accept: 'application/vnd.github+json' },
-              signal: AbortSignal.timeout(20_000),
-            });
-            if (reply.status === 404) return undefined;
-            if (!reply.ok) {
-              throw new Error(`GitHub answered ${reply.status} for ${path}`);
-            }
-            return reply.json();
-          }
-        };
-        const references = new RepositoryProvider('caldova-references', () =>
-          readReferences(getPublic, listed ?? {}, readImages, repository =>
-            logger.warn(`There is no public repository ${repository}`),
-          ),
-        );
-        catalog.addEntityProvider(references);
-        await scheduler.scheduleTask({
-          id: 'caldova-references-refresh',
-          frequency: { minutes: 10 },
-          timeout: { minutes: 2 },
-          initialDelay: { seconds: 10 },
-          fn: () => references.refresh(),
+          // A failed read throws, and the catalog keeps what it had
+          fn: async () =>
+            provider.apply(
+              await readRepositories(get, org, extras, readImages),
+            ),
         });
       },
     });
