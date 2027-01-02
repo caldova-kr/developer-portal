@@ -2,6 +2,7 @@ import {
   FocusEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +19,7 @@ import { portalTranslationRef } from '../language';
 import {
   bounds,
   find,
+  gather,
   Item,
   Line,
   place,
@@ -34,6 +36,10 @@ type State = 'found' | 'near' | 'away' | undefined;
 /** Below this, names are too small to read, and only those that matter are written. */
 const FAR = 0.62;
 
+/** How wide the one name of several groups may be, as in relations.css. */
+const WIDEST = 240;
+const CLOSEST = 2.5;
+
 /** What is told about an item, as in relations.css: over the graph where there is room, and else below it. */
 const coveredOf = (width: number) => (width < 760 ? 0 : 304);
 
@@ -43,17 +49,20 @@ const byKeyboard = (then: () => void) => (event: FocusEvent) => {
 };
 
 /** Moves and scales what is drawn, without drawing it again. */
-function useView() {
+function useView(onScale: (scale: number) => void) {
+  const scaled = useRef(onScale);
+  scaled.current = onScale;
   const frame = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const [behaviour] = useState(() =>
     zoom<HTMLDivElement, unknown>()
-      .scaleExtent([0.08, 2.5])
+      .scaleExtent([0.08, CLOSEST])
       .clickDistance(4)
       .on('zoom', ({ transform: { x, y, k } }) => {
         layer.current!.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
         layer.current!.style.setProperty('--zoom', String(k));
         frame.current!.toggleAttribute('data-far', k < FAR);
+        scaled.current(k);
       }),
   );
   useEffect(() => {
@@ -103,7 +112,17 @@ function useView() {
   );
   const scale = (by: number) =>
     select(frame.current!).call(behaviour.scaleBy, by);
-  return { frame, layer, show, reveal, scale };
+  const scaleNow = () => zoomTransform(frame.current!).k;
+  const moveTo = (x: number, y: number, k: number, covered: boolean) => {
+    const { clientWidth, clientHeight } = frame.current!;
+    const free = clientWidth - (covered ? coveredOf(clientWidth) : 0);
+    const to = zoomIdentity
+      .translate(free / 2, clientHeight / 2)
+      .scale(k)
+      .translate(-x, -y);
+    select(frame.current!).call(behaviour.transform, to);
+  };
+  return { frame, layer, show, reveal, scale, scaleNow, moveTo };
 }
 
 const Node = ({
@@ -162,7 +181,10 @@ export const Graph = ({
 }) => {
   const { t } = useTranslationRef(portalTranslationRef);
   const nameOf = useNames();
-  const { frame, layer, show, reveal, scale } = useView();
+  const [gathered, setGathered] = useState('[]');
+  const { frame, layer, show, reveal, scale, scaleNow, moveTo } = useView(k =>
+    setGathered(JSON.stringify(gatherAt(k))),
+  );
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const isWanted = ({ ref }: Item) =>
     ref === selected || Boolean(search?.found.has(ref));
@@ -202,6 +224,54 @@ export const Graph = ({
     }
     return count;
   }, [relations]);
+
+  // Names keep their size on the screen, so how far away it all is decides which of them cover each other.
+  const heads = useRef(new Map<string, HTMLElement>());
+  const topOf = ({ open: isOpen, y, r }: { open: boolean } & Spot) =>
+    isOpen ? y - r : y;
+  function gatherAt(k: number) {
+    const labels = placed.groups.flatMap(group => {
+      const head = heads.current.get(group.kind);
+      if (!head) return [];
+      const [width, height] = [head.offsetWidth + 6, head.offsetHeight + 4];
+      return {
+        id: group.kind,
+        x: group.x * k,
+        y: topOf(group) * k,
+        width,
+        height,
+      };
+    });
+    return gather(labels, WIDEST);
+  }
+  // Names change with the language too
+  useLayoutEffect(() => setGathered(JSON.stringify(gatherAt(scaleNow()))));
+  const together = (JSON.parse(gathered) as string[][]).map(kinds => {
+    const groups = placed.groups.filter(({ kind }) => kinds.includes(kind));
+    const middle = (of: number[]) => of.reduce((a, b) => a + b, 0) / of.length;
+    return {
+      kinds,
+      groups,
+      x: middle(groups.map(({ x }) => x)),
+      y: middle(groups.map(topOf)),
+    };
+  });
+  const hidden = new Set(together.flatMap(({ kinds }) => kinds));
+  const next = useRef<string>();
+  /** Comes just close enough for each of them to have its own name. */
+  const spread = ({ kinds, x, y }: (typeof together)[number]) => {
+    let k = scaleNow();
+    const apart = () =>
+      !gatherAt(k).some(some => some.some(kind => kinds.includes(kind)));
+    while (k < CLOSEST && !apart()) k = Math.min(CLOSEST, k * 1.1);
+    [next.current] = kinds;
+    moveTo(x, y, k, covered);
+  };
+  useEffect(() => {
+    // What was pressed is gone, and the keyboard would start over.
+    if (next.current) heads.current.get(next.current)?.focus();
+    next.current = undefined;
+  }, [gathered]);
 
   const covered = Boolean(selected);
   const showChosen = () => {
@@ -305,12 +375,17 @@ export const Graph = ({
         </svg>
         {placed.groups.map(group => {
           const name = nameOf('kinds', group.kind);
-          const top = group.open ? group.y - group.r : group.y;
+          const top = topOf(group);
           return (
             <section key={group.kind} aria-label={name}>
               <button
+                ref={element => {
+                  if (element) heads.current.set(group.kind, element);
+                  else heads.current.delete(group.kind);
+                }}
                 type="button"
                 className="portal-relations-head"
+                data-together={hidden.has(group.kind) || undefined}
                 aria-expanded={group.open}
                 style={{ left: group.x, top }}
                 onFocus={byKeyboard(() =>
@@ -338,6 +413,30 @@ export const Graph = ({
                   />
                 ))}
             </section>
+          );
+        })}
+        {together.map(some => {
+          const names = some.groups.map(({ kind }) => nameOf('kinds', kind));
+          const all = names.join(' · ');
+          return (
+            <button
+              key={some.kinds.join()}
+              type="button"
+              className="portal-relations-head portal-relations-together"
+              aria-label={t('graph.spread', { names: all })}
+              title={all}
+              style={{ left: some.x, top: some.y }}
+              onFocus={byKeyboard(() =>
+                reveal([{ x: some.x, y: some.y, r: ROOM }], covered),
+              )}
+              onClick={() => spread(some)}
+            >
+              <span>{names.slice(0, 2).join(' · ')}</span>
+              {names.length > 2 && <span>+{names.length - 2}</span>}
+              <b>
+                {some.groups.reduce((sum, { items }) => sum + items.length, 0)}
+              </b>
+            </button>
           );
         })}
       </div>

@@ -67,6 +67,7 @@ const messages = {
   'graph.zoomIn': '확대',
   'graph.zoomOut': '축소',
   'graph.fit': '전체 보기',
+  'graph.spread': '{{names}} 가까이 보기',
   'graph.open': '항목 화면',
   'graph.focus': '이 항목을 중심으로 보기',
   'graph.clear': '선택 지우기',

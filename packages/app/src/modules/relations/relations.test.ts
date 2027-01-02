@@ -1,5 +1,12 @@
 import type { Entity } from '@backstage/catalog-model';
-import { find, place, readRelations, ROOM, startsFolded } from './relations';
+import {
+  find,
+  gather,
+  place,
+  readRelations,
+  ROOM,
+  startsFolded,
+} from './relations';
 
 /** Kinds and relations nobody has heard of: the graph has to go by what it is given. */
 const entity = (ref: string, ...relations: string[]): Entity => {
@@ -106,4 +113,20 @@ describe('the places', () => {
     expect(at('ship:default/a')).toBe(groupAt('ship'));
     expect(at('port:default/p')).not.toBe(groupAt('port'));
   });
+});
+
+it('puts names together that would cover each other, and those that one then covers', () => {
+  const at = (id: string, x: number, width = 40) => ({
+    id,
+    x,
+    y: 0,
+    width,
+    height: 20,
+  });
+  expect(gather([at('a', 0), at('b', 50), at('c', 100)], 200)).toEqual([]);
+  // a and b are one at 15 that is 80 wide: now it covers c as well, which neither did.
+  const close = [at('a', 0), at('b', 30), at('c', 74), at('d', 200)];
+  expect(gather(close, 200)).toEqual([['a', 'b', 'c']]);
+  expect(gather(close, 40)).toEqual([['a', 'b']]);
+  expect(gather([at('a', 0), { ...at('b', 0), y: 20 }], 200)).toEqual([]);
 });

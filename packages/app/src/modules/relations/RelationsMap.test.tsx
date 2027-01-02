@@ -97,3 +97,27 @@ it('finds by name, with what is related', async () => {
   fireEvent.change(box, { target: { value: 'nowhere' } });
   expect(await screen.findByText('Nothing has that name.')).toBeVisible();
 });
+
+it('shows one name for groups whose names would cover each other, and comes closer for each of them', async () => {
+  // jsdom knows no sizes. So wide that they only fit next to each other from near by.
+  const size = (name: 'offsetWidth' | 'offsetHeight', value: number) =>
+    jest
+      .spyOn(HTMLElement.prototype, name, 'get')
+      .mockImplementation(() => value);
+  const spies = [size('offsetWidth', 420), size('offsetHeight', 300)];
+  try {
+    renderMap(sea);
+    const pile = await screen.findByRole('button', {
+      name: /^Zoom in on .*ship/,
+    });
+    const ship = screen.getByRole('button', { name: 'ship 2' });
+    expect(ship).toHaveAttribute('data-together');
+    fireEvent.click(pile);
+    await waitFor(() => expect(ship).not.toHaveAttribute('data-together'));
+    expect(
+      screen.queryByRole('button', { name: /^Zoom in on .*ship/ }),
+    ).toBeNull();
+  } finally {
+    spies.forEach(spy => spy.mockRestore());
+  }
+});

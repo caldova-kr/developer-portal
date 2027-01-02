@@ -80,6 +80,7 @@ export const portalTranslationRef = createTranslationRef({
       zoomIn: 'Zoom in',
       zoomOut: 'Zoom out',
       fit: 'Show all',
+      spread: 'Zoom in on {{names}}',
       open: 'Open page',
       focus: 'Centre on this',
       clear: 'Clear selection',
