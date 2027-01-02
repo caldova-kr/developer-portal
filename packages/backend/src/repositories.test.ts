@@ -1,11 +1,5 @@
 import { entityEnvelopeSchemaValidator } from '@backstage/catalog-model';
-import {
-  readReferences,
-  readRepositories,
-  Repo,
-  toComponent,
-  toImages,
-} from './repositories';
+import { readRepositories, Repo, toComponent, toImages } from './repositories';
 
 const repo = (
   owner: string,
@@ -195,67 +189,5 @@ describe('repositories', () => {
     expect(() => toImages({ errors: [{ message: 'denied' }] })).toThrow(
       'denied',
     );
-  });
-
-  it('lists repositories of others as references, without what is gone or private', async () => {
-    const missing: string[] = [];
-    const answers: Record<string, Repo> = {
-      '/repos/Other/tool': repo('Other', 'tool', {
-        node_id: 'T',
-        homepage: 'https://t.example',
-      }),
-      '/repos/Other/closed': repo('Other', 'closed', { private: true }),
-    };
-    const entities = await readReferences(
-      async path => answers[path],
-      {
-        external: [
-          { repository: 'Other/closed' },
-          {
-            repository: 'Other/tool',
-            links: [{ url: 'https://t.example/next', title: 'Roadmap' }],
-          },
-          { repository: 'Other/gone' },
-        ],
-      },
-      async () => new Map([['T', 'https://images.example/T']]),
-      name => missing.push(name),
-    );
-    expect(missing).toEqual(['Other/closed', 'Other/gone']);
-    expect(entities.map(e => [e.kind, e.metadata.name])).toEqual([
-      ['Group', 'Other'],
-      ['Component', 'Other.tool'],
-    ]);
-    const [group, tool] = entities;
-    const validate = entityEnvelopeSchemaValidator();
-    entities.forEach(e => expect(() => validate(e)).not.toThrow());
-    expect(group.spec?.members).toEqual([]);
-    expect(group.metadata.annotations?.['portal.caldova-kr/source']).toBe(
-      'external',
-    );
-    expect(tool.spec).toMatchObject({
-      type: 'external',
-      owner: 'group:default/Other',
-    });
-    expect(tool.metadata.links?.map(l => l.title)).toEqual([
-      'Roadmap',
-      't.example',
-      'GitHub',
-    ]);
-    // What reads GitHub as the visitor stays off
-    expect(tool.metadata.annotations).not.toHaveProperty([
-      'github.com/project-slug',
-    ]);
-    expect(tool.metadata.annotations?.['portal.caldova-kr/image']).toBe(
-      'https://images.example/T',
-    );
-    await expect(
-      readReferences(
-        async () => {
-          throw new Error('GitHub answered 500');
-        },
-        { external: [{ repository: 'Other/tool' }] },
-      ),
-    ).rejects.toThrow('500');
   });
 });

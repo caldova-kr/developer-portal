@@ -83,7 +83,8 @@ portal:
     event-notes-template:
       providesApis: [github-login-relay]
   # Public repositories of others, to look things up in, by where they come from: that is their type in the catalog.
-  # Only which ones: the rest is read from GitHub.
+  # Only which ones: the rest is read from GitHub. This is what the list starts with. People add and remove in the
+  # portal, and what they removed stays removed.
   references:
     microsoft:
       - repository: Azure-Samples/azure-search-openai-demo

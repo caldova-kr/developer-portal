@@ -9,6 +9,7 @@ import { Settings } from 'luxon';
 
 export { portalTranslationRef } from './ref';
 export { inLanguage, useLanguage } from './useLanguage';
+export { useSourceName } from './useSourceName';
 export type { Text } from './useLanguage';
 
 /** Tells browsers and screen readers which language the page is in, and plugins that write dates with Luxon. */

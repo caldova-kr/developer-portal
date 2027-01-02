@@ -12,6 +12,7 @@ import { languageModule } from './modules/language';
 import { titleModules } from './modules/language/titles';
 import { navModule } from './modules/nav';
 import { readmeModule } from './modules/readme';
+import { registerModule } from './modules/register';
 import { relationsModule } from './modules/relations';
 import { repoOwnerModule } from './modules/repoOwner';
 import { repositoryChecksModule } from './modules/repositoryChecks';
@@ -30,6 +31,7 @@ export const features = [
   languageModule,
   navModule,
   readmeModule,
+  registerModule,
   relationsModule,
   repoOwnerModule,
   repositoryChecksModule,

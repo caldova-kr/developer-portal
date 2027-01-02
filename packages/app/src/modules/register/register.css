@@ -1,0 +1,61 @@
+.portal-register {
+  margin-bottom: 40px;
+}
+.portal-register h2,
+.portal-register h3 {
+  margin: 0;
+}
+.portal-register > p {
+  margin: 6px 0 16px;
+}
+
+.portal-register-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 24px;
+  margin-bottom: 16px;
+}
+.portal-register-form > :first-child {
+  flex: 1 1 320px;
+}
+
+.portal-register-source {
+  padding-top: 20px;
+  font-size: 1rem;
+}
+.portal-register-source > span {
+  color: var(--bui-fg-secondary);
+  font-weight: 400;
+}
+.portal-register-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.portal-register-list > li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bui-border-1);
+}
+.portal-register-list > li > div {
+  flex: 1;
+  min-width: 0;
+}
+.portal-register-list p {
+  overflow: hidden;
+  margin: 2px 0 0;
+  color: var(--bui-fg-secondary);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.portal-register-file {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 24px;
+}
